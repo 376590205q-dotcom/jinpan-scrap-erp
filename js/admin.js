@@ -453,7 +453,7 @@
     var bLocal = root.querySelector('#btn-use-local');
     if (bLocal) {
       bLocal.onclick = function () {
-        State.updateConfig({ syncMode: 'local', apiBaseUrl: '' });
+        State.updateConfig({ syncMode: 'local', apiBaseUrl: '', manualLocal: true });
         if (JinPan.App) JinPan.App.updateSyncBadge();
         U.toast('已切换为本地优先离线模式', 'info');
         renderView();

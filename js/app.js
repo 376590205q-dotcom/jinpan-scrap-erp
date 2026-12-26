@@ -83,8 +83,8 @@
     authEl.classList.remove('hidden');
 
     var cloudBadge = Api.isCloudMode()
-      ? '<span class="badge badge-green">☁️ 已自动探测云端服务器</span>'
-      : '<span class="badge badge-gold">⚡ 零服务器本地优先模式（支持云端切换）</span>';
+      ? '<span class="badge badge-green">☁️ 已连接 Supabase 云端实时同步（多端互通）</span>'
+      : '<span class="badge badge-gold">⚡ 离线本地优先模式（联网自动恢复云同步）</span>';
 
     authEl.innerHTML =
       '<div class="auth-container">' +
@@ -374,6 +374,12 @@
     Market.fetchQuotes(false);
     Market.startPolling();
     switchTab('receiving');
+    if (Api.isCloudMode()) {
+      var sess = State.getSession();
+      if (sess && sess.mode === 'cloud') {
+        Api.syncNow(true).then(function () { renderCurrentTab(); }).catch(function () {});
+      }
+    }
   }
 
   function logout() {

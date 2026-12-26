@@ -10,6 +10,7 @@
   var U = JinPan.Utils;
   var State = JinPan.State;
 
+  var DEFAULT_CLOUD_API_BASE = 'https://dvwgitdlfkemcdcvijfh.supabase.co/functions/v1/api';
   var _cloudReachable = false;
   var _syncInFlight = false;
 
@@ -18,7 +19,10 @@
     if (cfg.apiBaseUrl) {
       return cfg.apiBaseUrl.replace(/\/+$/, '');
     }
-    return '';
+    if (cfg.syncMode === 'local' && cfg.manualLocal) {
+      return '';
+    }
+    return DEFAULT_CLOUD_API_BASE;
   }
 
   function isCloudMode() {
@@ -59,24 +63,41 @@
   }
 
   /**
-   * Auto-detect if same-origin /api/v1/health or configured cloud URL is alive
+   * Auto-detect if same-origin /api/v1/health or configured/default Supabase cloud URL is alive
    */
   function detectCloudServer(customUrl) {
-    var base = customUrl !== undefined ? customUrl.replace(/\/+$/, '') : getApiBase();
-    // Skip same-origin probe on file:// or android asset origins unless custom URL is set
+    var cfg = State.getConfig();
+    if (customUrl === undefined && cfg.syncMode === 'local' && cfg.manualLocal) {
+      _cloudReachable = false;
+      return Promise.resolve({ ok: false, reason: 'manual_local' });
+    }
     var proto = global.location ? global.location.protocol : '';
     var host = global.location ? global.location.hostname : '';
-    if (!base && (proto === 'file:' || host === 'appassets.androidplatform.net' || host.endsWith('github.io'))) {
-      _cloudReachable = false;
-      return Promise.resolve({ ok: false, reason: 'static_host' });
+    var isLocalHost = (host === 'localhost' || host === '127.0.0.1');
+    var base = customUrl !== undefined ? customUrl.replace(/\/+$/, '') : (cfg.apiBaseUrl ? cfg.apiBaseUrl.replace(/\/+$/, '') : '');
+
+    // If no custom URL on static/APK host, default directly to the live Supabase Cloud Edge API
+    if (!base && (!isLocalHost || proto === 'file:' || host === 'appassets.androidplatform.net' || host.endsWith('github.io'))) {
+      base = DEFAULT_CLOUD_API_BASE;
     }
-    return httpJson('GET', '/api/v1/health', null, { baseUrl: base, timeoutMs: 2500 }).then(function (res) {
-      _cloudReachable = !!(res && (res.status === 'ok' || res.ok));
-      if (_cloudReachable) {
-        State.updateConfig({ syncMode: 'cloud', apiBaseUrl: base });
+
+    function probe(targetBase) {
+      return httpJson('GET', '/api/v1/health', null, { baseUrl: targetBase, timeoutMs: 4500 }).then(function (res) {
+        _cloudReachable = !!(res && (res.status === 'ok' || res.ok));
+        if (_cloudReachable) {
+          State.updateConfig({ syncMode: 'cloud', apiBaseUrl: targetBase, manualLocal: false });
+        }
+        return { ok: _cloudReachable, info: res, baseUrl: targetBase };
+      });
+    }
+
+    return probe(base).catch(function () {
+      if (!customUrl && base !== DEFAULT_CLOUD_API_BASE) {
+        return probe(DEFAULT_CLOUD_API_BASE).catch(function () {
+          _cloudReachable = false;
+          return { ok: false };
+        });
       }
-      return { ok: _cloudReachable, info: res };
-    }).catch(function () {
       _cloudReachable = false;
       return { ok: false };
     });
