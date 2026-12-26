@@ -1,0 +1,695 @@
+/* ==========================================================================
+   金算盘 Pro — Dual-Engine API & Incremental Cloud Sync Controller
+   Supports:
+   1) Zero-server Local-First / Demo Mode (GitHub Pages & Offline APK)
+   2) Live Cloud REST Server Mode (/api/v1/...) with offline queue & conflict detection
+   ========================================================================== */
+(function (global) {
+  'use strict';
+  var JinPan = global.JinPan = global.JinPan || {};
+  var U = JinPan.Utils;
+  var State = JinPan.State;
+
+  var _cloudReachable = false;
+  var _syncInFlight = false;
+
+  function getApiBase() {
+    var cfg = State.getConfig();
+    if (cfg.apiBaseUrl) {
+      return cfg.apiBaseUrl.replace(/\/+$/, '');
+    }
+    return '';
+  }
+
+  function isCloudMode() {
+    var cfg = State.getConfig();
+    return cfg.syncMode === 'cloud' && _cloudReachable;
+  }
+
+  function httpJson(method, path, body, opts) {
+    var base = (opts && opts.baseUrl !== undefined) ? opts.baseUrl.replace(/\/+$/, '') : getApiBase();
+    var url = base + path;
+    var headers = { 'Content-Type': 'application/json' };
+    var sess = State.getSession();
+    if (sess && sess.token) {
+      headers['Authorization'] = 'Bearer ' + sess.token;
+    }
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, (opts && opts.timeoutMs) || 8000) : null;
+    return fetch(url, {
+      method: method,
+      headers: headers,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: controller ? controller.signal : undefined
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) {
+          var err = new Error(data.error || data.message || ('HTTP ' + res.status));
+          err.status = res.status;
+          err.data = data;
+          throw err;
+        }
+        return data;
+      });
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  /**
+   * Auto-detect if same-origin /api/v1/health or configured cloud URL is alive
+   */
+  function detectCloudServer(customUrl) {
+    var base = customUrl !== undefined ? customUrl.replace(/\/+$/, '') : getApiBase();
+    // Skip same-origin probe on file:// or android asset origins unless custom URL is set
+    var proto = global.location ? global.location.protocol : '';
+    var host = global.location ? global.location.hostname : '';
+    if (!base && (proto === 'file:' || host === 'appassets.androidplatform.net' || host.endsWith('github.io'))) {
+      _cloudReachable = false;
+      return Promise.resolve({ ok: false, reason: 'static_host' });
+    }
+    return httpJson('GET', '/api/v1/health', null, { baseUrl: base, timeoutMs: 2500 }).then(function (res) {
+      _cloudReachable = !!(res && (res.status === 'ok' || res.ok));
+      if (_cloudReachable) {
+        State.updateConfig({ syncMode: 'cloud', apiBaseUrl: base });
+      }
+      return { ok: _cloudReachable, info: res };
+    }).catch(function () {
+      _cloudReachable = false;
+      return { ok: false };
+    });
+  }
+
+  /* ---------- Auth: Login & Register ---------- */
+  function login(companyCode, username, password) {
+    var code = (companyCode || 'DEMO2026').trim().toUpperCase();
+    var uname = (username || '').trim();
+    var pwd = String(password || '');
+
+    if (isCloudMode()) {
+      return httpJson('POST', '/api/v1/auth/login', {
+        company_code: code,
+        invite_code: code,
+        username: uname,
+        password: pwd
+      }).then(function (res) {
+        var invCode = (res.tenant && res.tenant.invite_code) || code;
+        State.ensureTenantBucket(invCode, res.tenant, res.stores);
+        State.setSession({
+          companyCode: invCode,
+          token: res.token,
+          user: res.user,
+          mode: 'cloud'
+        });
+        return syncPull(true).then(function () { return res; }).catch(function () { return res; });
+      });
+    }
+
+    // Local multi-tenant auth
+    return new Promise(function (resolve, reject) {
+      var db = State.getDb();
+      var bucket = db.tenants[code];
+      if (!bucket) {
+        return reject(new Error('未找到企业邀请码「' + code + '」，请检查或先注册开户'));
+      }
+      var user = (bucket.users || []).find(function (u) {
+        return u.username === uname && u.status !== 'disabled';
+      });
+      if (!user || user.password !== pwd) {
+        return reject(new Error('账号或密码不正确（演示密码均为 123456）'));
+      }
+      State.setSession({
+        companyCode: code,
+        token: 'local_' + U.genId('TK'),
+        user: U.clone(user),
+        mode: 'local'
+      });
+      resolve({ user: user, tenant: bucket.tenant, stores: bucket.stores });
+    });
+  }
+
+  function register(payload) {
+    if (isCloudMode()) {
+      return httpJson('POST', '/api/v1/auth/register', payload).then(function (res) {
+        var code = (res.tenant && res.tenant.invite_code) || payload.invite_code;
+        State.ensureTenantBucket(code, res.tenant, res.stores);
+        State.setSession({
+          companyCode: code,
+          token: res.token,
+          user: res.user,
+          mode: 'cloud'
+        });
+        return syncPull(true).then(function () { return res; }).catch(function () { return res; });
+      });
+    }
+
+    return new Promise(function (resolve, reject) {
+      try {
+        var res = State.registerLocalTenant(
+          payload.company_name,
+          payload.display_name,
+          payload.username,
+          payload.password,
+          payload.phone,
+          payload.invite_code
+        );
+        State.setSession({
+          companyCode: res.code,
+          token: 'local_' + U.genId('TK'),
+          user: U.clone(res.user),
+          mode: 'local'
+        });
+        resolve(res);
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  /* ---------- Merge Helper for Cloud Pull ---------- */
+  function mergeListById(localArr, remoteArr) {
+    var map = {};
+    (localArr || []).forEach(function (item) { map[item.id] = item; });
+    (remoteArr || []).forEach(function (r) { map[r.id] = r; });
+    return Object.keys(map).map(function (k) { return map[k]; });
+  }
+
+  function syncPull(fullReset) {
+    var sess = State.getSession();
+    var bucket = State.getTenantBucket();
+    if (!isCloudMode() || !sess || !sess.token || sess.mode !== 'cloud' || !bucket) {
+      return Promise.resolve({ skipped: true });
+    }
+    var since = fullReset ? 0 : (bucket.server_version || 0);
+    return httpJson('GET', '/api/v1/sync/pull?since_version=' + since).then(function (data) {
+      if (data.tenant) bucket.tenant = data.tenant;
+      if (fullReset) {
+        if (Array.isArray(data.stores)) bucket.stores = data.stores;
+        if (Array.isArray(data.zones)) bucket.zones = data.zones;
+        if (Array.isArray(data.strategies)) bucket.strategies = data.strategies;
+        if (Array.isArray(data.records)) bucket.records = data.records;
+        if (Array.isArray(data.payments)) bucket.payments = data.payments;
+      } else {
+        if (Array.isArray(data.stores)) bucket.stores = mergeListById(bucket.stores, data.stores);
+        if (Array.isArray(data.zones)) bucket.zones = mergeListById(bucket.zones, data.zones);
+        if (Array.isArray(data.strategies)) bucket.strategies = mergeListById(bucket.strategies, data.strategies);
+        if (Array.isArray(data.records)) bucket.records = mergeListById(bucket.records, data.records);
+        if (Array.isArray(data.payments)) bucket.payments = mergeListById(bucket.payments, data.payments);
+      }
+      if (typeof data.server_version === 'number') {
+        bucket.server_version = data.server_version;
+      }
+      State.saveDb();
+      State.updateConfig({ lastSyncAt: U.nowIso() });
+      // Also refresh users list if boss
+      if (State.isBoss()) {
+        httpJson('GET', '/api/v1/users').then(function (ures) {
+          if (Array.isArray(ures.users)) {
+            bucket.users = ures.users;
+            State.saveDb();
+          }
+        }).catch(function () {});
+      }
+      return data;
+    });
+  }
+
+  function syncPush() {
+    var sess = State.getSession();
+    var bucket = State.getTenantBucket();
+    if (!isCloudMode() || !sess || sess.mode !== 'cloud' || !bucket) {
+      return Promise.resolve({ skipped: true });
+    }
+    var ops = bucket.pending_ops || [];
+    if (!ops.length) return Promise.resolve({ pushed: 0 });
+
+    // Group queued mutations by entity arrays matching /api/v1/sync/push contract
+    var body = { zones: [], strategies: [], records: [], payments: [] };
+    ops.forEach(function (op) {
+      if (body[op.entity] && op.payload) {
+        var item = U.clone(op.payload);
+        item.client_version = op.client_version || item.version || 0;
+        body[op.entity].push(item);
+      }
+    });
+
+    return httpJson('POST', '/api/v1/sync/push', body).then(function (res) {
+      bucket.pending_ops = [];
+      if (Array.isArray(res.conflicts) && res.conflicts.length) {
+        bucket.conflicts = (bucket.conflicts || []).concat(res.conflicts);
+        U.toast('同步发现 ' + res.conflicts.length + ' 条版本冲突，请在管理设置中查看', 'warn');
+      }
+      if (typeof res.server_version === 'number') {
+        bucket.server_version = res.server_version;
+      }
+      State.saveDb();
+      State.updateConfig({ lastSyncAt: U.nowIso() });
+      return res;
+    });
+  }
+
+  function syncNow(silent) {
+    if (_syncInFlight) return Promise.resolve();
+    if (!isCloudMode()) {
+      if (!silent) U.toast('当前为本地优先模式，数据已实时保存在本地', 'info');
+      return Promise.resolve({ mode: 'local' });
+    }
+    _syncInFlight = true;
+    return syncPush()
+      .then(function () { return syncPull(false); })
+      .then(function (res) {
+        _syncInFlight = false;
+        if (JinPan.App && JinPan.App.updateSyncBadge) JinPan.App.updateSyncBadge();
+        if (!silent) U.toast('云端增量同步完成', 'success');
+        return res;
+      })
+      .catch(function (err) {
+        _syncInFlight = false;
+        if (JinPan.App && JinPan.App.updateSyncBadge) JinPan.App.updateSyncBadge();
+        if (!silent) U.toast('同步暂存本地：' + err.message, 'warn');
+        throw err;
+      });
+  }
+
+  /* ---------- Domain Mutations (Local-First + Cloud Push/Queue) ---------- */
+  function commitMutation(entity, action, item, directApiCall) {
+    State.saveDb();
+    var sess = State.getSession();
+    if (isCloudMode() && sess && sess.mode === 'cloud') {
+      if (navigator.onLine === false) {
+        State.queueOp(entity, action, item);
+        State.saveDb();
+        if (JinPan.App) JinPan.App.updateSyncBadge();
+        return Promise.resolve({ queued: true });
+      }
+      var req = typeof directApiCall === 'function' ? directApiCall() : null;
+      if (req) {
+        return req.then(function (res) {
+          if (JinPan.App) JinPan.App.updateSyncBadge();
+          return res;
+        }).catch(function () {
+          State.queueOp(entity, action, item);
+          State.saveDb();
+          if (JinPan.App) JinPan.App.updateSyncBadge();
+          return { queued: true };
+        });
+      }
+      State.queueOp(entity, action, item);
+      State.saveDb();
+      return syncPush().catch(function () { return { queued: true }; });
+    }
+    return Promise.resolve({ local: true });
+  }
+
+  function saveRecord(rec, isNew, initialPayment) {
+    var bucket = State.getTenantBucket();
+    var u = State.getCurrentUser();
+    var now = U.nowIso();
+    rec.tenant_id = bucket.tenant.id;
+    rec.weight_kg = U.toKg(rec.weight_value, rec.weight_unit);
+    rec.amount = U.round2(rec.amount);
+    rec.unit_price_per_kg = U.round2(rec.unit_price_per_kg);
+    rec.updated_at = now;
+    rec.version = (rec.version || 0) + 1;
+
+    if (isNew) {
+      rec.id = rec.id || U.genId('SH');
+      rec.created_at = now;
+      rec.salesperson_id = rec.salesperson_id || u.id;
+      rec.salesperson_name = rec.salesperson_name || u.display_name;
+      rec.paid_amount = 0;
+      rec.debt_amount = rec.amount;
+      rec.deleted = 0;
+      bucket.records.unshift(rec);
+
+      if (initialPayment && U.num(initialPayment.amount, 0) > 0) {
+        var payAmt = U.round2(initialPayment.amount);
+        var payObj = {
+          id: U.genId('PAY'),
+          tenant_id: bucket.tenant.id,
+          store_id: rec.store_id,
+          record_id: rec.id,
+          client_name: rec.client_name,
+          direction: 'payable_out',
+          pay_type: payAmt >= rec.amount && rec.amount > 0 ? 'full' : 'deposit',
+          amount: payAmt,
+          pay_method: initialPayment.pay_method || '微信转账',
+          pay_date: rec.receive_date || U.todayStr(),
+          operator_id: u.id,
+          operator_name: u.display_name,
+          notes: initialPayment.notes || (payAmt >= rec.amount && rec.amount > 0 ? '开单即结清' : '开单首笔定金'),
+          version: 1,
+          created_at: now,
+          updated_at: now,
+          deleted: 0
+        };
+        bucket.payments.unshift(payObj);
+        State.recalcRecordFinancials(rec.id);
+        commitMutation('records', 'create', rec, function () {
+          return httpJson('POST', '/api/v1/records', rec);
+        }).then(function () {
+          return commitMutation('payments', 'create', payObj, function () {
+            return httpJson('POST', '/api/v1/payments', payObj);
+          });
+        });
+        return Promise.resolve(rec);
+      }
+      State.recalcRecordFinancials(rec.id);
+      return commitMutation('records', 'create', rec, function () {
+        return httpJson('POST', '/api/v1/records', rec);
+      }).then(function () { return rec; });
+    } else {
+      var idx = bucket.records.findIndex(function (r) { return r.id === rec.id; });
+      if (idx !== -1) bucket.records[idx] = rec;
+      State.recalcRecordFinancials(rec.id);
+      return commitMutation('records', 'update', rec, function () {
+        return httpJson('PUT', '/api/v1/records/' + encodeURIComponent(rec.id), rec);
+      }).then(function () { return rec; });
+    }
+  }
+
+  function deleteRecord(recordId) {
+    if (!State.isBoss()) return Promise.reject(new Error('仅老板有权删除历史单据'));
+    var bucket = State.getTenantBucket();
+    var rec = bucket.records.find(function (r) { return r.id === recordId; });
+    if (!rec) return Promise.resolve();
+    rec.deleted = 1;
+    rec.version = (rec.version || 0) + 1;
+    rec.updated_at = U.nowIso();
+    return commitMutation('records', 'delete', rec, function () {
+      return httpJson('DELETE', '/api/v1/records/' + encodeURIComponent(recordId));
+    });
+  }
+
+  function addPayment(pay) {
+    var bucket = State.getTenantBucket();
+    var u = State.getCurrentUser();
+    var now = U.nowIso();
+    var obj = Object.assign({
+      id: U.genId('PAY'),
+      tenant_id: bucket.tenant.id,
+      store_id: pay.store_id || u.store_id,
+      record_id: pay.record_id || '',
+      client_name: pay.client_name || '',
+      direction: pay.direction || 'payable_out',
+      pay_type: pay.pay_type || 'installment',
+      amount: U.round2(pay.amount),
+      pay_method: pay.pay_method || '微信转账',
+      pay_date: pay.pay_date || U.todayStr(),
+      operator_id: u.id,
+      operator_name: u.display_name,
+      notes: pay.notes || '',
+      version: 1,
+      created_at: now,
+      updated_at: now,
+      deleted: 0
+    }, pay);
+    obj.amount = U.round2(obj.amount);
+    bucket.payments.unshift(obj);
+    if (obj.record_id && obj.direction === 'payable_out') {
+      State.recalcRecordFinancials(obj.record_id);
+    }
+    return commitMutation('payments', 'create', obj, function () {
+      return httpJson('POST', '/api/v1/payments', obj);
+    }).then(function () { return obj; });
+  }
+
+  function deletePayment(paymentId) {
+    if (!State.isBoss()) return Promise.reject(new Error('仅老板有权撤销资金流水'));
+    var bucket = State.getTenantBucket();
+    var p = bucket.payments.find(function (x) { return x.id === paymentId; });
+    if (!p) return Promise.resolve();
+    p.deleted = 1;
+    p.version = (p.version || 0) + 1;
+    p.updated_at = U.nowIso();
+    if (p.record_id && p.direction === 'payable_out') {
+      State.recalcRecordFinancials(p.record_id);
+    }
+    return commitMutation('payments', 'delete', p, function () {
+      return httpJson('DELETE', '/api/v1/payments/' + encodeURIComponent(paymentId));
+    });
+  }
+
+  function saveStrategy(st, isNew) {
+    if (!State.isBoss()) return Promise.reject(new Error('仅老板可配置价格策略'));
+    var bucket = State.getTenantBucket();
+    var now = U.nowIso();
+    st.tenant_id = bucket.tenant.id;
+    st.updated_at = now;
+    st.version = (st.version || 0) + 1;
+    if (isNew) {
+      st.id = st.id || U.genId('ps_');
+      st.deleted = 0;
+      bucket.strategies.push(st);
+      return commitMutation('strategies', 'create', st, function () {
+        return httpJson('POST', '/api/v1/strategies', st);
+      });
+    } else {
+      var idx = bucket.strategies.findIndex(function (x) { return x.id === st.id; });
+      if (idx !== -1) bucket.strategies[idx] = st;
+      return commitMutation('strategies', 'update', st, function () {
+        return httpJson('PUT', '/api/v1/strategies/' + encodeURIComponent(st.id), st);
+      });
+    }
+  }
+
+  function deleteStrategy(id) {
+    if (!State.isBoss()) return Promise.reject(new Error('仅老板可删除价格策略'));
+    var bucket = State.getTenantBucket();
+    var st = bucket.strategies.find(function (x) { return x.id === id; });
+    if (!st) return Promise.resolve();
+    st.deleted = 1;
+    st.version = (st.version || 0) + 1;
+    st.updated_at = U.nowIso();
+    return commitMutation('strategies', 'delete', st, function () {
+      return httpJson('DELETE', '/api/v1/strategies/' + encodeURIComponent(id));
+    });
+  }
+
+  function saveZone(zone, isNew, oldName) {
+    if (!State.isBoss()) return Promise.reject(new Error('仅老板可管理货区'));
+    var bucket = State.getTenantBucket();
+    var now = U.nowIso();
+    zone.tenant_id = bucket.tenant.id;
+    zone.updated_at = now;
+    zone.version = (zone.version || 0) + 1;
+    if (isNew) {
+      zone.id = zone.id || U.genId('zn_');
+      zone.deleted = 0;
+      bucket.zones.push(zone);
+      return commitMutation('zones', 'create', zone, function () {
+        return httpJson('POST', '/api/v1/zones', zone);
+      });
+    } else {
+      var idx = bucket.zones.findIndex(function (x) { return x.id === zone.id; });
+      if (idx !== -1) bucket.zones[idx] = zone;
+      // Cascade rename to records & strategies
+      if (oldName && oldName !== zone.name) {
+        bucket.records.forEach(function (r) {
+          if (r.zone === oldName) { r.zone = zone.name; r.updated_at = now; }
+        });
+        bucket.strategies.forEach(function (s) {
+          if (s.zone_name === oldName) { s.zone_name = zone.name; s.updated_at = now; }
+        });
+      }
+      return commitMutation('zones', 'update', zone, function () {
+        return httpJson('PUT', '/api/v1/zones/' + encodeURIComponent(zone.id), zone);
+      });
+    }
+  }
+
+  function deleteZone(zoneId, reassignTo) {
+    if (!State.isBoss()) return Promise.reject(new Error('仅老板可删除货区'));
+    var bucket = State.getTenantBucket();
+    var z = bucket.zones.find(function (x) { return x.id === zoneId; });
+    if (!z) return Promise.resolve();
+    var oldName = z.name;
+    z.deleted = 1;
+    z.version = (z.version || 0) + 1;
+    z.updated_at = U.nowIso();
+    if (reassignTo) {
+      bucket.records.forEach(function (r) {
+        if (r.zone === oldName) { r.zone = reassignTo; r.updated_at = U.nowIso(); }
+      });
+      bucket.strategies.forEach(function (s) {
+        if (s.zone_name === oldName) { s.zone_name = reassignTo; s.updated_at = U.nowIso(); }
+      });
+    }
+    return commitMutation('zones', 'delete', z, function () {
+      return httpJson('DELETE', '/api/v1/zones/' + encodeURIComponent(zoneId) + '?reassign_to=' + encodeURIComponent(reassignTo || ''));
+    });
+  }
+
+  function saveStore(store, isNew) {
+    if (!State.isBoss()) return Promise.reject(new Error('仅老板可管理门店'));
+    var bucket = State.getTenantBucket();
+    var now = U.nowIso();
+    store.tenant_id = bucket.tenant.id;
+    store.updated_at = now;
+    store.version = (store.version || 0) + 1;
+    if (isNew) {
+      store.id = store.id || U.genId('st_');
+      store.deleted = 0;
+      bucket.stores.push(store);
+      return commitMutation('stores', 'create', store, function () {
+        return httpJson('POST', '/api/v1/stores', store);
+      });
+    } else {
+      var idx = bucket.stores.findIndex(function (x) { return x.id === store.id; });
+      if (idx !== -1) bucket.stores[idx] = store;
+      return commitMutation('stores', 'update', store, function () {
+        return httpJson('PUT', '/api/v1/stores/' + encodeURIComponent(store.id), store);
+      });
+    }
+  }
+
+  function saveUser(user, isNew) {
+    if (!State.isBoss()) return Promise.reject(new Error('仅老板可管理员工账号'));
+    var bucket = State.getTenantBucket();
+    var now = U.nowIso();
+    user.tenant_id = bucket.tenant.id;
+    user.updated_at = now;
+    user.version = (user.version || 0) + 1;
+    if (isNew) {
+      if (bucket.users.some(function (u) { return u.username === user.username; })) {
+        return Promise.reject(new Error('登录账号 ' + user.username + ' 已存在'));
+      }
+      user.id = user.id || U.genId('usr_');
+      bucket.users.push(user);
+      return commitMutation('users', 'create', user, function () {
+        return httpJson('POST', '/api/v1/users', user);
+      });
+    } else {
+      var idx = bucket.users.findIndex(function (x) { return x.id === user.id; });
+      if (idx !== -1) bucket.users[idx] = Object.assign({}, bucket.users[idx], user);
+      return commitMutation('users', 'update', user, function () {
+        return httpJson('PUT', '/api/v1/users/' + encodeURIComponent(user.id), user);
+      });
+    }
+  }
+
+  function updateTenant(patch) {
+    if (!State.isBoss()) return Promise.reject(new Error('仅老板可修改企业品牌配置'));
+    var bucket = State.getTenantBucket();
+    Object.assign(bucket.tenant, patch, { updated_at: U.nowIso() });
+    return commitMutation('tenant', 'update', bucket.tenant, function () {
+      return httpJson('PUT', '/api/v1/tenant', patch);
+    });
+  }
+
+  function importLegacyXml(xmlText, targetStoreId) {
+    var bucket = State.getTenantBucket();
+    var u = State.getCurrentUser();
+    var parsed = U.parseLegacyXml(xmlText);
+    var now = U.nowIso();
+    var addedZones = 0;
+    var addedRecords = 0;
+
+    // Merge zones
+    var existingZoneNames = {};
+    bucket.zones.forEach(function (z) { if (!z.deleted) existingZoneNames[z.name] = true; });
+    parsed.zones.forEach(function (z) {
+      if (!existingZoneNames[z.name]) {
+        bucket.zones.push({
+          id: U.genId('zn_'),
+          tenant_id: bucket.tenant.id,
+          name: z.name,
+          subtitle: z.subtitle || '',
+          color_index: z.color_index || 0,
+          sort_order: bucket.zones.length,
+          version: 1,
+          updated_at: now,
+          deleted: 0
+        });
+        existingZoneNames[z.name] = true;
+        addedZones++;
+      }
+    });
+
+    // Merge records by ID deduplication
+    var existingIds = {};
+    bucket.records.forEach(function (r) { existingIds[r.id] = true; });
+    parsed.records.forEach(function (r) {
+      if (existingIds[r.id]) return;
+      var fullRec = Object.assign({
+        tenant_id: bucket.tenant.id,
+        store_id: targetStoreId || u.store_id,
+        salesperson_id: u.id,
+        salesperson_name: u.display_name,
+        strategy_id: '',
+        strategy_snapshot: '',
+        metal_grade: 0,
+        client_phone: '',
+        client_tier: 'normal',
+        due_date: '',
+        version: 1,
+        created_at: now,
+        updated_at: now,
+        deleted: 0
+      }, r);
+      bucket.records.unshift(fullRec);
+      if (fullRec.paid_amount > 0) {
+        bucket.payments.unshift({
+          id: U.genId('PAY'),
+          tenant_id: bucket.tenant.id,
+          store_id: fullRec.store_id,
+          record_id: fullRec.id,
+          client_name: fullRec.client_name,
+          direction: 'payable_out',
+          pay_type: 'full',
+          amount: fullRec.paid_amount,
+          pay_method: '历史结清',
+          pay_date: fullRec.receive_date || U.todayStr(),
+          operator_id: u.id,
+          operator_name: u.display_name,
+          notes: '旧版桌面账本迁入历史已结清记录',
+          version: 1,
+          created_at: now,
+          updated_at: now,
+          deleted: 0
+        });
+      }
+      existingIds[r.id] = true;
+      addedRecords++;
+    });
+
+    State.saveDb();
+    if (isCloudMode()) {
+      httpJson('POST', '/api/v1/records/import-legacy', { xml_content: xmlText, store_id: targetStoreId || u.store_id }).catch(function () {});
+    }
+    return Promise.resolve({ addedZones: addedZones, addedRecords: addedRecords, totalParsed: parsed.records.length });
+  }
+
+  // Listen for network reconnection to flush offline queue automatically
+  global.addEventListener('online', function () {
+    if (isCloudMode()) {
+      syncNow(true);
+    }
+  });
+
+  JinPan.Api = {
+    detectCloudServer: detectCloudServer,
+    isCloudMode: isCloudMode,
+    getApiBase: getApiBase,
+    httpJson: httpJson,
+    login: login,
+    register: register,
+    syncPull: syncPull,
+    syncPush: syncPush,
+    syncNow: syncNow,
+    saveRecord: saveRecord,
+    deleteRecord: deleteRecord,
+    addPayment: addPayment,
+    deletePayment: deletePayment,
+    saveStrategy: saveStrategy,
+    deleteStrategy: deleteStrategy,
+    saveZone: saveZone,
+    deleteZone: deleteZone,
+    saveStore: saveStore,
+    saveUser: saveUser,
+    updateTenant: updateTenant,
+    importLegacyXml: importLegacyXml
+  };
+})(window);
