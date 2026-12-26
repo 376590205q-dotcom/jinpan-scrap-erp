@@ -1,0 +1,321 @@
+/* ==========================================================================
+   金算盘 Pro — Dynamic Pricing Strategies (AU0 / AG0 / CU0 / PD0)
+   Strict RBAC: Boss edits cost coeffs; Sales without can_view_cost_strategy
+   only sees external quote calculator with confidential parameters hidden!
+   ========================================================================== */
+(function (global) {
+  'use strict';
+  var JinPan = global.JinPan = global.JinPan || {};
+  var U = JinPan.Utils;
+  var State = JinPan.State;
+  var Api = JinPan.Api;
+  var Market = JinPan.Market;
+
+  function openStrategyModal(existing) {
+    if (!State.isBoss()) {
+      U.toast('仅老板有权配置价格策略', 'warn');
+      return;
+    }
+    var st = existing ? U.clone(existing) : {
+      name: '',
+      metal_symbol: 'AU0',
+      zone_name: (State.getZones()[0] && State.getZones()[0].name) || '分金料',
+      calc_mode: 'grade_linked',
+      grade_unit: 'g_per_kg',
+      default_grade: 2.0,
+      coeff: 0.93,
+      deduct_per_metal_unit: 5.0,
+      process_fee_per_kg: 15.0,
+      vip_bonus_pct: 1.0,
+      floor_price_per_kg: 0,
+      enabled: 1,
+      notes: ''
+    };
+    var zones = State.getZones();
+
+    U.openModal({
+      title: existing ? ('✏️ 编辑价格策略 — ' + existing.name) : '➕ 新增国内主连价格策略',
+      large: true,
+      bodyHtml:
+        '<div class="form-grid-2">' +
+          '<div class="field form-span-full"><label>策略名称 *</label><input type="text" id="st-name" value="' + U.escHtml(st.name) + '" placeholder="如：镀金芯片 · 沪金主连94折策略"></div>' +
+          '<div class="field"><label>挂钩国内期货主连 *</label>' +
+            '<select id="st-metal">' +
+              '<option value="AU0" ' + (st.metal_symbol === 'AU0' ? 'selected' : '') + '>AU0 沪金主连 (上期所 元/克)</option>' +
+              '<option value="AG0" ' + (st.metal_symbol === 'AG0' ? 'selected' : '') + '>AG0 沪银主连 (上期所 元/千克)</option>' +
+              '<option value="CU0" ' + (st.metal_symbol === 'CU0' ? 'selected' : '') + '>CU0 沪铜主连 (上期所 元/吨)</option>' +
+              '<option value="PD0" ' + (st.metal_symbol === 'PD0' ? 'selected' : '') + '>PD0 广期钯主连 (广期所 元/克)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="field"><label>关联默认货区</label>' +
+            '<select id="st-zone">' +
+              zones.map(function (z) { return '<option value="' + U.escHtml(z.name) + '" ' + (st.zone_name === z.name ? 'selected' : '') + '>' + U.escHtml(z.name) + '</option>'; }).join('') +
+            '</select>' +
+          '</div>' +
+          '<div class="field"><label>计算模式</label>' +
+            '<select id="st-mode">' +
+              '<option value="grade_linked" ' + (st.calc_mode === 'grade_linked' ? 'selected' : '') + '>按金属品位挂钩主连 (grade_linked)</option>' +
+              '<option value="direct_discount" ' + (st.calc_mode === 'direct_discount' ? 'selected' : '') + '>直接按主连公斤价打折 (direct_discount)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="field"><label>品位单位</label>' +
+            '<select id="st-gunit">' +
+              '<option value="g_per_kg" ' + (st.grade_unit === 'g_per_kg' ? 'selected' : '') + '>克/公斤 (g/kg，适合金/钯芯片)</option>' +
+              '<option value="pct" ' + (st.grade_unit === 'pct' ? 'selected' : '') + '>百分比 (% ，1%=10g/kg，适合铜/银)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="field"><label>默认参考品位</label><input type="number" step="0.01" id="st-defgrade" value="' + st.default_grade + '"></div>' +
+          '<div class="field"><label>主连折扣系数 (如 0.94) [机密]</label><input type="number" step="0.005" id="st-coeff" value="' + st.coeff + '"></div>' +
+          '<div class="field"><label>单价扣减 (元/克 或 铜元/公斤) [机密]</label><input type="number" step="0.1" id="st-deduct" value="' + st.deduct_per_metal_unit + '"></div>' +
+          '<div class="field"><label>公斤精炼加工费扣减 (元/kg) [机密]</label><input type="number" step="0.5" id="st-fee" value="' + st.process_fee_per_kg + '"></div>' +
+          '<div class="field"><label>VIP大客户加成 (%)</label><input type="number" step="0.1" id="st-vip" value="' + st.vip_bonus_pct + '"></div>' +
+          '<div class="field"><label>底价保护 (元/kg，0为不限) [机密]</label><input type="number" step="1" id="st-floor" value="' + st.floor_price_per_kg + '"></div>' +
+          '<div class="field"><label>启停状态</label><select id="st-enabled"><option value="1" ' + (st.enabled ? 'selected' : '') + '>启用</option><option value="0" ' + (!st.enabled ? 'selected' : '') + '>停用</option></select></div>' +
+          '<div class="field form-span-full"><label>策略说明 / 内部备注</label><input type="text" id="st-notes" value="' + U.escHtml(st.notes || '') + '"></div>' +
+        '</div>' +
+        '<div class="estimator-result mt-12" id="st-live-preview">正在计算实时预览...</div>',
+      footerHtml:
+        '<button class="btn btn-outline" id="st-cancel">取消</button>' +
+        '<button class="btn btn-gold" id="st-save">✓ 保存策略</button>',
+      onMount: function (root) {
+        function readDraft() {
+          return Object.assign({}, st, {
+            name: root.querySelector('#st-name').value.trim(),
+            metal_symbol: root.querySelector('#st-metal').value,
+            zone_name: root.querySelector('#st-zone').value,
+            calc_mode: root.querySelector('#st-mode').value,
+            grade_unit: root.querySelector('#st-gunit').value,
+            default_grade: U.num(root.querySelector('#st-defgrade').value, 0),
+            coeff: U.num(root.querySelector('#st-coeff').value, 1),
+            deduct_per_metal_unit: U.num(root.querySelector('#st-deduct').value, 0),
+            process_fee_per_kg: U.num(root.querySelector('#st-fee').value, 0),
+            vip_bonus_pct: U.num(root.querySelector('#st-vip').value, 0),
+            floor_price_per_kg: U.num(root.querySelector('#st-floor').value, 0),
+            enabled: parseInt(root.querySelector('#st-enabled').value, 10),
+            notes: root.querySelector('#st-notes').value.trim()
+          });
+        }
+
+        function updatePreview() {
+          var d = readDraft();
+          var q = Market.getQuote(d.metal_symbol);
+          var rNorm = U.calcStrategyPrice(d, q, d.default_grade, 'normal');
+          var rVip = U.calcStrategyPrice(d, q, d.default_grade, 'vip');
+          root.querySelector('#st-live-preview').innerHTML =
+            '<div class="flex-between">' +
+              '<div><div style="font-size:12px;color:#CBD5E1;">当前主连 ' + d.metal_symbol + ' = ' + U.fmtPrice(q.price, 2) + ' ' + q.unit + ' · 默认品位 ' + d.default_grade + (d.grade_unit === 'pct' ? '%' : 'g/kg') + '</div>' +
+              '<div class="estimator-price">普通 ' + U.fmtMoney(rNorm.unit_price_per_kg) + ' / kg</div></div>' +
+              '<div class="text-right"><div style="font-size:12px;color:#CBD5E1;">VIP 加成后</div><div style="font-size:18px;font-weight:800;color:#6EE7B7;" class="num">' + U.fmtMoney(rVip.unit_price_per_kg) + ' / kg</div></div>' +
+            '</div>';
+        }
+
+        root.querySelectorAll('input, select').forEach(function (el) {
+          el.oninput = updatePreview;
+          el.onchange = updatePreview;
+        });
+        updatePreview();
+
+        root.querySelector('#st-cancel').onclick = U.closeModal;
+        root.querySelector('#st-save').onclick = function () {
+          var draft = readDraft();
+          if (!draft.name) { U.toast('请填写策略名称', 'warn'); return; }
+          Api.saveStrategy(draft, !existing).then(function () {
+            U.closeModal();
+            U.toast(existing ? '价格策略已更新' : '新价格策略已生效', 'success');
+            renderView();
+          }).catch(function (e) { U.toast(e.message, 'error'); });
+        };
+      }
+    });
+  }
+
+  function renderView() {
+    var root = document.getElementById('view-pricing');
+    if (!root) return;
+    var boss = State.isBoss();
+    var canSeeCost = State.getPerms().can_view_cost_strategy;
+    var strategies = State.getStrategies(boss);
+    var quotes = Market.getAllQuotes();
+
+    var quoteBanner =
+      '<div class="kpi-grid">' +
+        quotes.map(function (q) {
+          var cls = q.change > 0 ? 'up' : (q.change < 0 ? 'down' : 'flat');
+          return '<div class="kpi-card" style="--kpi-accent:#D4A648;">' +
+            '<div class="kpi-label"><span>' + U.escHtml(q.name) + ' (' + q.symbol + ')</span><span class="' + cls + '">' + (q.change >= 0 ? '+' : '') + q.change_pct.toFixed(2) + '%</span></div>' +
+            '<div class="kpi-value ' + cls + '">' + U.fmtPrice(q.price, q.symbol === 'CU0' ? 0 : 2) + ' <span style="font-size:12px;font-weight:500;color:#64748B;">' + q.unit + '</span></div>' +
+            '<div class="kpi-sub">折合 ' + (q.symbol === 'CU0' ? (U.fmtMoney(q.per_kg) + '/kg') : (U.fmtMoney(q.per_gram) + '/g')) + '</div>' +
+          '</div>';
+        }).join('') +
+      '</div>';
+
+    // Sales Restricted Mode: Hide confidential cost formula parameters
+    if (!boss && !canSeeCost) {
+      var activeStrats = strategies.filter(function (s) { return s.enabled; });
+      var firstSt = activeStrats[0];
+      root.innerHTML =
+        quoteBanner +
+        '<div class="notice-banner notice-gold">' +
+          '<span>🔒 <b>业务员保密报价视图</b>：根据公司权限策略，折扣系数、单价扣减、精炼加工费及底价保护等核心机密参数已自动脱敏隐藏。您可自由套用策略测算对外收购价并一键带入收货开单。</span>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-header"><div class="card-title">🧮 业务员对外快速报价测算器</div><span class="badge badge-navy">实时挂钩国内主连</span></div>' +
+          '<div class="card-body">' +
+            (activeStrats.length ? (
+              '<div class="form-grid-3">' +
+                '<div class="field"><label>选择公司报价策略</label><select id="sc-strat">' +
+                  activeStrats.map(function (s) { return '<option value="' + s.id + '">[' + s.metal_symbol + '] ' + U.escHtml(s.name) + ' (' + U.escHtml(s.zone_name) + ')</option>'; }).join('') +
+                '</select></div>' +
+                '<div class="field"><label id="sc-glbl">实测光谱品位</label><input type="number" step="0.01" id="sc-grade" value="' + (firstSt ? firstSt.default_grade : 1) + '"></div>' +
+                '<div class="field"><label>预估重量 (kg)</label><input type="number" step="0.1" id="sc-wt" value="20"></div>' +
+                '<div class="field"><label>客户等级</label><select id="sc-tier"><option value="normal">普通客户</option><option value="vip">VIP 大客户</option></select></div>' +
+              '</div>' +
+              '<div class="estimator-result">' +
+                '<div class="flex-between">' +
+                  '<div><div style="font-size:12px;color:#CBD5E1;">公司核定对外公斤收购价</div><div class="estimator-price" id="sc-unit">¥ 0.00 / kg</div></div>' +
+                  '<div class="text-right"><div style="font-size:12px;color:#CBD5E1;">预估总货款</div><div style="font-size:20px;font-weight:800;color:#FFF;" class="num" id="sc-total">¥ 0.00</div></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="mt-12"><button class="btn btn-gold" id="btn-sc-order">📦 一键带入收货开单</button></div>'
+            ) : '<div class="text-muted">暂无启用的定价策略，请联系老板在后台配置。</div>') +
+          '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card-header"><div class="card-title">📋 可用对外报价策略目录（脱敏版）</div></div>' +
+          '<div class="table-wrap"><table class="data-table">' +
+            '<thead><tr><th>策略名称</th><th>挂钩主连</th><th>默认货区</th><th>默认品位</th><th class="text-right">当前参考收购价 (普通)</th><th class="text-right">VIP 参考价</th></tr></thead>' +
+            '<tbody>' + activeStrats.map(function (s) {
+              var q = Market.getQuote(s.metal_symbol);
+              var rN = U.calcStrategyPrice(s, q, s.default_grade, 'normal');
+              var rV = U.calcStrategyPrice(s, q, s.default_grade, 'vip');
+              return '<tr>' +
+                '<td><b>' + U.escHtml(s.name) + '</b></td>' +
+                '<td><span class="badge badge-navy">' + s.metal_symbol + '</span></td>' +
+                '<td>' + U.escHtml(s.zone_name) + '</td>' +
+                '<td class="num">' + s.default_grade + (s.grade_unit === 'pct' ? '%' : 'g/kg') + '</td>' +
+                '<td class="num text-right text-bold">' + U.fmtMoney(rN.unit_price_per_kg) + '/kg</td>' +
+                '<td class="num text-right up text-bold">' + U.fmtMoney(rV.unit_price_per_kg) + '/kg</td>' +
+              '</tr>';
+            }).join('') + '</tbody>' +
+          '</table></div>' +
+        '</div>';
+
+      var sel = root.querySelector('#sc-strat');
+      var inpG = root.querySelector('#sc-grade');
+      var inpW = root.querySelector('#sc-wt');
+      var selT = root.querySelector('#sc-tier');
+      var lastRes = null;
+      function calcSales() {
+        if (!sel) return;
+        var s = activeStrats.find(function (x) { return x.id === sel.value; });
+        if (!s) return;
+        var q = Market.getQuote(s.metal_symbol);
+        root.querySelector('#sc-glbl').textContent = '实测光谱品位 (' + (s.grade_unit === 'pct' ? '%' : 'g/kg') + ')';
+        var r = U.calcStrategyPrice(s, q, inpG.value, selT.value);
+        var wt = U.num(inpW.value, 0);
+        root.querySelector('#sc-unit').textContent = U.fmtMoney(r.unit_price_per_kg) + ' / kg';
+        root.querySelector('#sc-total').textContent = U.fmtMoney(r.unit_price_per_kg * wt);
+        lastRes = { strategy: s, grade: U.num(inpG.value, 0), weight: wt, tier: selT.value, unitPrice: r.unit_price_per_kg, snapshot: r.snapshot };
+      }
+      if (sel) {
+        sel.onchange = function () {
+          var s = activeStrats.find(function (x) { return x.id === sel.value; });
+          if (s) inpG.value = s.default_grade;
+          calcSales();
+        };
+        inpG.oninput = calcSales;
+        inpW.oninput = calcSales;
+        selT.onchange = calcSales;
+        calcSales();
+        root.querySelector('#btn-sc-order').onclick = function () {
+          if (lastRes && JinPan.Receiving) {
+            JinPan.App.switchTab('receiving');
+            JinPan.Receiving.prefillFromEstimator(lastRes);
+          }
+        };
+      }
+      return;
+    }
+
+    // Boss Full Strategy Configuration View
+    var rowsHtml = strategies.map(function (s) {
+      var q = Market.getQuote(s.metal_symbol);
+      var rN = U.calcStrategyPrice(s, q, s.default_grade, 'normal');
+      var rV = U.calcStrategyPrice(s, q, s.default_grade, 'vip');
+      var unitTxt = s.grade_unit === 'pct' ? '%' : 'g/kg';
+      return '<tr>' +
+        '<td><b>' + U.escHtml(s.name) + '</b><div style="font-size:11.5px;color:#64748B;">' + U.escHtml(s.notes || '') + '</div></td>' +
+        '<td><span class="badge badge-navy">' + s.metal_symbol + '</span><div style="font-size:11px;color:#64748B;">' + U.escHtml(s.zone_name) + '</div></td>' +
+        '<td class="num">' + (s.calc_mode === 'direct_discount' ? '直接折扣' : ('品位挂钩 ' + s.default_grade + unitTxt)) + '</td>' +
+        '<td class="num">系数 <b>' + s.coeff + '</b> · 扣 ' + s.deduct_per_metal_unit + '<div style="font-size:11px;color:#64748B;">加工费 ¥' + s.process_fee_per_kg + '/kg · 底价 ¥' + s.floor_price_per_kg + '</div></td>' +
+        '<td class="num text-right"><b>' + U.fmtMoney(rN.unit_price_per_kg) + '/kg</b><div style="font-size:11.5px;color:#DC2626;">VIP(+' + s.vip_bonus_pct + '%): ' + U.fmtMoney(rV.unit_price_per_kg) + '</div></td>' +
+        '<td><span class="badge ' + (s.enabled ? 'badge-green' : 'badge-gray') + '">' + (s.enabled ? '启用中' : '已停用') + '</span></td>' +
+        '<td><div class="action-btns">' +
+          '<button class="btn btn-xs btn-soft-gold act-st-use" data-id="' + s.id + '">带入开单</button>' +
+          (boss ? ('<button class="btn btn-xs btn-outline act-st-edit" data-id="' + s.id + '">编辑</button>') : '') +
+          (boss ? ('<button class="btn btn-xs btn-soft-info act-st-toggle" data-id="' + s.id + '">' + (s.enabled ? '停用' : '启用') + '</button>') : '') +
+          (boss ? ('<button class="btn btn-xs btn-soft-danger act-st-del" data-id="' + s.id + '">删除</button>') : '') +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+
+    root.innerHTML =
+      quoteBanner +
+      '<div class="card">' +
+        '<div class="card-header">' +
+          '<div class="card-title">⚖️ 价格策略配置中心（实时联动国内主连 AU0 / AG0 / CU0 / PD0）</div>' +
+          (boss ? '<button class="btn btn-gold btn-sm" id="btn-add-strategy">➕ 新增价格策略</button>' : '') +
+        '</div>' +
+        '<div class="table-wrap"><table class="data-table">' +
+          '<thead><tr><th>策略名称与说明</th><th>主连 / 货区</th><th>模式 / 默认品位</th><th>底价机密参数 (仅老板可见)</th><th class="text-right">实时测算公斤价</th><th>状态</th><th>操作</th></tr></thead>' +
+          '<tbody>' + (rowsHtml || '<tr><td colspan="7" class="text-center text-muted" style="padding:24px;">暂无策略，点击右上角新增</td></tr>') + '</tbody>' +
+        '</table></div>' +
+      '</div>';
+
+    var btnAdd = root.querySelector('#btn-add-strategy');
+    if (btnAdd) btnAdd.onclick = function () { openStrategyModal(null); };
+
+    root.querySelectorAll('.act-st-use').forEach(function (b) {
+      b.onclick = function () {
+        var s = strategies.find(function (x) { return x.id === b.getAttribute('data-id'); });
+        if (!s) return;
+        var q = Market.getQuote(s.metal_symbol);
+        var r = U.calcStrategyPrice(s, q, s.default_grade, 'normal');
+        JinPan.App.switchTab('receiving');
+        JinPan.Receiving.prefillFromEstimator({ strategy: s, grade: s.default_grade, weight: 0, tier: 'normal', unitPrice: r.unit_price_per_kg, snapshot: r.snapshot });
+      };
+    });
+    root.querySelectorAll('.act-st-edit').forEach(function (b) {
+      b.onclick = function () {
+        var s = strategies.find(function (x) { return x.id === b.getAttribute('data-id'); });
+        if (s) openStrategyModal(s);
+      };
+    });
+    root.querySelectorAll('.act-st-toggle').forEach(function (b) {
+      b.onclick = function () {
+        var s = strategies.find(function (x) { return x.id === b.getAttribute('data-id'); });
+        if (!s) return;
+        var copy = U.clone(s);
+        copy.enabled = copy.enabled ? 0 : 1;
+        Api.saveStrategy(copy, false).then(function () {
+          U.toast(copy.enabled ? '策略已启用' : '策略已停用', 'info');
+          renderView();
+        });
+      };
+    });
+    root.querySelectorAll('.act-st-del').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-id');
+        if (!global.confirm('确定删除该价格策略吗？')) return;
+        Api.deleteStrategy(id).then(function () {
+          U.toast('策略已删除', 'info');
+          renderView();
+        });
+      };
+    });
+  }
+
+  JinPan.Pricing = {
+    renderView: renderView
+  };
+})(window);

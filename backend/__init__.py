@@ -1,0 +1,1 @@
+"""PreciousMetalERP backend package."""

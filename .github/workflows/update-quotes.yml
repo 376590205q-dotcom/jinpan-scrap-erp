@@ -1,0 +1,48 @@
+name: Refresh Domestic Main Continuous Quotes
+
+on:
+  schedule:
+    - cron: '*/30 1-7,13-18 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-quotes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install requests
+        run: pip install requests
+
+      - name: Fetch AU0/AG0/CU0/PD0 live quotes
+        run: python backend/market.py --output web/data/market_quotes.json
+
+      - name: Commit updated quotes to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add web/data/market_quotes.json
+          git diff --cached --quiet || git commit -m "chore(market): refresh domestic main continuous quotes"
+          git push origin main
+
+      - name: Sync market_quotes.json to gh-pages
+        run: |
+          cp web/data/market_quotes.json /tmp/market_quotes.json
+          git fetch origin gh-pages
+          git checkout gh-pages
+          mkdir -p data
+          cp /tmp/market_quotes.json data/market_quotes.json
+          git add data/market_quotes.json
+          git diff --cached --quiet || git commit -m "chore(pages): sync live domestic quotes"
+          git push origin gh-pages

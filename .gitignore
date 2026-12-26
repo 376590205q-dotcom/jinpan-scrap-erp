@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.db
+*.sqlite*
+android/build/
+android/release.keystore
+android/app/src/main/assets/
+android/dist/*.idsig

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: precious-metal-erp
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DB_PATH
+        value: /app/data/precious_metal_erp.db
+      - key: JWT_SECRET
+        generateValue: true

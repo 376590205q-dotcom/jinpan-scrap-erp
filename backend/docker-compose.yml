@@ -1,0 +1,18 @@
+services:
+  erp:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    container_name: precious-metal-erp
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      PORT: "8080"
+      DB_PATH: "/app/data/precious_metal_erp.db"
+      JWT_SECRET: "${JWT_SECRET:-change-me-in-production-precious-metal-erp}"
+    volumes:
+      - erp_data:/app/data
+
+volumes:
+  erp_data:

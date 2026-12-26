@@ -1,0 +1,27 @@
+{
+  "name": "金算盘 · 贵金属废料收货云台账 Pro",
+  "short_name": "金算盘Pro",
+  "description": "国内金银铜钯主连实时盯盘、动态价格策略、多门店多业务员收货台账、客户收付款欠款对账与云同步系统",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F1E36",
+  "theme_color": "#0F1E36",
+  "lang": "zh-CN",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

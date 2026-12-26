@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0F1E36">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="金算盘Pro">
+  <meta name="description" content="金算盘 · 贵金属废料收货云台账 Pro — 国内金银铜钯主连实时盯盘、动态价格策略、多门店多业务员收货台账、客户欠款收付款与云同步系统">
+  <title>金算盘 · 贵金属废料收货云台账 Pro</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/favicon.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <!-- Auth Gate (Login / Register / Demo Quick Launch) -->
+  <div id="auth-screen" class="auth-screen hidden"></div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Desktop Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <img src="./icons/icon-192.png" alt="金算盘" class="brand-logo">
+        <div class="brand-text">
+          <div class="brand-title" id="sidebar-company-name">金算盘 Pro</div>
+          <div class="brand-sub">贵金属废料收货云台账</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button class="nav-item active" data-tab="receiving">
+          <span class="nav-icon">📦</span>
+          <span class="nav-label">收货台账</span>
+        </button>
+        <button class="nav-item" data-tab="finance">
+          <span class="nav-icon">💰</span>
+          <span class="nav-label">收款与欠款</span>
+        </button>
+        <button class="nav-item" data-tab="market">
+          <span class="nav-icon">📈</span>
+          <span class="nav-label">国内主连行情</span>
+        </button>
+        <button class="nav-item" data-tab="pricing">
+          <span class="nav-icon">⚖️</span>
+          <span class="nav-label">价格策略</span>
+        </button>
+        <button class="nav-item" data-tab="reports">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">经营报表</span>
+        </button>
+        <button class="nav-item" data-tab="admin">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label" id="nav-admin-label">管理与设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card" id="sidebar-user-card"></div>
+        <div class="sidebar-links">
+          <button id="btn-pwa-install-side" class="btn-ghost-gold hidden">📲 安装桌面端</button>
+          <a href="./intro.html" class="btn-ghost-link" target="_blank" rel="noopener">🌐 同行介绍页</a>
+          <button id="btn-logout-side" class="btn-ghost-danger">退出登录</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Right Area -->
+    <div class="main-wrapper">
+      <!-- Top Header + Live Domestic Futures Ticker -->
+      <header class="topbar">
+        <div class="topbar-row-1">
+          <div class="topbar-left">
+            <img src="./icons/favicon.png" alt="金算盘" class="mobile-brand-icon">
+            <div class="topbar-title-group">
+              <div class="topbar-page-title" id="topbar-page-title">收货台账</div>
+              <div class="topbar-tenant-meta" id="topbar-tenant-meta"></div>
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            <!-- Demo Role Quick Switcher (only visible in DEMO2026) -->
+            <div id="demo-role-switcher" class="demo-role-switcher hidden"></div>
+
+            <!-- Sync Status Pill -->
+            <button id="sync-status-btn" class="sync-pill" title="点击立即同步">
+              <span class="sync-dot"></span>
+              <span class="sync-text">本地优先</span>
+            </button>
+
+            <!-- Mobile User Quick Menu Trigger -->
+            <button id="mobile-user-btn" class="mobile-user-btn" title="账号与设置">👤</button>
+          </div>
+        </div>
+
+        <!-- Global Domestic Futures Ticker Strip (AU0 / AG0 / CU0 / PD0) -->
+        <div class="ticker-strip" id="global-ticker-strip">
+          <div class="ticker-loading">正在加载国内主连行情 (AU0 / AG0 / CU0 / PD0)...</div>
+        </div>
+      </header>
+
+      <!-- Main Scrollable View Container -->
+      <main id="main-content" class="main-content">
+        <section id="view-receiving" class="view-section active"></section>
+        <section id="view-finance" class="view-section hidden"></section>
+        <section id="view-market" class="view-section hidden"></section>
+        <section id="view-pricing" class="view-section hidden"></section>
+        <section id="view-reports" class="view-section hidden"></section>
+        <section id="view-admin" class="view-section hidden"></section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom 5-Tab Bar (<768px) -->
+    <nav id="mobile-tabbar" class="mobile-tabbar">
+      <button class="tabbar-item active" data-tab="receiving">
+        <span class="tabbar-icon">📦</span>
+        <span class="tabbar-label">收货</span>
+      </button>
+      <button class="tabbar-item" data-tab="finance">
+        <span class="tabbar-icon">💰</span>
+        <span class="tabbar-label">欠款</span>
+      </button>
+      <button class="tabbar-item" data-tab="market">
+        <span class="tabbar-icon">📈</span>
+        <span class="tabbar-label">行情</span>
+      </button>
+      <button class="tabbar-item" data-tab="pricing">
+        <span class="tabbar-icon">⚖️</span>
+        <span class="tabbar-label">策略</span>
+      </button>
+      <button class="tabbar-item" data-tab="more" id="mobile-more-tab">
+        <span class="tabbar-icon">📊</span>
+        <span class="tabbar-label">报表/设置</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Global Modal Backdrop -->
+  <div id="modal-root" class="modal-backdrop hidden"></div>
+
+  <!-- Global Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Hidden File Input for Imports -->
+  <input type="file" id="global-file-input" class="hidden" accept=".dat,.xml,.json">
+
+  <!-- Strict Ordered Vanilla Scripts (classic defer scripts for 100% WebView/Pages zero-CORS compatibility) -->
+  <script defer src="./js/utils.js"></script>
+  <script defer src="./js/state.js"></script>
+  <script defer src="./js/api.js"></script>
+  <script defer src="./js/market.js"></script>
+  <script defer src="./js/receiving.js"></script>
+  <script defer src="./js/finance.js"></script>
+  <script defer src="./js/pricing.js"></script>
+  <script defer src="./js/reports.js"></script>
+  <script defer src="./js/admin.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
