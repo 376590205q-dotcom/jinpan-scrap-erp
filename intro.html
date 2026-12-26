@@ -601,18 +601,18 @@
           </div>
           <div class="mq-item" data-sym="AG0">
             <div class="mq-top"><span>沪银主连</span><span class="mq-sym">AG0 · 上期所</span></div>
-            <div class="mq-price num">8,340</div>
-            <div class="mq-sub"><span style="color:#94A3B8">折 8.34 元/克</span><span class="up num">+1.12%</span></div>
+            <div class="mq-price num">10,281</div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 10.28 元/克</span><span class="up num">+1.42%</span></div>
           </div>
           <div class="mq-item" data-sym="CU0">
             <div class="mq-top"><span>沪铜主连</span><span class="mq-sym">CU0 · 上期所</span></div>
-            <div class="mq-price num">76,820</div>
-            <div class="mq-sub"><span style="color:#94A3B8">折 76.82 元/kg</span><span class="down num">-0.38%</span></div>
+            <div class="mq-price num">93,590</div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 93.59 元/kg</span><span class="up num">+1.68%</span></div>
           </div>
           <div class="mq-item" data-sym="PD0">
             <div class="mq-top"><span>广期钯主连</span><span class="mq-sym">PD0 · 广期所</span></div>
-            <div class="mq-price num">254.60</div>
-            <div class="mq-sub"><span style="color:#94A3B8">元/克</span><span class="up num">+0.86%</span></div>
+            <div class="mq-price num">226.00</div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">元/克</span><span class="up num">+0.65%</span></div>
           </div>
         </div>
         <div class="hc-demo-box">
@@ -653,7 +653,7 @@
         <!-- Panel 1: Domestic Futures & Live Interactive Calculator -->
         <div class="preview-panel active" id="panel-market">
           <div class="mk-grid">
-            <div class="mk-card">
+            <div class="mk-card" data-mk-sym="AU0">
               <div class="mk-name"><span>沪金主连 AU0</span><span class="mk-ex">上期所</span></div>
               <div class="mk-val num up-light">787.50</div>
               <div class="mk-unit">元/克 · 今开 783.00</div>
@@ -662,32 +662,32 @@
               </svg>
               <span class="mk-pill r num">+3.54 (+0.45%)</span>
             </div>
-            <div class="mk-card">
+            <div class="mk-card" data-mk-sym="AG0">
               <div class="mk-name"><span>沪银主连 AG0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num up-light">8,340</div>
-              <div class="mk-unit">元/千克 · 折 8.34 元/克</div>
+              <div class="mk-val num up-light">10,281</div>
+              <div class="mk-unit">元/千克 · 折 10.28 元/克</div>
               <svg viewBox="0 0 120 28" style="width:100%;height:26px;margin-top:6px" aria-hidden="true">
                 <polyline fill="none" stroke="#DC2626" stroke-width="2" points="2,24 20,20 38,21 56,14 74,12 92,10 118,4" />
               </svg>
-              <span class="mk-pill r num">+92 (+1.12%)</span>
+              <span class="mk-pill r num">+144 (+1.42%)</span>
             </div>
-            <div class="mk-card">
+            <div class="mk-card" data-mk-sym="CU0">
               <div class="mk-name"><span>沪铜主连 CU0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num down-light">76,820</div>
-              <div class="mk-unit">元/吨 · 折 76.82 元/公斤</div>
+              <div class="mk-val num up-light">93,590</div>
+              <div class="mk-unit">元/吨 · 折 93.59 元/公斤</div>
               <svg viewBox="0 0 120 28" style="width:100%;height:26px;margin-top:6px" aria-hidden="true">
-                <polyline fill="none" stroke="#059669" stroke-width="2" points="2,7 22,9 40,12 58,10 78,16 98,19 118,22" />
+                <polyline fill="none" stroke="#DC2626" stroke-width="2" points="2,22 22,19 40,17 58,15 78,11 98,8 118,5" />
               </svg>
-              <span class="mk-pill g num">-290 (-0.38%)</span>
+              <span class="mk-pill r num">+1550 (+1.68%)</span>
             </div>
-            <div class="mk-card">
+            <div class="mk-card" data-mk-sym="PD0">
               <div class="mk-name"><span>广期钯主连 PD0</span><span class="mk-ex">广期所</span></div>
-              <div class="mk-val num up-light">254.60</div>
-              <div class="mk-unit">元/克 · 今开 252.10</div>
+              <div class="mk-val num up-light">226.00</div>
+              <div class="mk-unit">元/克 · 今开 224.50</div>
               <svg viewBox="0 0 120 28" style="width:100%;height:26px;margin-top:6px" aria-hidden="true">
                 <polyline fill="none" stroke="#DC2626" stroke-width="2" points="2,21 20,18 42,19 60,14 82,12 100,8 118,6" />
               </svg>
-              <span class="mk-pill r num">+2.18 (+0.86%)</span>
+              <span class="mk-pill r num">+1.45 (+0.65%)</span>
             </div>
           </div>
 
@@ -1231,9 +1231,9 @@
       // 2. Interactive Strategy Quote Preview (mirrors api_contract.md 1.6 formulas)
       var quotes = {
         AU0: { price: 787.50, perGram: 787.50, unit: "元/克" },
-        AG0: { price: 8340.0, perGram: 8.34, unit: "元/千克" },
-        CU0: { price: 76820.0, perKg: 76.82, unit: "元/吨" },
-        PD0: { price: 254.60, perGram: 254.60, unit: "元/克" }
+        AG0: { price: 10281.0, perGram: 10.281, unit: "元/千克" },
+        CU0: { price: 93590.0, perKg: 93.59, unit: "元/吨" },
+        PD0: { price: 226.00, perGram: 226.00, unit: "元/克" }
       };
 
       var strategies = {
@@ -1322,19 +1322,48 @@
               quotes[q.symbol].price = q.price;
               if (q.per_gram) quotes[q.symbol].perGram = q.per_gram;
               if (q.per_kg) quotes[q.symbol].perKg = q.per_kg;
+              var fmtVal = (q.symbol === "AG0" || q.symbol === "CU0")
+                ? Math.round(q.price).toLocaleString("zh-CN")
+                : Number(q.price).toFixed(2);
+              var isUp = (typeof q.change_pct === "number" ? q.change_pct : 0) >= 0;
+              var pctText = typeof q.change_pct === "number"
+                ? ((isUp ? "+" : "") + q.change_pct.toFixed(2) + "%")
+                : "0.00%";
               var card = document.querySelector('.mq-item[data-sym="' + q.symbol + '"]');
               if (card) {
                 var pEl = card.querySelector(".mq-price");
+                var convEl = card.querySelector(".mq-conv");
                 var subEl = card.querySelector(".mq-sub span:last-child");
-                if (pEl) {
-                  pEl.textContent = (q.symbol === "AG0" || q.symbol === "CU0")
-                    ? Math.round(q.price).toLocaleString("zh-CN")
-                    : Number(q.price).toFixed(2);
+                if (pEl) pEl.textContent = fmtVal;
+                if (convEl) {
+                  if (q.symbol === "AG0") convEl.textContent = "折 " + (q.price / 1000).toFixed(2) + " 元/克";
+                  else if (q.symbol === "CU0") convEl.textContent = "折 " + (q.price / 1000).toFixed(2) + " 元/kg";
                 }
-                if (subEl && typeof q.change_pct === "number") {
-                  var isUp = q.change_pct >= 0;
+                if (subEl) {
                   subEl.className = (isUp ? "up" : "down") + " num";
-                  subEl.textContent = (isUp ? "+" : "") + q.change_pct.toFixed(2) + "%";
+                  subEl.textContent = pctText;
+                }
+              }
+              var mkCard = document.querySelector('.mk-card[data-mk-sym="' + q.symbol + '"]');
+              if (mkCard) {
+                var mkVal = mkCard.querySelector(".mk-val");
+                var mkUnit = mkCard.querySelector(".mk-unit");
+                var mkPill = mkCard.querySelector(".mk-pill");
+                if (mkVal) {
+                  mkVal.className = "mk-val num " + (isUp ? "up-light" : "down-light");
+                  mkVal.textContent = fmtVal;
+                }
+                if (mkUnit) {
+                  if (q.symbol === "AG0") mkUnit.textContent = "元/千克 · 折 " + (q.price / 1000).toFixed(2) + " 元/克";
+                  else if (q.symbol === "CU0") mkUnit.textContent = "元/吨 · 折 " + (q.price / 1000).toFixed(2) + " 元/公斤";
+                  else if (q.open) mkUnit.textContent = "元/克 · 今开 " + Number(q.open).toFixed(2);
+                }
+                if (mkPill && typeof q.change === "number") {
+                  var chgFmt = (q.symbol === "AG0" || q.symbol === "CU0")
+                    ? ((q.change >= 0 ? "+" : "") + Math.round(q.change))
+                    : ((q.change >= 0 ? "+" : "") + Number(q.change).toFixed(2));
+                  mkPill.className = "mk-pill " + (isUp ? "r" : "g") + " num";
+                  mkPill.textContent = chgFmt + " (" + pctText + ")";
                 }
               }
             }
