@@ -1457,12 +1457,14 @@
           .then(function (pub) {
             if (!pub) return;
             var wx = (pub.contact_wechat || "").trim();
-            if (wx && wx.indexOf("请联系") === -1) {
+            var ph = (pub.contact_phone || "").trim();
+            if (ph.indexOf("请在制作者后台") !== -1 || ph.indexOf("待设置") !== -1) ph = "";
+            if (wx && wx.indexOf("请联系") === -1 && wx.indexOf("请在制作者后台") === -1 && wx.indexOf("待设置") === -1) {
               var sp = document.getElementById("live-wechat-span");
               if (sp) {
                 sp.innerHTML = '客服微信号：<strong style="color:#0B172A">' +
                   wx.replace(/</g, "&lt;").replace(/>/g, "&gt;") +
-                  '</strong>' + (pub.contact_phone ? (' · 电话：' + pub.contact_phone.replace(/</g, "&lt;")) : '') +
+                  '</strong>' + (ph ? (' · 电话：' + ph.replace(/</g, "&lt;")) : '') +
                   '，付款即发专属激活码秒解锁！';
               }
             }

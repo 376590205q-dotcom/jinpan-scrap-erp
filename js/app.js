@@ -131,7 +131,7 @@
           '<div class="mb-12">' + cloudBadge + '</div>' +
           '<div class="auth-tabs">' +
             '<button class="auth-tab ' + (mode === 'login' ? 'active' : '') + '" data-mode="login">账号密码登录</button>' +
-            (allowReg ? ('<button class="auth-tab ' + (mode === 'register' ? 'active' : '') + '" data-mode="register">新企业注册 (免费试' + trialDays + '天)</button>') : '') +
+            (allowReg ? ('<button class="auth-tab ' + (mode === 'register' ? 'active' : '') + '" data-mode="register">免费注册 (试' + trialDays + '天)</button>') : '') +
           '</div>' +
 
           (mode === 'login' ? (
@@ -385,14 +385,17 @@
     var btn = document.getElementById('license-status-btn');
     if (!btn) return;
     var lic = State.getLicense();
-    if (!lic || lic.is_demo) {
+    if (!lic) {
       btn.classList.add('hidden');
       return;
     }
     btn.classList.remove('hidden');
     btn.className = 'sync-pill';
     var txt = btn.querySelector('.lic-text');
-    if (lic.suspended) {
+    if (lic.is_demo) {
+      btn.classList.add('local');
+      txt.textContent = '🎁 演示版 · 开通正式版';
+    } else if (lic.suspended) {
       btn.classList.add('conflict');
       txt.textContent = '🔒 账号已停用 · 联系客服';
     } else if (lic.expired) {
@@ -411,31 +414,49 @@
     var lic = State.getLicense();
     var code = State.getActiveTenantCode();
     var expStr = (lic.expires_at || '').slice(0, 10) || '—';
+    var rawWx = String(lic.contact_wechat || '').trim();
+    var wxDisplay = (!rawWx || rawWx.indexOf('请在制作者后台') !== -1) ? '请联系软件提供方获取专属激活码' : rawWx;
+    var rawPh = String(lic.contact_phone || '').trim();
+    var phDisplay = (!rawPh || rawPh.indexOf('请在制作者后台') !== -1) ? '' : rawPh;
     U.openModal({
-      title: isExpiredPrompt ? '🔒 试用 / 套餐已到期 — 请输入激活码解锁' : '💎 套餐授权与激活码续期',
+      title: isExpiredPrompt ? '🔒 试用 / 套餐已到期 — 请输入激活码解锁' : (lic.is_demo ? '💎 开通专属企业账本 / 正式版资费' : '💎 套餐授权与激活码续期'),
       bodyHtml:
         '<div class="notice-banner ' + (lic.expired ? 'notice-red' : 'notice-gold') + '">' +
-          '<span>' + (lic.suspended
-            ? '<b>您的企业账号已被平台暂停使用</b>，请联系软件客服处理。'
-            : lic.expired
-              ? '<b>您的 ' + U.escHtml(lic.plan_label) + ' 已到期</b>：历史收货单与账本数据已 100% 安全保留（可继续查看），输入激活码即可 1 秒解锁新开单与云同步！'
-              : '当前套餐：<b>' + U.escHtml(lic.plan_label) + '</b> · 到期日 <b>' + U.escHtml(expStr) + '</b>（剩余 ' + lic.days_left + ' 天） · 配额：' + lic.max_stores + ' 门店 / ' + lic.max_users + ' 账号') +
+          '<span>' + (lic.is_demo
+            ? '<b>当前处于公共演示环境 (DEMO2026)</b>：点击下方「免费注册 7 天试用」即可拥有独立的私有企业账本与云同步，满意后再输入激活码升级正式版！'
+            : lic.suspended
+              ? '<b>您的企业账号已被平台暂停使用</b>，请联系软件客服处理。'
+              : lic.expired
+                ? '<b>您的 ' + U.escHtml(lic.plan_label) + ' 已到期</b>：历史收货单与账本数据已 100% 安全保留（可继续查看），输入激活码即可 1 秒解锁新开单与云同步！'
+                : '当前套餐：<b>' + U.escHtml(lic.plan_label) + '</b> · 到期日 <b>' + U.escHtml(expStr) + '</b>（剩余 ' + lic.days_left + ' 天） · 配额：' + lic.max_stores + ' 门店 / ' + lic.max_users + ' 账号') +
           '</span>' +
         '</div>' +
         '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.75;color:#334155;">' +
-          '<div><b>您的企业邀请码：</b><code style="background:#0F1E36;color:#FDE6A4;padding:2px 8px;border-radius:4px;font-weight:700;">' + U.escHtml(code) + '</code></div>' +
+          '<div><b>当前企业邀请码：</b><code style="background:#0F1E36;color:#FDE6A4;padding:2px 8px;border-radius:4px;font-weight:700;">' + U.escHtml(code) + '</code></div>' +
           '<div><b>套餐说明：</b>' + U.escHtml(lic.pricing_notice || '个体老板版 ¥199/年 · 团队多店版 ¥580/年') + '</div>' +
-          '<div><b>开通 / 续费联系微信：</b><b style="color:#B45309;">' + U.escHtml(lic.contact_wechat || '请联系软件制作者') + '</b>' + (lic.contact_phone ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(lic.contact_phone) + '</b>') : '') + '</div>' +
+          '<div><b>开通 / 续费联系：</b><b style="color:#B45309;">' + U.escHtml(wxDisplay) + '</b>' + (phDisplay ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(phDisplay) + '</b>') : '') + '</div>' +
         '</div>' +
-        '<div class="field">' +
-          '<label>输入 16 位激活码（卡密，如 JP365-XXXX-XXXX）*</label>' +
-          '<input type="text" id="lic-redeem-input" placeholder="粘贴激活码，不区分大小写" style="font-family:Consolas,monospace;font-size:15px;letter-spacing:1px;text-transform:uppercase;">' +
-        '</div>',
-      footerHtml:
-        '<button class="btn btn-outline" id="lic-close">稍后再说</button>' +
-        '<button class="btn btn-gold" id="lic-submit">🔑 立即激活解锁</button>',
+        (lic.is_demo ? '' : (
+          '<div class="field">' +
+            '<label>输入激活码（卡密，如 JP-TEAM-365D-XXXX-XXXX）*</label>' +
+            '<input type="text" id="lic-redeem-input" placeholder="粘贴激活码，不区分大小写" style="font-family:Consolas,monospace;font-size:15px;letter-spacing:1px;text-transform:uppercase;">' +
+          '</div>'
+        )),
+      footerHtml: lic.is_demo
+        ? '<button class="btn btn-outline" id="lic-close">继续体验演示</button><button class="btn btn-gold" id="lic-go-reg">🚀 免费注册专属企业 (7天试用)</button>'
+        : '<button class="btn btn-outline" id="lic-close">稍后再说</button><button class="btn btn-gold" id="lic-submit">🔑 立即激活解锁</button>',
       onMount: function (root) {
         root.querySelector('#lic-close').onclick = U.closeModal;
+        var goReg = root.querySelector('#lic-go-reg');
+        if (goReg) {
+          goReg.onclick = function () {
+            U.closeModal();
+            Market.stopPolling();
+            State.clearSession();
+            renderAuthScreen('register');
+          };
+          return;
+        }
         root.querySelector('#lic-submit').onclick = function () {
           var inp = root.querySelector('#lic-redeem-input');
           var val = (inp.value || '').trim();
