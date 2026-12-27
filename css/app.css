@@ -1649,6 +1649,7 @@ body.ui-simple .pro-only-nav { display: none !important; }
   color: #1D4ED8;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
 }
 .legal-agree-row a:hover,
 .legal-agree-hint a:hover { text-decoration: underline; }

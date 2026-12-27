@@ -211,7 +211,7 @@
               '<li><span class="feat-dot">' + U.icon('zap', 13) + '</span><span><b>极简工作台 · 5秒开单</b>：按斤/公斤/颗/盘/统货一口价随心记，支持现场拍照留底与高清微信凭证。</span></li>' +
               '<li><span class="feat-dot">' + U.icon('trend', 13) + '</span><span><b>10 大国内金属主连行情</b>：沪金/沪银/沪铜/沪锡/沪铝/沪镍/沪锌/沪铅/广期钯铂实时盘面与 30 日走势。</span></li>' +
               '<li><span class="feat-dot">' + U.icon('layers', 13) + '</span><span><b>一键切换专业模式</b>：按需解锁二手电子 IC/阻容分批出库、多门店员工分权防泄密与大盘算价公式。</span></li>' +
-              '<li><span class="feat-dot">' + U.icon('shield', 13) + '</span><span><b>免费试用 ' + trialDays + ' 天</b>：到期历史账本永久安全可查，输入激活码立即续期，手机与电脑无缝云同步。</span></li>' +
+              '<li><span class="feat-dot">' + U.icon('shield', 13) + '</span><span><b>免费试用 ' + trialDays + ' 天</b>：到期历史账本默认保留 90 天安全可查可导出，输入激活码立即续期，双端云同步。</span></li>' +
             '</ul>' +
           '</div>' +
           (showDemo ? (
@@ -599,7 +599,7 @@
       txt.innerHTML = U.icon('clock', 13) + ' 试用剩 ' + lic.days_left + ' 天';
     } else {
       btn.classList.add('is-paid');
-      txt.innerHTML = U.icon('crown', 13) + ' ' + U.escHtml(lic.plan_label) + ' · ' + (lic.days_left > 3650 ? '永久' : ('剩' + lic.days_left + '天'));
+      txt.innerHTML = U.icon('crown', 13) + ' ' + U.escHtml(lic.plan_label) + ' · ' + (lic.days_left > 3650 ? '长期授权' : ('剩' + lic.days_left + '天'));
     }
   }
 
