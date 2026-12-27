@@ -569,7 +569,7 @@
               '</div>' +
             '</div>' +
             '<div class="flex-between mt-12">' +
-              '<div id="rec-strategy-snap" class="text-muted" style="font-size:12px;">' + (editRec && editRec.strategy_snapshot ? ('策略快照：' + U.escHtml(editRec.strategy_snapshot)) : '提示：选择价格策略并输入实测品位，自动联动国内主连实时价算单价！') + '</div>' +
+              '<div id="rec-strategy-snap" class="text-muted" style="font-size:12px;">' + (editRec && editRec.strategy_snapshot ? ('策略快照：' + U.escHtml(editRec.strategy_snapshot)) : (isInvForm ? '提示：填写料号/品牌/封装/仓位与数量，入库后可随时点「分批出库」自动扣减剩余库存！' : '提示：选择价格策略并输入实测品位，自动联动 10 大国内主连实时价算单价！')) + '</div>' +
               '<div class="flex-row">' +
                 '<button type="reset" class="btn btn-outline btn-sm" id="btn-reset-form">重置</button>' +
                 '<button type="submit" class="btn btn-gold">' + (editRec ? '💾 保存修改' : '✓ 确认收货入库') + '</button>' +
@@ -694,11 +694,13 @@
       if (qty > 0 && a > 0) fPrice.value = U.round2(a / qty).toFixed(2);
     }
 
+    var _stratCalcSeq = 0;
+    var _stratCalcTimer = null;
     function applyStrategyCalc(setDefaultGrade) {
       var sid = fStrat.value;
       if (!sid) {
         _currentSnap = '';
-        fSnap.textContent = '当前为手动议价模式，单价与总金额双向自动联动。';
+        fSnap.textContent = isInvForm ? '提示：填写料号/封装/仓位与数量，入库后支持按批出库扣减库存！' : '当前为手动议价模式，单价与总金额双向自动联动。';
         return;
       }
       var st = strategies.find(function (s) { return s.id === sid; });
@@ -714,12 +716,24 @@
       fGradeLbl.textContent = st.calc_mode === 'direct_discount'
         ? '品位 (直接折扣策略无需品位)'
         : ('光谱品位 (' + (st.grade_unit === 'pct' ? '%' : 'g/kg') + ')');
-      var quote = Market.getQuote(st.metal_symbol);
-      var res = U.calcStrategyPrice(st, quote, fGrade.value, fTier.value);
-      fPrice.value = res.unit_price_per_kg.toFixed(2);
-      _currentSnap = res.snapshot;
-      fSnap.innerHTML = '⚡ 策略实时联动：<b>' + U.escHtml(res.snapshot) + '</b> → 建议单价 <b>' + U.fmtMoney(res.unit_price_per_kg) + '/kg</b>';
-      recalcFromPrice();
+      var mySeq = ++_stratCalcSeq;
+      if (_stratCalcTimer) clearTimeout(_stratCalcTimer);
+      var run = function () {
+        Api.calculateStrategy(st, fGrade.value, U.toKg(fWeight.value, fUnit.value) || 1, fTier.value).then(function (res) {
+          if (mySeq !== _stratCalcSeq) return;
+          var up = U.num(res.unit_price_per_kg, 0);
+          fPrice.value = up.toFixed(2);
+          _currentSnap = res.snapshot || '';
+          fSnap.innerHTML = '⚡ 策略实时联动：<b>' + U.escHtml(_currentSnap) + '</b> → 建议单价 <b>' + U.fmtMoney(up) + '/kg</b>';
+          recalcFromPrice();
+        }).catch(function () {});
+      };
+      if (st.redacted || st.cost_hidden) {
+        fSnap.textContent = '⏳ 正在安全测算公司核定报价...';
+        _stratCalcTimer = setTimeout(run, 160);
+      } else {
+        run();
+      }
     }
 
     fWeight.oninput = recalcFromPrice;
@@ -743,10 +757,11 @@
     var form = root.querySelector('#receiving-form');
     form.onsubmit = function (ev) {
       ev.preventDefault();
-      var item = root.querySelector('#rec-item').value.trim();
+      var partNoVal = root.querySelector('#rec-part') ? root.querySelector('#rec-part').value.trim() : '';
+      var item = root.querySelector('#rec-item').value.trim() || (isInvForm ? partNoVal : '');
       var wtVal = U.num(fWeight.value, 0);
       if (!item || wtVal <= 0) {
-        U.toast('请填写货品名称和大于 0 的重量', 'warn');
+        U.toast('请填写货品名称/料号和大于 0 的数量/重量', 'warn');
         return;
       }
       var recData = editRec ? U.clone(editRec) : {};

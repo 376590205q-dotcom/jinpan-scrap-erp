@@ -327,15 +327,17 @@
           '</div>' +
         '</div>' +
 
+        (boss ? (
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">💾 数据备份恢复与旧版账本迁移</div></div>' +
+          '<div class="card-header"><div class="card-title">💾 数据备份恢复与旧版账本迁移（仅老板）</div></div>' +
           '<div class="card-body flex-row">' +
             '<button class="btn btn-outline btn-sm" id="btn-backup-json">⬇️ 导出全量 JSON 备份</button>' +
-            (boss ? '<button class="btn btn-outline btn-sm" id="btn-restore-json">⬆️ 从 JSON 备份恢复</button>' : '') +
-            (boss ? '<button class="btn btn-soft-info btn-sm" id="btn-admin-legacy">📥 导入旧版桌面软件 .dat/.xml 账本</button>' : '') +
+            '<button class="btn btn-outline btn-sm" id="btn-restore-json">⬆️ 从 JSON 备份恢复</button>' +
+            '<button class="btn btn-soft-info btn-sm" id="btn-admin-legacy">📥 导入旧版桌面软件 .dat/.xml 账本</button>' +
             (State.getActiveTenantCode() === 'DEMO2026' ? '<button class="btn btn-soft-danger btn-sm" id="btn-reset-demo">↺ 重置 DEMO2026 演示数据</button>' : '') +
           '</div>' +
-        '</div>' +
+        '</div>'
+        ) : '') +
 
         '<div class="card">' +
           '<div class="card-header"><div class="card-title">📲 电脑端 PWA 安装与同行产品介绍</div></div>' +

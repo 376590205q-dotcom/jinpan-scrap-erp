@@ -576,6 +576,23 @@
     });
   }
 
+  function calculateStrategy(strategy, metalGrade, weightKg, clientTier) {
+    if (!strategy) return Promise.resolve({ unit_price_per_kg: 0, amount: 0, snapshot: '' });
+    var sess = State.getSession();
+    if (isCloudMode() && sess && sess.mode === 'cloud' && (strategy.redacted || strategy.cost_hidden)) {
+      return httpJson('POST', '/api/v1/strategies/calculate', {
+        strategy_id: strategy.id,
+        metal_grade: U.num(metalGrade, strategy.default_grade || 0),
+        weight_kg: U.num(weightKg, 1),
+        client_tier: clientTier || 'normal'
+      });
+    }
+    var quote = JinPan.Market ? JinPan.Market.getQuote(strategy.metal_symbol) : null;
+    var r = U.calcStrategyPrice(strategy, quote, metalGrade, clientTier);
+    r.amount = U.round2(r.unit_price_per_kg * U.num(weightKg, 0));
+    return Promise.resolve(r);
+  }
+
   function saveStrategy(st, isNew) {
     var blocked = checkWriteLicense();
     if (blocked) return blocked;
@@ -840,6 +857,7 @@
     redeemActivationCode: redeemActivationCode,
     addPayment: addPayment,
     deletePayment: deletePayment,
+    calculateStrategy: calculateStrategy,
     saveStrategy: saveStrategy,
     deleteStrategy: deleteStrategy,
     saveZone: saveZone,

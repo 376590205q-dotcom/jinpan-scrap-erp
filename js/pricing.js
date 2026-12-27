@@ -186,16 +186,17 @@
           '<div class="table-wrap"><table class="data-table">' +
             '<thead><tr><th>策略名称</th><th>挂钩主连</th><th>默认货区</th><th>默认品位</th><th class="text-right">当前参考收购价 (普通)</th><th class="text-right">VIP 参考价</th></tr></thead>' +
             '<tbody>' + activeStrats.map(function (s) {
+              var isRedacted = !!(s.redacted || s.cost_hidden);
               var q = Market.getQuote(s.metal_symbol);
-              var rN = U.calcStrategyPrice(s, q, s.default_grade, 'normal');
-              var rV = U.calcStrategyPrice(s, q, s.default_grade, 'vip');
+              var pNorm = (isRedacted && typeof s.ref_price_normal === 'number') ? s.ref_price_normal : U.calcStrategyPrice(s, q, s.default_grade, 'normal').unit_price_per_kg;
+              var pVip = (isRedacted && typeof s.ref_price_vip === 'number') ? s.ref_price_vip : U.calcStrategyPrice(s, q, s.default_grade, 'vip').unit_price_per_kg;
               return '<tr>' +
                 '<td><b>' + U.escHtml(s.name) + '</b></td>' +
                 '<td><span class="badge badge-navy">' + s.metal_symbol + '</span></td>' +
                 '<td>' + U.escHtml(s.zone_name) + '</td>' +
                 '<td class="num">' + s.default_grade + (s.grade_unit === 'pct' ? '%' : 'g/kg') + '</td>' +
-                '<td class="num text-right text-bold">' + U.fmtMoney(rN.unit_price_per_kg) + '/kg</td>' +
-                '<td class="num text-right up text-bold">' + U.fmtMoney(rV.unit_price_per_kg) + '/kg</td>' +
+                '<td class="num text-right text-bold">' + U.fmtMoney(pNorm) + '/kg</td>' +
+                '<td class="num text-right up text-bold">' + U.fmtMoney(pVip) + '/kg</td>' +
               '</tr>';
             }).join('') + '</tbody>' +
           '</table></div>' +
@@ -206,17 +207,30 @@
       var inpW = root.querySelector('#sc-wt');
       var selT = root.querySelector('#sc-tier');
       var lastRes = null;
+      var calcTimer = null;
+      var calcSeq = 0;
       function calcSales() {
         if (!sel) return;
         var s = activeStrats.find(function (x) { return x.id === sel.value; });
         if (!s) return;
-        var q = Market.getQuote(s.metal_symbol);
         root.querySelector('#sc-glbl').textContent = '实测光谱品位 (' + (s.grade_unit === 'pct' ? '%' : 'g/kg') + ')';
-        var r = U.calcStrategyPrice(s, q, inpG.value, selT.value);
         var wt = U.num(inpW.value, 0);
-        root.querySelector('#sc-unit').textContent = U.fmtMoney(r.unit_price_per_kg) + ' / kg';
-        root.querySelector('#sc-total').textContent = U.fmtMoney(r.unit_price_per_kg * wt);
-        lastRes = { strategy: s, grade: U.num(inpG.value, 0), weight: wt, tier: selT.value, unitPrice: r.unit_price_per_kg, snapshot: r.snapshot };
+        var mySeq = ++calcSeq;
+        if (calcTimer) clearTimeout(calcTimer);
+        var run = function () {
+          Api.calculateStrategy(s, inpG.value, wt, selT.value).then(function (r) {
+            if (mySeq !== calcSeq) return;
+            var up = U.num(r.unit_price_per_kg, 0);
+            root.querySelector('#sc-unit').textContent = U.fmtMoney(up) + ' / kg';
+            root.querySelector('#sc-total').textContent = U.fmtMoney(up * wt);
+            lastRes = { strategy: s, grade: U.num(inpG.value, 0), weight: wt, tier: selT.value, unitPrice: up, snapshot: r.snapshot || '' };
+          }).catch(function () {});
+        };
+        if (s.redacted || s.cost_hidden) {
+          calcTimer = setTimeout(run, 160);
+        } else {
+          run();
+        }
       }
       if (sel) {
         sel.onchange = function () {

@@ -468,7 +468,11 @@
     canvas.height = H;
     var ctx = canvas.getContext('2d');
     var th = zoneTheme || getZoneTheme(2);
+    var isInv = record.business_type === 'inventory' || !isWeightUnit(record.weight_unit);
     var titleText = (tenant && tenant.receipt_title) || '贵金属废料收货入库凭证';
+    if (isInv && titleText.indexOf('贵金属废料') === 0 && titleText.indexOf('电子') === -1) {
+      titleText = '电子元器件库存入库凭证';
+    }
     var compName = (tenant && tenant.company_name) || '金算盘贵金属回收';
     var footerText = (tenant && tenant.receipt_footer) || (compName + '  |  联系电话：' + ((tenant && tenant.contact_phone) || '—'));
 
@@ -509,7 +513,6 @@
     );
 
     // Detail Table Rows (Auto-adapts to Scrap Metal vs Electronic Component Inventory)
-    var isInv = record.business_type === 'inventory' || !isWeightUnit(record.weight_unit);
     var invSpecParts = [];
     if (record.part_number) invSpecParts.push('料号:' + record.part_number);
     if (record.brand) invSpecParts.push('品牌:' + record.brand);
