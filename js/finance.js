@@ -37,6 +37,10 @@
   }
 
   function showNewPaymentModal(presetDirection, presetClient) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
     if (!State.getPerms().can_record_payment) {
       U.toast('当前账号无登记收付款权限', 'warn');
       return;
@@ -151,6 +155,10 @@
   }
 
   function settleAllForClient(clientSummary) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
     if (!State.getPerms().can_record_payment) {
       U.toast('无登记付款权限', 'warn');
       return;
@@ -398,6 +406,10 @@
 
     root.querySelectorAll('.act-del-pay').forEach(function (b) {
       b.onclick = function () {
+        if (State.isLicenseLocked()) {
+          if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+          return;
+        }
         var id = b.getAttribute('data-id');
         if (!global.confirm('确定撤销流水 ' + id + ' 吗？关联收货单的已付金额与欠款将自动回滚。')) return;
         Api.deletePayment(id).then(function () {

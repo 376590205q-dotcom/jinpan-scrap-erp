@@ -17,6 +17,10 @@
 
   /* ---------- Modals ---------- */
   function openStoreModal(existing) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
     var st = existing ? U.clone(existing) : { name: '', address: '', phone: '', status: 'active' };
     U.openModal({
       title: existing ? '编辑门店' : '新增门店',
@@ -48,6 +52,10 @@
   }
 
   function openUserModal(existing) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
     var stores = State.getActiveStores();
     var u = existing ? U.clone(existing) : {
       username: '', password: '', display_name: '', phone: '',
@@ -134,6 +142,10 @@
   }
 
   function openZoneModal(existing) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
     var zones = State.getZones();
     var z = existing ? U.clone(existing) : { name: '', subtitle: '', color_index: zones.length % 8, sort_order: zones.length };
     var oldName = existing ? existing.name : null;
@@ -310,7 +322,6 @@
               '</div>' +
               '<div class="flex-row">' +
                 '<button class="btn btn-gold btn-sm" id="btn-sync-now">' + U.icon('refresh', 14) + ' 立即同步</button>' +
-                '<button class="btn btn-outline btn-sm" id="btn-use-local">切换本地离线</button>' +
               '</div>' +
             '</div>' +
             '<details style="margin-top:14px;border-top:1px solid #EEF2F6;padding-top:10px;">' +
@@ -412,6 +423,10 @@
     });
     root.querySelectorAll('.act-del-zone').forEach(function (b) {
       b.onclick = function () {
+        if (State.isLicenseLocked()) {
+          if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+          return;
+        }
         var id = b.getAttribute('data-id');
         var z = zones.find(function (x) { return x.id === id; });
         if (!z) return;
@@ -430,6 +445,10 @@
     var bBrand = root.querySelector('#btn-save-brand');
     if (bBrand) {
       bBrand.onclick = function () {
+        if (State.isLicenseLocked()) {
+          if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+          return;
+        }
         Api.updateTenant({
           company_name: root.querySelector('#br-company').value.trim(),
           contact_phone: root.querySelector('#br-phone').value.trim(),
@@ -489,6 +508,10 @@
     var bRes = root.querySelector('#btn-restore-json');
     if (bRes) {
       bRes.onclick = function () {
+        if (State.isLicenseLocked()) {
+          if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+          return;
+        }
         var input = document.getElementById('global-file-input');
         input.value = '';
         input.accept = '.json';

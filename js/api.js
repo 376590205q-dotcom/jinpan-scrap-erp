@@ -238,12 +238,14 @@
           });
         }
         if (Array.isArray(data.payments)) bucket.payments = data.payments;
+        if (Array.isArray(data.daily_ledger)) bucket.daily_ledger = data.daily_ledger;
       } else {
         if (Array.isArray(data.stores)) bucket.stores = mergeListById(bucket.stores, data.stores);
         if (Array.isArray(data.zones)) bucket.zones = mergeListById(bucket.zones, data.zones);
         if (Array.isArray(data.strategies)) bucket.strategies = mergeListById(bucket.strategies, data.strategies);
         if (Array.isArray(data.records)) bucket.records = mergeListById(bucket.records, data.records);
         if (Array.isArray(data.payments)) bucket.payments = mergeListById(bucket.payments, data.payments);
+        if (Array.isArray(data.daily_ledger)) bucket.daily_ledger = mergeListById(bucket.daily_ledger, data.daily_ledger);
       }
       if (typeof data.server_version === 'number') {
         bucket.server_version = data.server_version;
@@ -273,7 +275,7 @@
     if (!ops.length) return Promise.resolve({ pushed: 0 });
 
     // Group queued mutations by entity arrays matching /api/v1/sync/push contract
-    var body = { zones: [], strategies: [], records: [], payments: [] };
+    var body = { zones: [], strategies: [], records: [], payments: [], daily_ledger: [] };
     ops.forEach(function (op) {
       if (body[op.entity] && op.payload) {
         var item = U.clone(op.payload);
@@ -573,6 +575,8 @@
   }
 
   function deletePayment(paymentId) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板有权撤销资金流水'));
     var bucket = State.getTenantBucket();
     var p = bucket.payments.find(function (x) { return x.id === paymentId; });
@@ -630,7 +634,65 @@
     }
   }
 
+  function saveDailyEntry(entry, isNew) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
+    var bucket = State.getTenantBucket();
+    var u = State.getCurrentUser();
+    var now = U.nowIso();
+    bucket.daily_ledger = bucket.daily_ledger || [];
+    var et = entry.entry_type === 'income' ? 'income' : 'expense';
+    var obj = Object.assign({
+      id: entry.id || U.genId('DL'),
+      tenant_id: bucket.tenant.id,
+      user_id: u.id,
+      entry_type: et,
+      category: entry.category || (et === 'income' ? '其他收入' : '其他支出'),
+      amount: U.round2(entry.amount),
+      account: entry.account || '微信',
+      entry_date: entry.entry_date || U.todayStr(),
+      note: entry.note || '',
+      version: (entry.version || 0) + 1,
+      created_at: entry.created_at || now,
+      updated_at: now,
+      deleted: 0
+    }, entry);
+    obj.amount = U.round2(obj.amount);
+    obj.updated_at = now;
+    obj.version = (entry.version || 0) + 1;
+    if (isNew) {
+      obj.deleted = 0;
+      bucket.daily_ledger.unshift(obj);
+      return commitMutation('daily_ledger', 'create', obj, function () {
+        return httpJson('POST', '/api/v1/daily-ledger', obj);
+      }).then(function () { return obj; });
+    } else {
+      var idx = bucket.daily_ledger.findIndex(function (x) { return x.id === obj.id; });
+      if (idx !== -1) bucket.daily_ledger[idx] = obj;
+      return commitMutation('daily_ledger', 'update', obj, function () {
+        return httpJson('PUT', '/api/v1/daily-ledger/' + encodeURIComponent(obj.id), obj);
+      }).then(function () { return obj; });
+    }
+  }
+
+  function deleteDailyEntry(entryId) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
+    var bucket = State.getTenantBucket();
+    bucket.daily_ledger = bucket.daily_ledger || [];
+    var item = bucket.daily_ledger.find(function (x) { return x.id === entryId; });
+    if (!item) return Promise.resolve();
+    item.deleted = 1;
+    item.version = (item.version || 0) + 1;
+    item.updated_at = U.nowIso();
+    return commitMutation('daily_ledger', 'delete', item, function () {
+      return httpJson('DELETE', '/api/v1/daily-ledger/' + encodeURIComponent(entryId));
+    });
+  }
+
   function deleteStrategy(id) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板可删除价格策略'));
     var bucket = State.getTenantBucket();
     var st = bucket.strategies.find(function (x) { return x.id === id; });
@@ -678,6 +740,8 @@
   }
 
   function deleteZone(zoneId, reassignTo) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板可删除货区'));
     var bucket = State.getTenantBucket();
     var z = bucket.zones.find(function (x) { return x.id === zoneId; });
@@ -763,6 +827,8 @@
   }
 
   function importLegacyXml(xmlText, targetStoreId) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     var bucket = State.getTenantBucket();
     var u = State.getCurrentUser();
     var parsed = U.parseLegacyXml(xmlText);
@@ -868,6 +934,8 @@
     fetchPlatformPublic: fetchPlatformPublic,
     redeemActivationCode: redeemActivationCode,
     addPayment: addPayment,
+    saveDailyEntry: saveDailyEntry,
+    deleteDailyEntry: deleteDailyEntry,
     deletePayment: deletePayment,
     calculateStrategy: calculateStrategy,
     saveStrategy: saveStrategy,

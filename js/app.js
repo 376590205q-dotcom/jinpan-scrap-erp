@@ -15,6 +15,7 @@
   var TAB_TITLES = {
     receiving: '收货工作台',
     finance: '欠款与往来',
+    daily: '日常记账',
     market: '国内金属行情',
     pricing: '算价公式配置',
     reports: '经营报表',
@@ -327,6 +328,8 @@
       bodyHtml:
         '<div style="display:grid;gap:10px;">' +
           '<button class="btn btn-gold btn-lg" id="mm-new-order" style="justify-content:flex-start;">' + U.icon('plus', 16) + '<span>快速开收货单</span></button>' +
+          '<button class="btn btn-outline btn-lg" id="mm-new-daily" style="justify-content:flex-start;">' + U.icon('receipt', 16) + '<span>记一笔日常账</span></button>' +
+          (pro ? '<button class="btn btn-outline btn-lg" id="mm-pricing" style="justify-content:flex-start;">' + U.icon('sliders', 16) + '<span>算价公式配置</span></button>' : '') +
           '<button class="btn btn-outline btn-lg" id="mm-toggle-mode" style="justify-content:flex-start;">' + U.icon('sliders', 16) + '<span>' + (pro ? '当前：专业模式（点此切极简）' : '当前：极简模式（点此切专业）') + '</span></button>' +
           '<button class="btn btn-outline btn-lg" id="mm-reports" style="justify-content:flex-start;">' + U.icon('barChart', 16) + '<span>经营报表与 Excel 导出</span></button>' +
           '<button class="btn btn-outline btn-lg" id="mm-admin" style="justify-content:flex-start;">' + U.icon('settings', 16) + '<span>门店 / 员工 / 货区 / 品牌设置</span></button>' +
@@ -348,6 +351,14 @@
           U.closeModal();
           openGlobalNewOrder();
         };
+        var mmDaily = root.querySelector('#mm-new-daily');
+        if (mmDaily) mmDaily.onclick = function () {
+          U.closeModal();
+          switchTab('daily');
+          if (JinPan.Daily) JinPan.Daily.openDailyDrawer(null);
+        };
+        var mmPricing = root.querySelector('#mm-pricing');
+        if (mmPricing) mmPricing.onclick = function () { U.closeModal(); switchTab('pricing'); };
         var mmMode = root.querySelector('#mm-toggle-mode');
         if (mmMode) mmMode.onclick = function () { U.closeModal(); toggleUiMode(); };
         root.querySelector('#mm-reports').onclick = function () { U.closeModal(); switchTab('reports'); };
@@ -368,6 +379,10 @@
   }
 
   function openGlobalNewOrder() {
+    if (_currentTab === 'daily' && JinPan.Daily && JinPan.Daily.openDailyDrawer) {
+      JinPan.Daily.openDailyDrawer(null);
+      return;
+    }
     if (_currentTab !== 'receiving') {
       switchTab('receiving');
     }
@@ -380,6 +395,7 @@
   function renderCurrentTab() {
     if (_currentTab === 'receiving' && JinPan.Receiving) JinPan.Receiving.renderView();
     else if (_currentTab === 'finance' && JinPan.Finance) JinPan.Finance.renderView();
+    else if (_currentTab === 'daily' && JinPan.Daily) JinPan.Daily.renderView();
     else if (_currentTab === 'market' && JinPan.Market) JinPan.Market.renderView();
     else if (_currentTab === 'pricing' && JinPan.Pricing) JinPan.Pricing.renderView();
     else if (_currentTab === 'reports' && JinPan.Reports) JinPan.Reports.renderView();
@@ -405,7 +421,7 @@
     });
     document.querySelectorAll('#mobile-tabbar .tabbar-item').forEach(function (btn) {
       var bt = btn.getAttribute('data-tab');
-      var isAct = bt === tab || (bt === 'more' && (tab === 'reports' || tab === 'admin'));
+      var isAct = bt === tab || (bt === 'more' && (tab === 'reports' || tab === 'admin' || tab === 'pricing'));
       btn.classList.toggle('active', isAct);
     });
     var titleEl = document.getElementById('topbar-page-title');

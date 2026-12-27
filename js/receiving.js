@@ -195,6 +195,10 @@
 
   /* ---------- Quick Payment Modal ---------- */
   function showQuickPaymentModal(rec) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
     if (!State.getPerms().can_record_payment) {
       U.toast('当前账号无登记收付款权限', 'warn');
       return;
@@ -270,6 +274,10 @@
   }
 
   function triggerLegacyImport() {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
     var input = document.getElementById('global-file-input');
     if (!input) return;
     input.value = '';
@@ -1215,6 +1223,10 @@
     });
     root.querySelectorAll('.act-del').forEach(function (b) {
       b.onclick = function () {
+        if (State.isLicenseLocked()) {
+          if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+          return;
+        }
         var id = b.getAttribute('data-id');
         if (!global.confirm('确定删除收货单 ' + id + ' 吗？')) return;
         Api.deleteRecord(id).then(function () {

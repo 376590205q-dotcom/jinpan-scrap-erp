@@ -1,5 +1,5 @@
 /* 金算盘 Pro Service Worker v4.0 - Network-First with Seamless Offline Fallback */
-const CACHE_NAME = 'jinpan-pro-v4.0.2';
+const CACHE_NAME = 'jinpan-pro-v4.1.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const APP_SHELL = [
   './js/market.js',
   './js/receiving.js',
   './js/finance.js',
+  './js/daily.js',
   './js/pricing.js',
   './js/reports.js',
   './js/admin.js',

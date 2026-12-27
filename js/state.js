@@ -334,6 +334,12 @@
           operator_id: 'usr_boss', operator_name: '王总', notes: '基站主板与紫铜批次出货回款', version: 1, created_at: now, updated_at: now, deleted: 0
         }
       ],
+      daily_ledger: [
+        { id: 'DL202612270001', tenant_id: 'ten_demo', user_id: 'usr_boss', entry_type: 'expense', category: '餐饮', amount: 32.00, account: '微信', entry_date: today, note: '中午档口快餐两份', version: 1, created_at: now, updated_at: now, deleted: 0 },
+        { id: 'DL202612270002', tenant_id: 'ten_demo', user_id: 'usr_boss', entry_type: 'expense', category: '油费/交通', amount: 260.00, account: '微信', entry_date: today, note: '收货小货车加满油', version: 1, created_at: now, updated_at: now, deleted: 0 },
+        { id: 'DL202612260003', tenant_id: 'ten_demo', user_id: 'usr_boss', entry_type: 'expense', category: '物流/快递', amount: 23.00, account: '支付宝', entry_date: d1, note: '顺丰寄化验样品', version: 1, created_at: now, updated_at: now, deleted: 0 },
+        { id: 'DL202612260004', tenant_id: 'ten_demo', user_id: 'usr_boss', entry_type: 'income', category: '生意零收', amount: 180.00, account: '现金', entry_date: d1, note: '零星拆机铜屑当场现金出', version: 1, created_at: now, updated_at: now, deleted: 0 }
+      ],
       server_version: 1,
       pending_ops: [],
       conflicts: []
@@ -514,6 +520,20 @@
     });
   }
 
+  function getDailyLedger() {
+    var bucket = getTenantBucket();
+    var u = getCurrentUser();
+    if (!bucket || !u) return [];
+    bucket.daily_ledger = bucket.daily_ledger || [];
+    return bucket.daily_ledger.filter(function (d) {
+      if (d.deleted) return false;
+      return !d.user_id || d.user_id === u.id;
+    }).sort(function (a, b) {
+      if (a.entry_date !== b.entry_date) return a.entry_date < b.entry_date ? 1 : -1;
+      return (a.created_at || a.id) < (b.created_at || b.id) ? 1 : -1;
+    });
+  }
+
   function recalcRecordFinancials(recordId) {
     var bucket = getTenantBucket();
     if (!bucket || !recordId) return;
@@ -665,6 +685,7 @@
       }),
       records: [],
       payments: [],
+      daily_ledger: [],
       server_version: 1,
       pending_ops: [],
       conflicts: []
@@ -697,7 +718,13 @@
     }
     var expiresAt = (sessLic && sessLic.expires_at) || t.expires_at || new Date(Date.now() + 7 * 86400000).toISOString();
     var expMs = Date.parse(expiresAt) || 0;
-    var nowMs = Date.now();
+    var serverMs = (sessLic && sessLic.server_now) ? (Date.parse(sessLic.server_now) || 0) : 0;
+    var prevMax = Number(_config.maxSeenMs) || 0;
+    var nowMs = Math.max(Date.now(), serverMs, prevMax);
+    if (nowMs > prevMax) {
+      _config.maxSeenMs = nowMs;
+      saveConfig();
+    }
     var status = (sessLic && sessLic.status) || t.status || 'active';
     var planTier = (sessLic && sessLic.plan_tier) || t.plan_tier || 'trial';
     var suspended = status === 'suspended';
@@ -722,6 +749,13 @@
 
   function setLicense(lic) {
     if (!lic) return;
+    if (lic.server_now) {
+      var sm = Date.parse(lic.server_now) || 0;
+      if (sm > (Number(_config.maxSeenMs) || 0)) {
+        _config.maxSeenMs = sm;
+        saveConfig();
+      }
+    }
     if (_session) {
       _session.license = lic;
       saveSession();
@@ -777,6 +811,7 @@
           strategies: [],
           records: [],
           payments: [],
+          daily_ledger: [],
           server_version: 0,
           pending_ops: [],
           conflicts: []
@@ -798,6 +833,7 @@
     getVisibleRecords: getVisibleRecords,
     getVisiblePayments: getVisiblePayments,
     getStrategies: getStrategies,
+    getDailyLedger: getDailyLedger,
     recalcRecordFinancials: recalcRecordFinancials,
     getCustomerDebtSummaries: getCustomerDebtSummaries,
     queueOp: queueOp,
