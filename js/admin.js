@@ -19,7 +19,7 @@
   function openStoreModal(existing) {
     var st = existing ? U.clone(existing) : { name: '', address: '', phone: '', status: 'active' };
     U.openModal({
-      title: existing ? '✏️ 编辑门店' : '➕ 新增门店',
+      title: existing ? '编辑门店' : '新增门店',
       bodyHtml:
         '<div class="form-grid-2">' +
           '<div class="field form-span-full"><label>门店名称 *</label><input type="text" id="ms-name" value="' + U.escHtml(st.name) + '" placeholder="如：惠州陈江分店"></div>' +
@@ -58,7 +58,7 @@
     var p = u.permissions || {};
 
     U.openModal({
-      title: existing ? ('✏️ 编辑员工权限 — ' + u.display_name) : '➕ 新增业务员 / 员工账号',
+      title: existing ? ('编辑员工权限 — ' + u.display_name) : '新增业务员 / 员工账号',
       bodyHtml:
         '<div class="form-grid-2">' +
           '<div class="field"><label>登录账号 *</label><input type="text" id="mu-user" value="' + U.escHtml(u.username) + '" ' + (existing ? 'readonly' : '') + ' placeholder="英文/数字，如 sales3"></div>' +
@@ -73,7 +73,7 @@
             '<option value="boss" ' + (u.role === 'boss' ? 'selected' : '') + '>老板 / 管理员 (全权)</option>' +
           '</select></div>' +
           '<div class="field form-span-full" id="mu-perms-box" style="background:#F8FAFC;padding:12px;border-radius:8px;border:1px solid #E2E8F0;">' +
-            '<label style="margin-bottom:8px;color:#0F1E36;">🔐 业务员细粒度权限控制</label>' +
+            '<label style="margin-bottom:8px;color:#0F1E36;">' + U.icon('shield', 14) + ' 业务员细粒度权限控制</label>' +
             '<div class="form-grid-2">' +
               '<div class="field"><label>单据可见范围</label><select id="mu-scope">' +
                 '<option value="own" ' + (p.view_scope !== 'store' ? 'selected' : '') + '>仅看本人经手单据 (own)</option>' +
@@ -139,7 +139,7 @@
     var oldName = existing ? existing.name : null;
 
     U.openModal({
-      title: existing ? ('✏️ 编辑货区 — ' + existing.name) : '➕ 新增动态货区',
+      title: existing ? ('编辑货区 — ' + existing.name) : '新增动态货区',
       bodyHtml:
         '<div class="form-grid-2">' +
           '<div class="field form-span-full"><label>货区名称 *（重命名后历史单据自动同步）</label><input type="text" id="mz-name" value="' + U.escHtml(z.name) + '" placeholder="如：镀银专线 / 铂铑催化"></div>' +
@@ -202,11 +202,11 @@
 
     var tabsHtml =
       '<div class="sub-tabs">' +
-        (boss ? '<button class="sub-tab ' + (_subTab === 'stores' ? 'active' : '') + '" data-sub="stores">🏪 门店管理</button>' : '') +
-        (boss ? '<button class="sub-tab ' + (_subTab === 'users' ? 'active' : '') + '" data-sub="users">👥 员工与权限</button>' : '') +
-        (boss ? '<button class="sub-tab ' + (_subTab === 'zones' ? 'active' : '') + '" data-sub="zones">🎨 动态货区</button>' : '') +
-        (boss ? '<button class="sub-tab ' + (_subTab === 'brand' ? 'active' : '') + '" data-sub="brand">🏷 企业品牌凭证</button>' : '') +
-        '<button class="sub-tab ' + (_subTab === 'sync' ? 'active' : '') + '" data-sub="sync">☁️ 云同步 / 备份与安装</button>' +
+        (boss ? '<button class="sub-tab ' + (_subTab === 'stores' ? 'active' : '') + '" data-sub="stores">' + U.icon('store', 14) + ' 门店管理</button>' : '') +
+        (boss ? '<button class="sub-tab ' + (_subTab === 'users' ? 'active' : '') + '" data-sub="users">' + U.icon('users', 14) + ' 员工与权限</button>' : '') +
+        (boss ? '<button class="sub-tab ' + (_subTab === 'zones' ? 'active' : '') + '" data-sub="zones">' + U.icon('layers', 14) + ' 动态货区</button>' : '') +
+        (boss ? '<button class="sub-tab ' + (_subTab === 'brand' ? 'active' : '') + '" data-sub="brand">' + U.icon('receipt', 14) + ' 凭证抬头与品牌</button>' : '') +
+        '<button class="sub-tab ' + (_subTab === 'sync' ? 'active' : '') + '" data-sub="sync">' + U.icon('cloud', 14) + ' 云同步与备份</button>' +
       '</div>';
 
     var contentHtml = '';
@@ -214,7 +214,7 @@
     if (_subTab === 'stores' && boss) {
       contentHtml =
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">🏪 多门店管理 (' + stores.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-store">➕ 新增门店</button></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('store', 16) + ' 多门店管理 (' + stores.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-store">' + U.icon('plus', 14) + ' 新增门店</button></div>' +
           '<div class="table-wrap"><table class="data-table">' +
             '<thead><tr><th>门店名称</th><th>地址</th><th>联系电话</th><th>状态</th><th>操作</th></tr></thead>' +
             '<tbody>' + stores.map(function (s) {
@@ -232,7 +232,7 @@
       var users = bucket.users || [];
       contentHtml =
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">👥 员工与 RBAC 权限管理 (' + users.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-user">➕ 新增业务员</button></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('users', 16) + ' 员工与权限管理 (' + users.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-user">' + U.icon('plus', 14) + ' 新增业务员</button></div>' +
           '<div class="table-wrap"><table class="data-table">' +
             '<thead><tr><th>姓名 / 账号</th><th>角色</th><th>所属门店</th><th>权限矩阵</th><th>状态</th><th>操作</th></tr></thead>' +
             '<tbody>' + users.map(function (usr) {
@@ -258,7 +258,7 @@
       var allRecs = State.getVisibleRecords();
       contentHtml =
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">🎨 8色动态货区管理 (' + zones.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-zone">➕ 新增货区</button></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('layers', 16) + ' 动态货区管理 (' + zones.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-zone">' + U.icon('plus', 14) + ' 新增货区</button></div>' +
           '<div class="table-wrap"><table class="data-table">' +
             '<thead><tr><th>排序</th><th>货区名称与配色</th><th>副标题</th><th class="text-right">关联单据数</th><th>操作</th></tr></thead>' +
             '<tbody>' + zones.map(function (z, idx) {
@@ -284,7 +284,7 @@
       var t = bucket.tenant || {};
       contentHtml =
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">🏷 企业品牌与高清凭证落款配置</div><span class="badge badge-gold">企业邀请码：' + U.escHtml(t.invite_code || '') + '</span></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('receipt', 16) + ' 企业品牌与凭证落款配置</div><span class="badge badge-gold">企业邀请码：' + U.escHtml(t.invite_code || '') + '</span></div>' +
           '<div class="card-body">' +
             '<div class="form-grid-2">' +
               '<div class="field"><label>企业 / 门店总称</label><input type="text" id="br-company" value="' + U.escHtml(t.company_name || '') + '"></div>' +
@@ -292,7 +292,7 @@
               '<div class="field form-span-full"><label>PNG 收货凭证抬头标题</label><input type="text" id="br-title" value="' + U.escHtml(t.receipt_title || '') + '"></div>' +
               '<div class="field form-span-full"><label>PNG 凭证与对账单底部落款标语</label><input type="text" id="br-footer" value="' + U.escHtml(t.receipt_footer || '') + '"></div>' +
             '</div>' +
-            '<div class="mt-12"><button class="btn btn-gold" id="btn-save-brand">💾 保存品牌配置（立即生效于凭证导出）</button></div>' +
+            '<div class="mt-12"><button class="btn btn-gold" id="btn-save-brand">' + U.icon('check', 15) + ' 保存品牌配置</button></div>' +
           '</div>' +
         '</div>';
     } else {
@@ -300,28 +300,36 @@
       var pending = (bucket.pending_ops || []).length;
       var conflicts = bucket.conflicts || [];
       contentHtml =
-        (!boss ? '<div class="notice-banner notice-blue"><span>👤 当前登录：<b>' + U.escHtml(u.display_name) + '</b>（业务员）。门店/员工/货区/品牌管理为老板专属模块，下方可管理云同步与客户端安装。</span></div>' : '') +
+        (!boss ? '<div class="notice-banner notice-blue"><span>' + U.icon('user', 14) + ' 当前登录：<b>' + U.escHtml(u.display_name) + '</b>（业务员）。门店、员工、货区与品牌配置为老板专属，下方可管理云同步与客户端安装。</span></div>' : '') +
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">☁️ 云端服务器同步设置（离线优先 · 双向增量同步）</div><span class="badge ' + (Api.isCloudMode() ? 'badge-green' : 'badge-blue') + '">' + (Api.isCloudMode() ? '已连接云端 API' : '本地优先演示模式') + '</span></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('cloud', 16) + ' 云端实时同步状态</div><span class="badge ' + (Api.isCloudMode() ? 'badge-green' : 'badge-blue') + '">' + (Api.isCloudMode() ? '云端自动同步已开启' : '本地离线模式') + '</span></div>' +
           '<div class="card-body">' +
-            '<div class="form-grid-2">' +
-              '<div class="field form-span-full">' +
-                '<label>云端后端服务器地址 (留空则自动探测同源 /api/v1/health，自建部署填写如 https://your-erp.onrender.com)</label>' +
-                '<input type="url" id="sync-url" value="' + U.escHtml(cfg.apiBaseUrl || '') + '" placeholder="例如：http://192.168.1.10:8080 或 https://erp.example.com">' +
+            '<div class="flex-between" style="flex-wrap:wrap;gap:10px;">' +
+              '<div class="text-muted" style="font-size:13px;">' +
+                '待同步离线队列：<b>' + pending + ' 条</b> · 上次同步：<b>' + (cfg.lastSyncAt ? cfg.lastSyncAt.replace('T', ' ').slice(0, 19) : '实时已同步') + '</b>' +
+              '</div>' +
+              '<div class="flex-row">' +
+                '<button class="btn btn-gold btn-sm" id="btn-sync-now">' + U.icon('refresh', 14) + ' 立即同步</button>' +
+                '<button class="btn btn-outline btn-sm" id="btn-use-local">切换本地离线</button>' +
               '</div>' +
             '</div>' +
-            '<div class="flex-row mt-12">' +
-              '<button class="btn btn-primary btn-sm" id="btn-test-cloud">🔌 测试并连接云端服务器</button>' +
-              '<button class="btn btn-gold btn-sm" id="btn-sync-now">🔄 立即双向增量同步</button>' +
-              '<button class="btn btn-outline btn-sm" id="btn-use-local">📱 切换为纯本地离线模式</button>' +
-            '</div>' +
-            '<div class="text-muted mt-12" style="font-size:12.5px;">' +
-              '待同步离线队列：<b>' + pending + ' 条</b> · 服务端版本号：<b>v' + (bucket.server_version || 1) + '</b> · 上次同步：' + (cfg.lastSyncAt ? cfg.lastSyncAt.replace('T', ' ').slice(0, 19) : '尚未云同步') +
-            '</div>' +
+            '<details style="margin-top:14px;border-top:1px solid #EEF2F6;padding-top:10px;">' +
+              '<summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#64748B;list-style:none;">高级服务器连接配置（私有部署选填）</summary>' +
+              '<div class="form-grid-2 mt-12">' +
+                '<div class="field form-span-full">' +
+                  '<label>自定义云端 API 地址（标准版无需修改）</label>' +
+                  '<input type="url" id="sync-url" value="' + U.escHtml(cfg.apiBaseUrl || '') + '" placeholder="留空使用官方云端服务器">' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex-row mt-8">' +
+                '<button class="btn btn-primary btn-xs" id="btn-test-cloud">测试连接</button>' +
+                '<span class="text-muted" style="font-size:11.5px;">同步版本号 v' + (bucket.server_version || 1) + '</span>' +
+              '</div>' +
+            '</details>' +
             (conflicts.length ? (
               '<div class="notice-banner notice-red mt-12">' +
-                '<span>⚠ 检测到 ' + conflicts.length + ' 条云同步版本冲突（服务端保留最新版本）。</span>' +
-                '<button class="btn btn-xs btn-outline" id="btn-clear-conflicts">已知晓并清除提醒</button>' +
+                '<span>检测到 ' + conflicts.length + ' 条云同步版本冲突（云端已保留最新数据）。</span>' +
+                '<button class="btn btn-xs btn-outline" id="btn-clear-conflicts">清除提醒</button>' +
               '</div>'
             ) : '') +
           '</div>' +
@@ -329,24 +337,24 @@
 
         (boss ? (
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">💾 数据备份恢复与旧版账本迁移（仅老板）</div></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('download', 16) + ' 数据备份与旧账本迁移（仅老板）</div></div>' +
           '<div class="card-body flex-row">' +
-            '<button class="btn btn-outline btn-sm" id="btn-backup-json">⬇️ 导出全量 JSON 备份</button>' +
-            '<button class="btn btn-outline btn-sm" id="btn-restore-json">⬆️ 从 JSON 备份恢复</button>' +
-            '<button class="btn btn-soft-info btn-sm" id="btn-admin-legacy">📥 导入旧版桌面软件 .dat/.xml 账本</button>' +
-            (State.getActiveTenantCode() === 'DEMO2026' ? '<button class="btn btn-soft-danger btn-sm" id="btn-reset-demo">↺ 重置 DEMO2026 演示数据</button>' : '') +
+            '<button class="btn btn-outline btn-sm" id="btn-backup-json">' + U.icon('download', 14) + ' 导出全量 JSON 备份</button>' +
+            '<button class="btn btn-outline btn-sm" id="btn-restore-json">' + U.icon('upload', 14) + ' 从 JSON 恢复</button>' +
+            '<button class="btn btn-soft-info btn-sm" id="btn-admin-legacy">' + U.icon('upload', 14) + ' 导入旧版 .dat/.xml 账本</button>' +
+            (State.getActiveTenantCode() === 'DEMO2026' ? '<button class="btn btn-soft-danger btn-sm" id="btn-reset-demo">重置演示数据</button>' : '') +
           '</div>' +
         '</div>'
         ) : '') +
 
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">📲 电脑端 PWA 安装与同行产品介绍</div></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('globe', 16) + ' 桌面端安装与产品资料</div></div>' +
           '<div class="card-body">' +
-            '<p class="text-muted" style="margin-top:0;font-size:13px;">本系统支持电脑 Chrome / Edge 一键安装为独立桌面 App（离线照常开单、自动同步），同时提供安卓原生 APK 与可发给同行展示的精绘介绍页。</p>' +
+            '<p class="text-muted" style="margin-top:0;font-size:13px;">支持电脑 Chrome / Edge 一键安装为桌面独立窗口应用，离线照常开单，联网自动多端同步。</p>' +
             '<div class="flex-row">' +
-              '<button class="btn btn-gold btn-sm" id="btn-admin-pwa">📲 安装电脑桌面端 (PWA)</button>' +
-              '<a href="./intro.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">🌐 打开同行产品介绍页 (intro.html)</a>' +
-              '<button class="btn btn-soft-danger btn-sm" id="btn-admin-logout">退出当前账号</button>' +
+              '<button class="btn btn-gold btn-sm" id="btn-admin-pwa">' + U.icon('download', 14) + ' 安装电脑桌面端</button>' +
+              '<a href="./intro.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm">' + U.icon('globe', 14) + ' 产品功能介绍页</a>' +
+              '<button class="btn btn-soft-danger btn-sm" id="btn-admin-logout">' + U.icon('logout', 14) + ' 退出当前账号</button>' +
             '</div>' +
           '</div>' +
         '</div>';

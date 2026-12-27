@@ -190,10 +190,10 @@
     root.innerHTML =
       '<div class="card">' +
         '<div class="card-header">' +
-          '<div class="card-title">📊 经营数据分析与报表导出</div>' +
+          '<div class="card-title">' + U.icon('barChart', 16) + ' 经营数据分析与报表导出</div>' +
           '<div class="flex-row">' +
-            '<button class="btn btn-sm btn-gold" id="btn-exp-xls" ' + (!canExport ? 'disabled title="当前业务员无全量导出权限"' : '') + '>📗 导出 Excel 多表工作簿 (.xls)</button>' +
-            '<button class="btn btn-sm btn-outline" id="btn-exp-csv" ' + (!canExport ? 'disabled title="当前业务员无全量导出权限"' : '') + '>📄 导出 CSV (.csv)</button>' +
+            '<button class="btn btn-sm btn-gold" id="btn-exp-xls" ' + (!canExport ? 'disabled title="当前业务员无全量导出权限"' : '') + '>' + U.icon('download', 14) + ' 导出 Excel (.xls)</button>' +
+            '<button class="btn btn-sm btn-outline" id="btn-exp-csv" ' + (!canExport ? 'disabled title="当前业务员无全量导出权限"' : '') + '>' + U.icon('download', 14) + ' 导出 CSV</button>' +
           '</div>' +
         '</div>' +
         '<div class="filter-bar">' +
@@ -205,7 +205,7 @@
           '<span>至</span>' +
           '<input type="date" id="rep-to" value="' + U.escHtml(_repFilter.date_to) + '">' +
           (boss ? ('<select id="rep-store"><option value="ALL">全部门店</option>' + stores.map(function (s) { return '<option value="' + s.id + '" ' + (_repFilter.store_id === s.id ? 'selected' : '') + '>' + U.escHtml(s.name) + '</option>'; }).join('') + '</select>') : '') +
-          (!canExport ? '<span class="badge badge-amber">🔒 仅老板/授权账号可导出全量 Excel</span>' : '') +
+          (!canExport ? '<span class="badge badge-amber">仅老板/授权账号可导出全量 Excel</span>' : '') +
         '</div>' +
       '</div>' +
 
@@ -217,18 +217,18 @@
       '</div>' +
 
       '<div class="charts-grid-2">' +
-        '<div class="card"><div class="card-header"><div class="card-title">📈 每日收货金额趋势</div></div><div class="card-body">' + renderDailyBarSvg(rep.dateSeries) + '</div></div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">🍩 动态货区金额占比</div></div><div class="card-body">' + renderZoneDonutSvg(rep.zoneSeries, rep.totalAmt) + '</div></div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">🏪 多门店业绩对比</div></div><div class="card-body">' +
+        '<div class="card"><div class="card-header"><div class="card-title">' + U.icon('trend', 15) + ' 每日收货金额趋势</div></div><div class="card-body">' + renderDailyBarSvg(rep.dateSeries) + '</div></div>' +
+        '<div class="card"><div class="card-header"><div class="card-title">' + U.icon('layers', 15) + ' 动态货区金额占比</div></div><div class="card-body">' + renderZoneDonutSvg(rep.zoneSeries, rep.totalAmt) + '</div></div>' +
+        '<div class="card"><div class="card-header"><div class="card-title">' + U.icon('store', 15) + ' 多门店业绩对比</div></div><div class="card-body">' +
           renderHorizontalBars(rep.storeStats, function (x) { return x.name; }, function (x) { return x.amount; }, function (x) { return x.count + '笔 · ' + U.fmtWeightShort(x.weight_kg); }, 'linear-gradient(90deg,#0F1E36,#2563EB)') +
         '</div></div>' +
-        '<div class="card"><div class="card-header"><div class="card-title">🏆 业务员收货业绩排行</div></div><div class="card-body">' +
+        '<div class="card"><div class="card-header"><div class="card-title">' + U.icon('users', 15) + ' 业务员收货业绩排行</div></div><div class="card-body">' +
           renderHorizontalBars(rep.salesRank, function (x) { return x.name; }, function (x) { return x.amount; }, function (x) { return x.count + '笔 · ' + U.fmtWeightShort(x.weight_kg); }, 'linear-gradient(90deg,#B48327,#D4A648)') +
         '</div></div>' +
       '</div>' +
 
       '<div class="card">' +
-        '<div class="card-header"><div class="card-title">⚠️ 客户未结欠款 TOP 排行</div></div>' +
+        '<div class="card-header"><div class="card-title">' + U.icon('wallet', 15) + ' 客户未结欠款 TOP 排行</div></div>' +
         '<div class="card-body">' +
           renderHorizontalBars(rep.debtRank.slice(0, 8), function (x) { return x.name; }, function (x) { return x.debt; }, function () { return '待结欠款'; }, 'linear-gradient(90deg,#DC2626,#F87171)') +
         '</div>' +

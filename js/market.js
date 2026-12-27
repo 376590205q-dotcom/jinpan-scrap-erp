@@ -385,15 +385,15 @@
     root.innerHTML =
       '<div class="flex-between mb-12" style="flex-wrap:wrap;gap:8px;">' +
         '<div class="flex-row" style="flex-wrap:wrap;">' +
-          '<span class="badge badge-navy">国内期货主连 · 10 大沪/广金属</span>' +
-          '<div class="demo-role-switcher" id="mk-cat-tabs">' +
-            '<button class="demo-role-btn ' + (_catFilter === 'ALL' ? 'active' : '') + '" data-cat="ALL">全部(10)</button>' +
-            '<button class="demo-role-btn ' + (_catFilter === 'precious' ? 'active' : '') + '" data-cat="precious">贵金属(金银铂钯)</button>' +
-            '<button class="demo-role-btn ' + (_catFilter === 'base' ? 'active' : '') + '" data-cat="base">沪有色(铜锡铝镍锌铅)</button>' +
+          '<span class="badge badge-navy">国内期货主连 · 10 大金属</span>' +
+          '<div class="seg-control" id="mk-cat-tabs">' +
+            '<button type="button" class="seg-btn ' + (_catFilter === 'ALL' ? 'active' : '') + '" data-cat="ALL">全部 (10)</button>' +
+            '<button type="button" class="seg-btn ' + (_catFilter === 'precious' ? 'active' : '') + '" data-cat="precious">贵金属 (金银铂钯)</button>' +
+            '<button type="button" class="seg-btn ' + (_catFilter === 'base' ? 'active' : '') + '" data-cat="base">沪有色 (铜锡铝镍锌铅)</button>' +
           '</div>' +
           '<span class="text-muted" style="font-size:12px;">' + U.escHtml(getSourceLabel(data.source)) + ' · ' + U.escHtml((data.updated_at || '').replace('T', ' ').slice(0, 19)) + '</span>' +
         '</div>' +
-        '<button class="btn btn-primary btn-sm" id="btn-market-refresh-page">↻ 立即刷新行情</button>' +
+        '<button class="btn btn-primary btn-sm" id="btn-market-refresh-page">' + U.icon('refresh', 14) + ' 刷新行情</button>' +
       '</div>' +
 
       '<div class="market-cards-grid">' + cardsHtml + '</div>' +
@@ -401,8 +401,8 @@
       '<div class="market-split-grid">' +
         '<div class="card">' +
           '<div class="card-header">' +
-            '<div class="card-title">📈 ' + U.escHtml(selected.name) + ' (' + selected.symbol + ') 近30日收盘走势</div>' +
-            '<span class="text-muted" style="font-size:12px;">移动鼠标/点击折线查看每日价格（红涨绿跌）</span>' +
+            '<div class="card-title">' + U.icon('trend', 16) + ' ' + U.escHtml(selected.name) + ' (' + selected.symbol + ') 近30日走势</div>' +
+            '<span class="text-muted" style="font-size:12px;">悬停或点击折线查看每日价格（红涨绿跌）</span>' +
           '</div>' +
           '<div class="card-body">' +
             '<div class="svg-chart-wrap" id="mk-chart-wrap">' +
@@ -414,18 +414,18 @@
 
         '<div class="card">' +
           '<div class="card-header">' +
-            '<div class="card-title">🧮 主连策略快速估价器</div>' +
+            '<div class="card-title">' + U.icon('sliders', 16) + ' 主连快速估价器</div>' +
             '<span class="badge badge-gold">一键带入开单</span>' +
           '</div>' +
           '<div class="card-body">' +
             (strategies.length ? (
               '<div class="form-grid-2">' +
                 '<div class="field form-span-full">' +
-                  '<label>选择定价策略</label>' +
+                  '<label>选择算价公式</label>' +
                   '<select id="est-strategy">' + stratOpts + '</select>' +
                 '</div>' +
                 '<div class="field">' +
-                  '<label id="est-grade-label">实测品位</label>' +
+                  '<label id="est-grade-label">含金属量 / 折算比例</label>' +
                   '<input type="number" step="0.01" id="est-grade" value="' + (defaultStrat ? defaultStrat.default_grade : 1) + '">' +
                 '</div>' +
                 '<div class="field">' +
@@ -454,15 +454,15 @@
                 '<div style="font-size:11.5px;color:#94A3B8;margin-top:6px;" id="est-snapshot-text"></div>' +
               '</div>' +
               '<div class="mt-12 flex-between">' +
-                '<button class="btn btn-gold" style="width:100%;" id="btn-est-to-receiving">📦 一键带入收货开单（自动回填单价）</button>' +
+                '<button class="btn btn-gold" style="width:100%;" id="btn-est-to-receiving">' + U.icon('plus', 15) + ' 一键带入收货开单</button>' +
               '</div>'
-            ) : '<div class="text-muted">暂无启用价格策略，请先前往「价格策略」配置。</div>') +
+            ) : '<div class="text-muted">暂无启用算价公式，请前往专业模式「算价公式」配置。</div>') +
           '</div>' +
         '</div>' +
       '</div>';
 
     // Bind category filter tabs & quote card clicks
-    root.querySelectorAll('#mk-cat-tabs .demo-role-btn').forEach(function (btn) {
+    root.querySelectorAll('#mk-cat-tabs .seg-btn').forEach(function (btn) {
       btn.onclick = function () {
         _catFilter = btn.getAttribute('data-cat');
         renderView();
@@ -528,22 +528,32 @@
     var btnToRec = root.querySelector('#btn-est-to-receiving');
 
     var lastCalc = null;
+    var estSeq = 0;
+    var estTimer = null;
     function recalcEst() {
       if (!selSt) return;
       var st = strategies.find(function (s) { return s.id === selSt.value; });
       if (!st) return;
-      var q = getQuote(st.metal_symbol);
       lblGrade.textContent = st.calc_mode === 'direct_discount'
-        ? '品位（直接折扣模式可不填）'
-        : ('实测品位 (' + (st.grade_unit === 'pct' ? '%' : 'g/kg') + ')');
+        ? '含量比例（直接折扣可不填）'
+        : ('含金属量 / 比例 (' + (st.grade_unit === 'pct' ? '%' : 'g/kg') + ')');
       inpGrade.disabled = st.calc_mode === 'direct_discount';
-      var res = U.calcStrategyPrice(st, q, inpGrade.value, selTier.value);
       var wt = U.num(inpWt.value, 0);
-      var total = U.round2(res.unit_price_per_kg * wt);
-      outUnit.textContent = U.fmtMoney(res.unit_price_per_kg) + ' / kg';
-      outTotal.textContent = U.fmtMoney(total);
-      outSnap.textContent = '基准：' + res.snapshot + (State.getPerms().can_view_cost_strategy ? '' : '（底价参数已按权限隐藏）');
-      lastCalc = { strategy: st, grade: U.num(inpGrade.value, 0), weight: wt, tier: selTier.value, unitPrice: res.unit_price_per_kg, snapshot: res.snapshot };
+      var mySeq = ++estSeq;
+      if (estTimer) clearTimeout(estTimer);
+      var run = function () {
+        Api.calculateStrategy(st, inpGrade.value, wt, selTier.value).then(function (res) {
+          if (mySeq !== estSeq) return;
+          var up = U.num(res.unit_price_per_kg, 0);
+          var total = U.round2(up * wt);
+          outUnit.textContent = U.fmtMoney(up) + ' / kg';
+          outTotal.textContent = U.fmtMoney(total);
+          outSnap.textContent = '基准：' + (res.snapshot || '') + (State.getPerms().can_view_cost_strategy ? '' : '（底价参数已按权限隐藏）');
+          lastCalc = { strategy: st, grade: U.num(inpGrade.value, 0), weight: wt, tier: selTier.value, unitPrice: up, snapshot: res.snapshot || '' };
+        }).catch(function () {});
+      };
+      if (st.redacted || st.cost_hidden) estTimer = setTimeout(run, 160);
+      else run();
     }
 
     if (selSt) {
@@ -576,12 +586,20 @@
     }, 30000);
   }
 
+  function stopPolling() {
+    if (_pollTimer) {
+      clearInterval(_pollTimer);
+      _pollTimer = null;
+    }
+  }
+
   JinPan.Market = {
     fetchQuotes: fetchQuotes,
     getQuote: getQuote,
     getAllQuotes: getAllQuotes,
     renderTicker: renderTicker,
     renderView: renderView,
-    startPolling: startPolling
+    startPolling: startPolling,
+    stopPolling: stopPolling
   };
 })(window);

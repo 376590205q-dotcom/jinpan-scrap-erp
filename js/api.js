@@ -203,7 +203,13 @@
   function mergeListById(localArr, remoteArr) {
     var map = {};
     (localArr || []).forEach(function (item) { map[item.id] = item; });
-    (remoteArr || []).forEach(function (r) { map[r.id] = r; });
+    (remoteArr || []).forEach(function (r) {
+      var prev = map[r.id];
+      if (prev && prev.photo_data && !r.photo_data) {
+        r = Object.assign({}, r, { photo_data: prev.photo_data });
+      }
+      map[r.id] = r;
+    });
     return Object.keys(map).map(function (k) { return map[k]; });
   }
 
@@ -221,10 +227,16 @@
         if (JinPan.App && JinPan.App.updateLicenseBadge) JinPan.App.updateLicenseBadge();
       }
       if (fullReset) {
+        var localPhotos = {};
+        (bucket.records || []).forEach(function (x) { if (x.photo_data) localPhotos[x.id] = x.photo_data; });
         if (Array.isArray(data.stores)) bucket.stores = data.stores;
         if (Array.isArray(data.zones)) bucket.zones = data.zones;
         if (Array.isArray(data.strategies)) bucket.strategies = data.strategies;
-        if (Array.isArray(data.records)) bucket.records = data.records;
+        if (Array.isArray(data.records)) {
+          bucket.records = data.records.map(function (r) {
+            return (!r.photo_data && localPhotos[r.id]) ? Object.assign({}, r, { photo_data: localPhotos[r.id] }) : r;
+          });
+        }
         if (Array.isArray(data.payments)) bucket.payments = data.payments;
       } else {
         if (Array.isArray(data.stores)) bucket.stores = mergeListById(bucket.stores, data.stores);

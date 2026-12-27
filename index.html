@@ -7,14 +7,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="金算盘Pro">
-  <meta name="description" content="金算盘 Pro — 面向所有收货老板的通用收货与库存云台账：极简模式5秒开单（支持斤/公斤/颗/盘/一口价），一键切换专业模式解锁10大国内金属主连行情、电子IC/阻容库存分批出库与多店分权">
-  <title>金算盘 Pro · 废品金属与二手库存收货云台账</title>
+  <meta name="description" content="金算盘 Pro — 面向所有收货商的商业云台账：极简5秒开单、专业模式一键切换、10大国内金属行情、电子IC/阻容库存分批出库、拍照留底与高清微信凭证">
+  <title>金算盘 Pro · 商业收货与库存云台账</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icons/favicon.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./css/app.css">
 </head>
-<body>
+<body class="ui-simple">
   <!-- Auth Gate (Login / Register / Demo Quick Launch) -->
   <div id="auth-screen" class="auth-screen hidden"></div>
 
@@ -26,42 +26,49 @@
         <img src="./icons/icon-192.png" alt="金算盘" class="brand-logo">
         <div class="brand-text">
           <div class="brand-title" id="sidebar-company-name">金算盘 Pro</div>
-          <div class="brand-sub">极简收货 · 专业管账云台账</div>
+          <div class="brand-sub">收货与库存云台账</div>
         </div>
+      </div>
+
+      <div class="sidebar-cta-wrap">
+        <button id="btn-new-order-side" class="btn-sidebar-primary" type="button">
+          <svg class="svg-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>开收货单</span>
+        </button>
       </div>
 
       <nav class="sidebar-nav" id="sidebar-nav">
         <button class="nav-item active" data-tab="receiving">
-          <span class="nav-icon">📦</span>
-          <span class="nav-label">快速收货</span>
+          <span class="nav-icon"><svg class="svg-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+          <span class="nav-label">收货工作台</span>
         </button>
         <button class="nav-item" data-tab="finance">
-          <span class="nav-icon">💰</span>
-          <span class="nav-label">欠款记账</span>
+          <span class="nav-icon"><svg class="svg-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span>
+          <span class="nav-label">欠款与往来</span>
         </button>
         <button class="nav-item" data-tab="market">
-          <span class="nav-icon">📈</span>
+          <span class="nav-icon"><svg class="svg-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
           <span class="nav-label">金属行情</span>
         </button>
         <button class="nav-item pro-only-nav" data-tab="pricing">
-          <span class="nav-icon">⚖️</span>
-          <span class="nav-label">行情算价公式</span>
+          <span class="nav-icon"><svg class="svg-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg></span>
+          <span class="nav-label">算价公式</span>
         </button>
         <button class="nav-item" data-tab="reports">
-          <span class="nav-icon">📊</span>
+          <span class="nav-icon"><svg class="svg-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
           <span class="nav-label">经营报表</span>
         </button>
         <button class="nav-item" data-tab="admin">
-          <span class="nav-icon">⚙️</span>
-          <span class="nav-label" id="nav-admin-label">管理与设置</span>
+          <span class="nav-icon"><svg class="svg-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span class="nav-label" id="nav-admin-label">系统设置</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
         <div class="user-card" id="sidebar-user-card"></div>
         <div class="sidebar-links">
-          <button id="btn-pwa-install-side" class="btn-ghost-gold hidden">📲 安装桌面端</button>
-          <a href="./intro.html" class="btn-ghost-link" target="_blank" rel="noopener">🌐 同行介绍页</a>
+          <button id="btn-pwa-install-side" class="btn-ghost-gold hidden">安装桌面版</button>
+          <a href="./intro.html" class="btn-ghost-link" target="_blank" rel="noopener">产品介绍页</a>
           <button id="btn-logout-side" class="btn-ghost-danger">退出登录</button>
         </div>
       </div>
@@ -69,45 +76,54 @@
 
     <!-- Main Right Area -->
     <div class="main-wrapper">
-      <!-- Top Header + Live Domestic Futures Ticker -->
+      <!-- Serene Commercial Topbar -->
       <header class="topbar">
         <div class="topbar-row-1">
           <div class="topbar-left">
             <img src="./icons/favicon.png" alt="金算盘" class="mobile-brand-icon">
             <div class="topbar-title-group">
-              <div class="topbar-page-title" id="topbar-page-title">收货台账</div>
+              <div class="topbar-page-title" id="topbar-page-title">收货工作台</div>
               <div class="topbar-tenant-meta" id="topbar-tenant-meta"></div>
             </div>
           </div>
 
           <div class="topbar-right">
-            <!-- Simple / Pro Mode Switcher -->
-            <button id="ui-mode-btn" class="mode-pill mode-simple" title="点击切换极简模式 / 专业模式">
-              <span class="mode-text">⚡ 极简模式 · 切专业</span>
+            <!-- Tactile Segmented Mode Switch: 极简 | 专业 -->
+            <div id="ui-mode-seg" class="seg-control" role="group" aria-label="界面模式切换">
+              <button type="button" class="seg-btn active" data-mode="simple">极简</button>
+              <button type="button" class="seg-btn" data-mode="pro">专业</button>
+            </div>
+
+            <!-- License / Trial Status Pill -->
+            <button id="license-status-btn" class="status-chip hidden" title="套餐授权与续期">
+              <span class="lic-text">体验版</span>
             </button>
 
-            <!-- License / Trial Status & Activation Pill -->
-            <button id="license-status-btn" class="sync-pill hidden" title="查看套餐有效期或输入激活码续期">
-              <span class="lic-text">⏳ 试用期</span>
-            </button>
-
-            <!-- Demo Role Quick Switcher (only visible in DEMO2026) -->
-            <div id="demo-role-switcher" class="demo-role-switcher hidden"></div>
-
-            <!-- Sync Status Pill -->
+            <!-- Compact Cloud Sync Indicator -->
             <button id="sync-status-btn" class="sync-pill" title="点击立即同步">
               <span class="sync-dot"></span>
-              <span class="sync-text">本地优先</span>
+              <span class="sync-text">已同步</span>
+            </button>
+
+            <!-- Always-Available Primary CTA -->
+            <button id="btn-new-order-top" class="btn-top-cta" type="button">
+              <svg class="svg-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>记一笔</span>
             </button>
 
             <!-- Mobile User Quick Menu Trigger -->
-            <button id="mobile-user-btn" class="mobile-user-btn" title="账号与设置">👤</button>
+            <button id="mobile-user-btn" class="mobile-user-btn" title="账号与设置">
+              <svg class="svg-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </button>
           </div>
         </div>
 
-        <!-- Global Domestic Futures Ticker Strip (10 SHFE/GFEX Metals) -->
+        <!-- Subtle Demo Context Strip (ONLY visible in DEMO2026, hidden for real paying customers) -->
+        <div id="demo-role-switcher" class="demo-context-bar hidden"></div>
+
+        <!-- Sleek Domestic Futures Ticker Strip -->
         <div class="ticker-strip" id="global-ticker-strip">
-          <div class="ticker-loading">正在加载国内 10 大金属期货主连行情 (沪金/沪银/沪铜/广期钯铂/沪锡/沪铝/沪镍/沪锌/沪铅)...</div>
+          <div class="ticker-loading">正在同步国内 10 大金属期货实时参考价...</div>
         </div>
       </header>
 
@@ -122,32 +138,32 @@
       </main>
     </div>
 
-    <!-- Mobile Bottom 5-Tab Bar (<768px) -->
+    <!-- Mobile Bottom Tab Bar (<900px) -->
     <nav id="mobile-tabbar" class="mobile-tabbar">
       <button class="tabbar-item active" data-tab="receiving">
-        <span class="tabbar-icon">📦</span>
+        <span class="tabbar-icon"><svg class="svg-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
         <span class="tabbar-label">收货</span>
       </button>
       <button class="tabbar-item" data-tab="finance">
-        <span class="tabbar-icon">💰</span>
+        <span class="tabbar-icon"><svg class="svg-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span>
         <span class="tabbar-label">欠款</span>
       </button>
       <button class="tabbar-item" data-tab="market">
-        <span class="tabbar-icon">📈</span>
+        <span class="tabbar-icon"><svg class="svg-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
         <span class="tabbar-label">行情</span>
       </button>
       <button class="tabbar-item pro-only-nav" data-tab="pricing">
-        <span class="tabbar-icon">⚖️</span>
-        <span class="tabbar-label">算价</span>
+        <span class="tabbar-icon"><svg class="svg-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg></span>
+        <span class="tabbar-label">公式</span>
       </button>
       <button class="tabbar-item" data-tab="more" id="mobile-more-tab">
-        <span class="tabbar-icon">📊</span>
-        <span class="tabbar-label">报表/设置</span>
+        <span class="tabbar-icon"><svg class="svg-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+        <span class="tabbar-label">报表/我的</span>
       </button>
     </nav>
   </div>
 
-  <!-- Global Modal Backdrop -->
+  <!-- Global Modal & Slide-Over Drawer Backdrop -->
   <div id="modal-root" class="modal-backdrop hidden"></div>
 
   <!-- Global Toast Container -->
@@ -156,7 +172,7 @@
   <!-- Hidden File Input for Imports -->
   <input type="file" id="global-file-input" class="hidden" accept=".dat,.xml,.json">
 
-  <!-- Strict Ordered Vanilla Scripts (classic defer scripts for 100% WebView/Pages zero-CORS compatibility) -->
+  <!-- Strict Ordered Vanilla Scripts -->
   <script defer src="./js/utils.js"></script>
   <script defer src="./js/state.js"></script>
   <script defer src="./js/api.js"></script>

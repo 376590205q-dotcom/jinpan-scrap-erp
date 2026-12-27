@@ -11,11 +11,11 @@
   <!-- OpenGraph / 微信转发 Meta -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="金算盘 Pro · 废料回收与电子库存云台账" />
-  <meta property="og:title" content="金算盘 Pro — 面向所有收货老板的极简+专业双模式云台账（免费试用7天）" />
-  <meta property="og:description" content="默认极简模式5秒开单（斤/公斤/颗/盘/统货一口价），一键切换专业模式解锁10大国内金属主连、电子IC库存分批出库与多店控权，有没有仪器都能用！" />
+  <meta property="og:title" content="金算盘 Pro v4.0 — 面向所有收货老板的极简+专业双模式云台账（免费试用7天）" />
+  <meta property="og:description" content="默认极简工作台 + 滑出式收银开单（支持斤/公斤/颗/盘/一口价与拍照留底），一键切换专业模式解锁10大国内金属主连、电子IC库存分批出库与多店控权！" />
   <meta property="og:image" content="./icons/icon-512.png" />
-  <meta itemprop="name" content="金算盘 Pro v3.5 · 贵金属废料与电子库存云台账" />
-  <meta itemprop="description" content="10大国内主连行情、废料算价、二手IC/电阻库存分批出库、多店多业务员控权、双端实时云同步。" />
+  <meta itemprop="name" content="金算盘 Pro v4.0 · 商业收货与库存云台账" />
+  <meta itemprop="description" content="极简5秒开单、现场拍照留底、10大国内主连行情、二手IC/电阻库存分批出库、多店多业务员控权、双端实时云同步。" />
   <meta itemprop="image" content="./icons/icon-512.png" />
 
   <link rel="icon" type="image/png" href="./icons/favicon.png" />
@@ -171,16 +171,16 @@
     .hc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
     .hc-title { font-size: 14px; font-weight: 700; color: var(--gold-300); }
     .hc-tag { font-size: 11px; color: #94A3B8; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
-    .mini-quotes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .mini-quotes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 12px; }
     .mq-item {
       background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px; padding: 9px 11px; transition: border-color .2s;
+      border-radius: 10px; padding: 7px 10px; transition: border-color .2s;
     }
     .mq-item:hover { border-color: rgba(212, 166, 72, 0.45); }
-    .mq-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: #CBD5E1; margin-bottom: 2px; }
-    .mq-sym { font-weight: 700; color: var(--gold-300); font-size: 11px; }
-    .mq-price { font-size: 17px; font-weight: 800; color: #FFF; line-height: 1.25; }
-    .mq-sub { display: flex; justify-content: space-between; font-size: 11px; margin-top: 2px; }
+    .mq-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #CBD5E1; margin-bottom: 1px; }
+    .mq-sym { font-weight: 700; color: var(--gold-300); font-size: 10.5px; }
+    .mq-price { font-size: 15.5px; font-weight: 800; color: #FFF; line-height: 1.25; }
+    .mq-sub { display: flex; justify-content: space-between; font-size: 10.5px; margin-top: 1px; }
     .up { color: #F87171; }
     .down { color: #34D399; }
     .up-light { color: var(--up-red); }
@@ -474,7 +474,7 @@
     <div class="container topbar-inner">
       <a class="brand" href="#">
         <span class="brand-logo">金</span>
-        <span>金算盘<small>Pro v3.5</small></span>
+        <span>金算盘<small>Pro v4.0</small></span>
       </a>
       <nav class="nav-links" aria-label="主导航">
         <a href="#dual-industry">双行业方案</a>
@@ -506,35 +506,33 @@
         </p>
 
         <div class="pain-pills">
-          <span class="pain-pill"><b>⚡ 极简模式(默认)</b> 5秒开单 · 支持斤/公斤/颗/盘/一口价</span>
-          <span class="pain-pill"><b>🔧 专业模式(一键切)</b> 多货区 · 电子料号仓位 · 公式算价</span>
-          <span class="pain-pill"><b>📈 10大国内主连</b> 金银铂钯 + 铜锡铝镍锌铅随时看</span>
-          <span class="pain-pill"><b>💰 欠款零糊涂</b> 全付/定金/挂账一键点 · PNG凭证发微信</span>
-          <span class="pain-pill"><b>🎁 免费试用 7 天</b> 满意再输激活码解锁</span>
+          <span class="pain-pill"><b>极简工作台</b> 5秒滑出开单 · 斤/公斤/颗/盘/一口价</span>
+          <span class="pain-pill"><b>现场拍照留底</b> 拍实货/磅称/芯片标签自动压缩保存</span>
+          <span class="pain-pill"><b>专业模式一键切</b> 电子IC料号分批出库 · 算价公式</span>
+          <span class="pain-pill"><b>10大国内主连</b> 金银铂钯 + 铜锡铝镍锌铅实时看</span>
+          <span class="pain-pill"><b>欠款闭环</b> 高清PNG微信凭证 · 免费试用7天</span>
         </div>
 
         <div class="hero-actions">
           <a class="btn btn-gold" href="./index.html">
-            🚀 立即免费试用 7 天 / 在线演示
+            立即免费试用 7 天 / 在线演示 →
           </a>
-          <a class="btn btn-outline" href="./downloads/jinpan-scrap-pro-v3.5.apk" download>
-            📱 下载安卓 App (v3.5 APK)
-          </a>
-          <a class="btn btn-ghost" href="#plans">
-            💰 查看套餐与资费
+          <a class="btn btn-outline" href="./downloads/jinpan-scrap-pro-v4.0.apk" download>
+            下载安卓 App（v4.0 APK）
           </a>
         </div>
 
         <div class="hero-meta">
-          <span>免注册即测演示码：<strong style="color:#FDE6A4">DEMO2026</strong>（含废料 + IC/阻容样单）</span>
-          <span>自主注册新企业立即获赠 <strong style="color:#FDE6A4">7 天全功能试用</strong></span>
+          <span>免注册演示码：<strong style="color:#FDE6A4">DEMO2026</strong></span>
+          <span>新企业注册立享 <strong style="color:#FDE6A4">7 天全功能试用</strong></span>
+          <a href="#plans" style="color:#FDE6A4;text-decoration:underline;font-weight:600;">查看资费方案 →</a>
         </div>
       </div>
 
       <!-- Right Hero Live 10-Metal Card -->
       <div class="hero-card">
         <div class="hc-head">
-          <div class="hc-title">📈 10 大国内金属主连实时行情</div>
+          <div class="hc-title">10 大国内金属主连实时行情</div>
           <span class="hc-tag">上期所 / 广期所</span>
         </div>
         <div class="mini-quotes" id="hero-quotes">
@@ -546,34 +544,54 @@
           <div class="mq-item" data-sym="AG0">
             <div class="mq-top"><span>沪银主连</span><span class="mq-sym">AG0</span></div>
             <div class="mq-price num">10,281</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 10.28 元/克</span><span class="up num">+1.42%</span></div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 10.28元/克</span><span class="up num">+1.42%</span></div>
           </div>
           <div class="mq-item" data-sym="CU0">
             <div class="mq-top"><span>沪铜主连</span><span class="mq-sym">CU0</span></div>
             <div class="mq-price num">93,590</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 93.59 元/kg</span><span class="up num">+1.68%</span></div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 93.59元/kg</span><span class="up num">+1.68%</span></div>
+          </div>
+          <div class="mq-item" data-sym="PD0">
+            <div class="mq-top"><span>广期钯主连</span><span class="mq-sym">PD0</span></div>
+            <div class="mq-price num">226.00</div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">元/克</span><span class="up num">+0.65%</span></div>
+          </div>
+          <div class="mq-item" data-sym="PT0">
+            <div class="mq-top"><span>广期铂主连</span><span class="mq-sym">PT0</span></div>
+            <div class="mq-price num">340.00</div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">元/克</span><span class="up num">+0.95%</span></div>
           </div>
           <div class="mq-item" data-sym="SN0">
             <div class="mq-top"><span>沪锡主连</span><span class="mq-sym">SN0</span></div>
             <div class="mq-price num">316,880</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 316.88 元/kg</span><span class="down num">-1.03%</span></div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 316.88元/kg</span><span class="down num">-1.03%</span></div>
           </div>
           <div class="mq-item" data-sym="AL0">
             <div class="mq-top"><span>沪铝主连</span><span class="mq-sym">AL0</span></div>
             <div class="mq-price num">18,230</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 18.23 元/kg</span><span class="down num">-0.55%</span></div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 18.23元/kg</span><span class="down num">-0.55%</span></div>
           </div>
-          <div class="mq-item" data-sym="PD0">
-            <div class="mq-top"><span>广期钯 / 铂</span><span class="mq-sym">PD0 · PT0</span></div>
-            <div class="mq-price num">226.00</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">同步支持镍/锌/铅</span><span class="up num">+0.65%</span></div>
+          <div class="mq-item" data-sym="NI0">
+            <div class="mq-top"><span>沪镍主连</span><span class="mq-sym">NI0</span></div>
+            <div class="mq-price num">110,810</div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 110.81元/kg</span><span class="down num">-0.96%</span></div>
+          </div>
+          <div class="mq-item" data-sym="ZN0">
+            <div class="mq-top"><span>沪锌主连</span><span class="mq-sym">ZN0</span></div>
+            <div class="mq-price num">24,065</div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 24.07元/kg</span><span class="down num">-0.21%</span></div>
+          </div>
+          <div class="mq-item" data-sym="PB0">
+            <div class="mq-top"><span>沪铅主连</span><span class="mq-sym">PB0</span></div>
+            <div class="mq-price num">15,485</div>
+            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 15.49元/kg</span><span class="down num">-0.39%</span></div>
           </div>
         </div>
         <div class="hc-demo-box">
-          <strong>3 秒切换演示视角（点「立即免费试用」直接点一键演示）：</strong>
+          <strong>3 秒免注册体验演示视角（打开首页点一键演示）：</strong>
           <div class="hc-accounts">
-            <span class="acc-chip">👑 老板 王总：<code class="num">boss / 123456</code></span>
-            <span class="acc-chip">👤 业务员 李明：<code class="num">sales1 / 123456</code></span>
+            <span class="acc-chip">老板 王总：<code class="num">boss / 123456</code></span>
+            <span class="acc-chip">业务员 李明：<code class="num">sales1 / 123456</code></span>
           </div>
         </div>
       </div>
@@ -591,19 +609,19 @@
 
       <div class="industry-grid">
         <div class="ind-card" style="--ind-accent: linear-gradient(90deg, #D4A648, #B45309)">
-          <span class="ind-badge tag-gold">⚡ 极简模式（默认开启 · 面向所有收货人）</span>
-          <h3>5 秒记一笔账，有没有仪器都能直接用</h3>
-          <p>适合个体收货老板、废品站、铜铝锡档口、流动收货车以及不想折腾复杂设置的老板。</p>
+          <span class="ind-badge tag-gold">极简模式（默认开启 · 面向所有收货人）</span>
+          <h3>滑出式收银开单，5 秒记一笔账</h3>
+          <p>适合个体收货老板、废品站、铜铝锡档口、流动收货车以及追求清爽效率的老板。</p>
           <ul class="ind-list">
-            <li>首页只留 <strong>货品名、重量/数量、单价/总价、客户、结款</strong> 5 个直观输入框</li>
-            <li>接地气单位全覆盖：支持 <strong>斤、公斤、克、吨、颗、盘、箱</strong>，以及 <strong>📦 统货一口价打包收</strong></li>
-            <li>结款一键 3 选 1（<strong>全额已付 / 先付定金 / 先欠着</strong>），欠多少一清二楚</li>
+            <li>首页清爽台账一目了然，点「开收货单」滑出收银抽屉，<strong>支持常见货品一键点选</strong></li>
+            <li>接地气单位全覆盖：支持 <strong>斤、公斤、克、吨、颗、盘、箱</strong>，以及 <strong>统货一口价打包收</strong></li>
+            <li>支持<strong>现场拍照留底</strong>（拍实货/磅称/芯片盘自动压缩保存），结款全付/定金/挂账一键点</li>
             <li>一键出带自家档口名和电话的高清 PNG 入库凭证，微信直发卖货客户</li>
           </ul>
         </div>
 
         <div class="ind-card" style="--ind-accent: linear-gradient(90deg, #2563EB, #7C3AED)">
-          <span class="ind-badge tag-purple">🔧 专业模式（顶部一键切换 · 进阶全能管控）</span>
+          <span class="ind-badge tag-purple">专业模式（顶部一键切换 · 进阶全能管控）</span>
           <h3>多门店分权 + 二手电子库存 + 10 大主连公式算价</h3>
           <p>适合带业务员的多店贸易商、二手 IC/贴片电阻库存商，以及需要按金属大盘挂钩算价的回收企业。</p>
           <ul class="ind-list">
@@ -627,17 +645,17 @@
       </div>
 
       <div class="showcase-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="market" role="tab" aria-selected="true">📈 10大主连行情 &amp; 算价器</button>
-        <button class="tab-btn" data-tab="inventory" role="tab" aria-selected="false">🧩 电子库存(IC/阻容/分批出库)</button>
-        <button class="tab-btn" data-tab="receiving" role="tab" aria-selected="false">📦 废料收货与动态货区</button>
-        <button class="tab-btn" data-tab="finance" role="tab" aria-selected="false">💰 收款与欠款对账</button>
-        <button class="tab-btn" data-tab="rbac" role="tab" aria-selected="false">🛡️ 老板 vs 业务员分权</button>
+        <button class="tab-btn active" data-tab="market" role="tab" aria-selected="true">10大主连行情 &amp; 算价器</button>
+        <button class="tab-btn" data-tab="inventory" role="tab" aria-selected="false">电子库存（IC/阻容/分批出库）</button>
+        <button class="tab-btn" data-tab="receiving" role="tab" aria-selected="false">废料收货与动态货区</button>
+        <button class="tab-btn" data-tab="finance" role="tab" aria-selected="false">收款与欠款对账</button>
+        <button class="tab-btn" data-tab="rbac" role="tab" aria-selected="false">老板 vs 业务员分权</button>
       </div>
 
       <div class="browser-frame">
         <div class="browser-bar">
           <div class="dots"><i></i><i></i><i></i></div>
-          <div class="browser-url" id="preview-url">金算盘 Pro v3.5 · 10大国内期货主连 &amp; 一键策略估价器</div>
+          <div class="browser-url" id="preview-url">金算盘 Pro v4.0 · 10大国内期货主连 &amp; 一键策略估价器</div>
           <div class="browser-role" id="preview-role">演示租户：宏盛贵金属与电子库存 (DEMO2026)</div>
         </div>
 
@@ -709,7 +727,7 @@
           <!-- Interactive Mini Quote Calculator -->
           <div class="calc-widget">
             <div>
-              <div style="font-weight:800;font-size:15px;color:#0B172A;margin-bottom:10px;">⚡ 选配工具试算（专业模式）：需要按大盘算价时，选公式秒出单价（日常议价直接手填即可）</div>
+              <div style="font-weight:800;font-size:15px;color:#0B172A;margin-bottom:10px;">选配工具试算（专业模式）：按大盘算价秒出单价（日常议价直接手填即可）</div>
               <div class="calc-controls">
                 <div class="field">
                   <label for="demo-strategy">选择定价策略（挂钩10大主连）</label>
@@ -940,7 +958,7 @@
 
       <div class="features-grid">
         <article class="feat-card">
-          <div class="feat-icon">📈</div>
+          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
           <h3>1. 10 大国内金属主连实时盯盘</h3>
           <p>覆盖上期所沪金 AU0、沪银 AG0、沪铜 CU0、沪锡 SN0、沪铝 AL0、沪镍 NI0、沪锌 ZN0、沪铅 PB0 与广期所钯 PD0、铂 PT0。</p>
           <ul class="feat-points">
@@ -951,7 +969,7 @@
         </article>
 
         <article class="feat-card">
-          <div class="feat-icon">🧩</div>
+          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></div>
           <h3>2. 二手电子库存专属管理</h3>
           <p>一键切入「二手电子库存」模式，完美管理芯片 IC、贴片电阻、MLCC 电容、二三极管与工厂呆滞尾货。</p>
           <ul class="feat-points">
@@ -962,7 +980,7 @@
         </article>
 
         <article class="feat-card">
-          <div class="feat-icon">🧮</div>
+          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg></div>
           <h3>3. 老板可配动态价格策略</h3>
           <p>废料行情一天三变也不怕报亏！挂钩 10 大主连自动折算公斤收购价，支持品位挂钩与直接打折公式。</p>
           <ul class="feat-points">
@@ -973,7 +991,7 @@
         </article>
 
         <article class="feat-card">
-          <div class="feat-icon">🏢</div>
+          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
           <h3>4. 多门店 + 多业务员严密分权</h3>
           <p>一个老板带多个档口或外勤收货员，数据云端实时汇给老板，员工之间彼此隔离，离职带不走老客户。</p>
           <ul class="feat-points">
@@ -984,18 +1002,18 @@
         </article>
 
         <article class="feat-card">
-          <div class="feat-icon">🧾</div>
+          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg></div>
           <h3>5. 定金/欠款闭环与 PNG 凭证</h3>
           <p>定金、分期打款、一次结清与下游出货回款全链路联动，自动更新单据结算状态与客户欠款余额。</p>
           <ul class="feat-points">
             <li>按客户汇总欠款与账期逾期标红提醒，不错一分钱</li>
             <li>一键生成带自家公司抬头与电话的高清 PNG 入库单/对账单</li>
-            <li>废料凭证显重量品位，电子库存凭证显料号封装 DC</li>
+            <li>开单支持现场拍照留底，废料与电子库存全适配</li>
           </ul>
         </article>
 
         <article class="feat-card">
-          <div class="feat-icon">📱</div>
+          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></div>
           <h3>6. 电脑 PWA + 安卓 APK 离线云同步</h3>
           <p>档口电脑宽屏录单导报表，外勤手机 App 跑工厂开单发微信；地下室没信号照常开单，有网自动同步。</p>
           <ul class="feat-points">
@@ -1013,7 +1031,7 @@
     <div class="container">
       <div class="sec-head">
         <span class="sec-kicker">Why Upgrade</span>
-        <h2>传统 Excel / 手写货单 vs 金算盘 Pro v3.5</h2>
+        <h2>传统 Excel / 手写货单 vs 金算盘 Pro v4.0</h2>
         <p>做回收和尾货最怕「报高亏本、压货忘卖、欠款算糊涂、员工带走客户」，一套趁手的工具每天帮你把漏洞全堵上。</p>
       </div>
 
@@ -1023,7 +1041,7 @@
             <tr>
               <th style="width:18%">核心业务场景</th>
               <th style="width:39%">传统 Excel / 纸质单 / 老旧单机软件</th>
-              <th class="hl" style="width:43%">✦ 金算盘 Pro v3.5 云台账</th>
+              <th class="hl" style="width:43%">金算盘 Pro v4.0 云台账</th>
             </tr>
           </thead>
           <tbody>
@@ -1069,30 +1087,30 @@
 
       <div class="install-grid">
         <div class="install-card">
-          <h3>📱 安卓手机端安装（原生 APK）</h3>
+          <h3>安卓手机端安装（原生 APK）</h3>
           <p>内置 10 大主连行情直连引擎、系统相册存凭证、微信一键分享与断网离线缓存，适配主流安卓手机与平板。</p>
           <ol class="step-list">
-            <li>点击下方按钮下载 <code>jinpan-scrap-pro-v3.5.apk</code>（若在微信内打开，请点右上角「⋯ → 在浏览器中打开」下载）。</li>
+            <li>点击下方按钮下载 <code>jinpan-scrap-pro-v4.0.apk</code>（若在微信内打开，请点右上角「⋯ → 在浏览器中打开」下载）。</li>
             <li>安装时如系统提示「允许安装未知来源应用」，勾选允许即可完成安装（应用名：<strong>金算盘收货Pro</strong>）。</li>
-            <li>打开 App 后点「免费注册 7 天试用」创建自己的企业空间，或先点「一键演示」体验全功能。</li>
+            <li>打开 App 后点「免费试用 7 天」创建自己的企业空间，或先点「立即体验」浏览演示数据。</li>
           </ol>
           <div style="display:flex;flex-wrap:wrap;gap:10px">
-            <a class="btn btn-gold" href="./downloads/jinpan-scrap-pro-v3.5.apk" download>⬇️ 下载安卓 APK (v3.5)</a>
-            <a class="btn btn-outline" href="./index.html">🌐 先在手机网页体验</a>
+            <a class="btn btn-gold" href="./downloads/jinpan-scrap-pro-v4.0.apk" download>下载安卓 APK（v4.0）</a>
+            <a class="btn btn-outline" href="./index.html">先在手机网页体验</a>
           </div>
         </div>
 
         <div class="install-card">
-          <h3>💻 电脑端安装说明（PWA 桌面应用）</h3>
+          <h3>电脑端安装说明（PWA 桌面应用）</h3>
           <p>Windows / macOS 电脑无需下载庞大安装包，用 Chrome 或 Edge 浏览器打开即可一键安装成独立桌面软件。</p>
           <ol class="step-list">
             <li>在电脑端用 <strong>Edge</strong> 或 <strong>Chrome</strong> 浏览器打开下方「在线系统入口」。</li>
-            <li>点击浏览器地址栏右侧的 <strong>「安装应用 (⊕)」</strong> 图标，或点击系统侧边栏底部的 <strong>「安装到电脑桌面」</strong>。</li>
+            <li>点击浏览器地址栏右侧的 <strong>「安装应用」</strong> 图标，或点击系统侧边栏底部的 <strong>「安装桌面版」</strong>。</li>
             <li>桌面即刻生成「金算盘 Pro」快捷图标，双击全屏运行，支持宽屏录单、4 表 Excel 导出与打印凭证。</li>
           </ol>
           <div style="display:flex;flex-wrap:wrap;gap:10px">
-            <a class="btn btn-gold" href="./index.html">🌐 打开电脑端 Web / PWA</a>
-            <a class="btn btn-outline" href="#plans">💰 查看正式版资费</a>
+            <a class="btn btn-gold" href="./index.html">打开电脑端 Web / PWA</a>
+            <a class="btn btn-outline" href="#plans">查看正式版资费</a>
           </div>
         </div>
       </div>
@@ -1110,20 +1128,20 @@
 
       <div class="plans-grid">
         <div class="plan-card">
-          <div class="plan-name">🎁 7天全功能试用</div>
-          <div class="plan-desc">注册即享 7 天完整云同步与双行业体验，零门槛先试后买。</div>
+          <div class="plan-name">7天全功能试用</div>
+          <div class="plan-desc">注册即享 7 天完整云同步与双模式体验，零门槛先试后买。</div>
           <div class="plan-tag">¥0 <small>/ 7 天</small></div>
           <ul class="plan-list">
             <li>支持最多 2 家门店、3 个账号体验</li>
-            <li>10 大国内主连 + 废料/电子库存双模式全开放</li>
-            <li>支持高清 PNG 凭证与 Excel 导出</li>
+            <li>10 大国内主连 + 极简/专业双模式全开放</li>
+            <li>支持高清 PNG 凭证、拍照留底与 Excel 导出</li>
             <li>到期历史数据不丢失，随时输码续费</li>
           </ul>
           <a class="btn btn-ghost" style="color:#0B172A;border-color:#CBD5E1;background:#F8FAFC" href="./index.html">立即注册免费试用 →</a>
         </div>
 
         <div class="plan-card">
-          <div class="plan-name">👤 个体老板版</div>
+          <div class="plan-name">个体老板版</div>
           <div class="plan-desc">适合单人档口、流动收货老板或个人电子尾货贸易商。</div>
           <div class="plan-tag num">¥199 <small>/ 年（约¥16.5/月）</small></div>
           <ul class="plan-list">
@@ -1137,8 +1155,8 @@
         </div>
 
         <div class="plan-card featured">
-          <div class="plan-ribbon">🔥 同行首选</div>
-          <div class="plan-name">🏢 团队多店版</div>
+          <div class="plan-ribbon">同行首选</div>
+          <div class="plan-name">团队多店版</div>
           <div class="plan-desc">适合多门店档口、带多名收货业务员的回收公司与电子库存团队。</div>
           <div class="plan-tag num">¥580 <small>/ 年</small></div>
           <ul class="plan-list">
@@ -1152,7 +1170,7 @@
         </div>
 
         <div class="plan-card">
-          <div class="plan-name">👑 旗舰定制版</div>
+          <div class="plan-name">旗舰定制版</div>
           <div class="plan-desc">适合大型回收贸易集团、需要专属品牌形象与 1 对 1 服务。</div>
           <div class="plan-tag num">¥1,980 <small>/ 年起</small></div>
           <ul class="plan-list">
@@ -1167,7 +1185,7 @@
       </div>
 
       <div class="contact-banner" id="live-contact-banner">
-        💡 购买正式版激活码或定制专属企业抬头，请先免费注册试用并在软件顶部点击 <strong>「续费/激活」</strong> 查看客服微信；<span id="live-wechat-span">下单后发您专属激活码，输入即可 1 秒自动生效！</span>
+        购买正式版激活码或定制专属企业抬头，请先免费注册试用并在软件顶部点击 <strong>「体验版 / 试用」</strong> 查看客服微信；<span id="live-wechat-span">下单后发您专属激活码，输入即可 1 秒自动生效！</span>
       </div>
     </div>
   </section>
@@ -1248,12 +1266,12 @@
   <footer>
     <div class="container foot-inner">
       <div>
-        <strong style="color:#FDE6A4">金算盘 Pro v3.5 · 贵金属废料与电子库存收货云台账</strong>
-        <div style="margin-top:4px">10大国内主连行情 · 二手IC/阻容库存管理 · 多店多业务员分权 · 手机电脑实时云同步</div>
+        <strong style="color:#FDE6A4">金算盘 Pro v4.0 · 商业收货与库存云台账</strong>
+        <div style="margin-top:4px">极简/专业双模式 · 10大国内主连行情 · 二手IC/阻容库存管理 · 多店多业务员分权 · 双端云同步</div>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a href="./index.html" style="color:#FDE6A4">免费试用入口</a>
-        <a href="./downloads/jinpan-scrap-pro-v3.5.apk" download>安卓 APK 下载</a>
+        <a href="./downloads/jinpan-scrap-pro-v4.0.apk" download>安卓 APK 下载</a>
         <a href="#plans">资费方案</a>
       </div>
     </div>
@@ -1263,11 +1281,11 @@
   <div class="bottom-bar" role="region" aria-label="快速体验操作栏">
     <div class="bottom-bar-inner">
       <div class="bb-text">
-        <b>金算盘 Pro v3.5</b> · 注册免费试用 <b>7 天</b> · 演示码 <code>DEMO2026</code>（含废料 + IC/电阻样单）
+        <b>金算盘 Pro v4.0</b> · 注册免费试用 <b>7 天</b> · 演示码 <code>DEMO2026</code>（极简/专业双模式）
       </div>
       <div class="bb-btns">
-        <a class="bb-btn bb-btn-gold" href="./index.html">🚀 免费试用 / 演示</a>
-        <a class="bb-btn bb-btn-dark" href="./downloads/jinpan-scrap-pro-v3.5.apk" download>📱 下载安卓 APK</a>
+        <a class="bb-btn bb-btn-gold" href="./index.html">免费试用 / 演示</a>
+        <a class="bb-btn bb-btn-dark" href="./downloads/jinpan-scrap-pro-v4.0.apk" download>下载安卓 APK</a>
       </div>
     </div>
   </div>
@@ -1277,23 +1295,23 @@
       // 1. Interactive Preview Tabs
       var tabMeta = {
         market: {
-          url: "金算盘 Pro v3.5 · 10大国内期货主连 & 一键策略估价器",
+          url: "金算盘 Pro v4.0 · 10大国内期货主连 & 一键策略估价器",
           role: "贵金属(金银铂钯) + 沪有色(铜锡铝镍锌铅)"
         },
         inventory: {
-          url: "金算盘 Pro v3.5 · 二手电子库存 (IC/贴片电阻/MLCC电容)",
+          url: "金算盘 Pro v4.0 · 二手电子库存 (IC/贴片电阻/MLCC电容)",
           role: "料号/品牌/封装/DC/仓位 + 分批出库"
         },
         receiving: {
-          url: "金算盘 Pro v3.5 · 废料收货台账 & 8色动态货区",
-          role: "支持 g/kg/t 换算 & 高清 PNG 凭证"
+          url: "金算盘 Pro v4.0 · 废料收货台账 & 8色动态货区",
+          role: "支持 斤/kg/t 换算 & 高清 PNG 凭证"
         },
         finance: {
-          url: "金算盘 Pro v3.5 · 收付款流水 & 客户欠款对账闭环",
+          url: "金算盘 Pro v4.0 · 收付款流水 & 客户欠款对账闭环",
           role: "定金 / 分期 / 结清 / 出货回款"
         },
         rbac: {
-          url: "金算盘 Pro v3.5 · 多门店多业务员 RBAC 权限矩阵",
+          url: "金算盘 Pro v4.0 · 多门店多业务员 RBAC 权限矩阵",
           role: "前后端 + 数据库三重隔离"
         }
       };

@@ -19,15 +19,15 @@
     var fileName = U.sanitizeFileName('往来对账单_' + clientSummary.client_name + '_' + U.todayStr()) + '.png';
 
     U.openModal({
-      title: '🧾 客户往来对账单 (高清 PNG)',
+      title: '客户往来对账单（高清 PNG）',
       bodyHtml:
         '<div class="text-center">' +
           '<img src="' + dataUrl + '" alt="客户对账单" class="receipt-preview-img">' +
         '</div>',
       footerHtml:
         '<button class="btn btn-outline" id="btn-st-close">关闭</button>' +
-        '<button class="btn btn-info" id="btn-st-save">💾 保存高清 PNG</button>' +
-        '<button class="btn btn-success" id="btn-st-share">📤 微信转发客户对账</button>',
+        '<button class="btn btn-info" id="btn-st-save">' + U.icon('download', 14) + ' 保存高清图片</button>' +
+        '<button class="btn btn-success" id="btn-st-share">' + U.icon('share', 14) + ' 微信转发客户对账</button>',
       onMount: function (root) {
         root.querySelector('#btn-st-close').onclick = U.closeModal;
         root.querySelector('#btn-st-save').onclick = function () { Bridge.saveImageToGallery(dataUrl, fileName); };
@@ -54,7 +54,7 @@
     }).join('');
 
     U.openModal({
-      title: dir === 'receivable_in' ? '💵 新增出货回款记录' : '💸 登记收货付款 / 结款',
+      title: dir === 'receivable_in' ? '新增出货回款记录' : '登记收货付款 / 结款',
       bodyHtml:
         '<div class="form-grid-2">' +
           '<div class="field">' +
@@ -102,7 +102,7 @@
         '</div>',
       footerHtml:
         '<button class="btn btn-outline" id="np-cancel">取消</button>' +
-        '<button class="btn btn-gold" id="np-save">✓ 确认记账</button>',
+        '<button class="btn btn-gold" id="np-save">' + U.icon('check', 15) + ' 确认记账</button>',
       onMount: function (root) {
         var selDir = root.querySelector('#np-dir');
         var recWrap = root.querySelector('#np-rec-wrap');
@@ -241,11 +241,11 @@
                   '<div style="font-size:15px;font-weight:800;color:#0F1E36;">' +
                     (isExp ? '▾ ' : '▸ ') + U.escHtml(c.client_name) +
                     (c.client_tier === 'vip' ? ' <span class="badge badge-gold">VIP</span>' : '') +
-                    (c.overdue_count > 0 ? (' <span class="badge badge-red">⚠ 逾期 ' + c.overdue_count + ' 笔</span>') : '') +
+                    (c.overdue_count > 0 ? (' <span class="badge badge-red">逾期 ' + c.overdue_count + ' 笔</span>') : '') +
                   '</div>' +
                   '<div class="text-muted num" style="font-size:12px;margin-top:3px;">' +
                     '交易 ' + c.count + ' 笔 · 应付 ' + U.fmtMoney(c.total_amount) + ' · 已付 <b style="color:#047857;">' + U.fmtMoney(c.total_paid) + '</b>' +
-                    (c.client_phone ? (' · 📞 ' + U.escHtml(c.client_phone)) : '') +
+                    (c.client_phone ? (' · 电话 ' + U.escHtml(c.client_phone)) : '') +
                   '</div>' +
                 '</div>' +
                 '<div class="flex-row">' +
@@ -253,7 +253,7 @@
                     '<div style="font-size:11px;color:#64748B;">待结欠款</div>' +
                     '<div class="num ' + (c.total_debt > 0 ? 'up' : 'down') + '" style="font-size:17px;font-weight:800;">' + U.fmtMoney(c.total_debt) + '</div>' +
                   '</div>' +
-                  '<button class="btn btn-xs btn-soft-gold act-client-stmt" data-client="' + U.escHtml(c.client_name) + '">🧾 对账单PNG</button>' +
+                  '<button class="btn btn-xs btn-soft-gold act-client-stmt" data-client="' + U.escHtml(c.client_name) + '">对账单</button>' +
                   (c.total_debt > 0 && perms.can_record_payment ? ('<button class="btn btn-xs btn-soft-info act-client-pay" data-client="' + U.escHtml(c.client_name) + '">付款</button>') : '') +
                   (c.total_debt > 0 && perms.can_record_payment ? ('<button class="btn btn-xs btn-success act-client-settle" data-client="' + U.escHtml(c.client_name) + '">一键结清</button>') : '') +
                 '</div>' +
@@ -282,7 +282,7 @@
         var stName = (storeMap[p.store_id] && storeMap[p.store_id].name) || '—';
         return '<tr>' +
           '<td class="num">' + p.pay_date + '<div style="font-size:11px;color:#64748B;">' + p.id + '</div></td>' +
-          '<td><span class="badge ' + (isIn ? 'badge-blue' : 'badge-amber') + '">' + (isIn ? '⬇ 出货回款' : '⬆ 收货付款') + '</span></td>' +
+          '<td><span class="badge ' + (isIn ? 'badge-blue' : 'badge-amber') + '">' + (isIn ? '出货回款' : '收货付款') + '</span></td>' +
           '<td><b>' + U.escHtml(p.client_name) + '</b><div style="font-size:11px;color:#64748B;">' + (p.record_id ? ('关联单 ' + p.record_id) : '独立流水') + '</div></td>' +
           '<td class="num text-right ' + (isIn ? 'up' : 'down') + '" style="font-weight:800;">' + (isIn ? '+' : '-') + U.fmtMoney(p.amount) + '</td>' +
           '<td><span class="badge badge-gray">' + U.escHtml(p.pay_method) + '</span></td>' +
@@ -311,7 +311,7 @@
       bodyHtml =
         '<div class="card">' +
           '<div class="filter-bar">' +
-            '<input type="text" class="search-input" id="pay-flt-q" placeholder="🔍 搜索客户/单号/备注..." value="' + U.escHtml(_ledgerFilter.q) + '">' +
+            '<input type="text" class="search-input" id="pay-flt-q" placeholder="搜索客户 / 单号 / 备注..." value="' + U.escHtml(_ledgerFilter.q) + '">' +
             '<select id="pay-flt-dir">' +
               '<option value="ALL">全部资金方向</option>' +
               '<option value="payable_out" ' + (_ledgerFilter.direction === 'payable_out' ? 'selected' : '') + '>收货付款</option>' +
@@ -337,12 +337,12 @@
       kpiHtml +
       '<div class="flex-between mb-12">' +
         '<div class="sub-tabs" style="margin-bottom:0;">' +
-          '<button class="sub-tab ' + (_subTab === 'debts' ? 'active' : '') + '" data-sub="debts">👥 客户欠款汇总 (' + debts.length + ')</button>' +
-          '<button class="sub-tab ' + (_subTab === 'ledger' ? 'active' : '') + '" data-sub="ledger">📒 收付款资金流水 (' + payments.length + ')</button>' +
+          '<button class="sub-tab ' + (_subTab === 'debts' ? 'active' : '') + '" data-sub="debts">' + U.icon('users', 14) + ' 客户欠款汇总 (' + debts.length + ')</button>' +
+          '<button class="sub-tab ' + (_subTab === 'ledger' ? 'active' : '') + '" data-sub="ledger">' + U.icon('receipt', 14) + ' 收付款流水 (' + payments.length + ')</button>' +
         '</div>' +
         '<div class="flex-row">' +
-          (perms.can_record_payment ? '<button class="btn btn-sm btn-soft-success" id="btn-add-payout">💸 登记收货付款</button>' : '') +
-          (perms.can_record_payment ? '<button class="btn btn-sm btn-gold" id="btn-add-collection">💵 新增出货回款</button>' : '') +
+          (perms.can_record_payment ? '<button class="btn btn-sm btn-soft-success" id="btn-add-payout">' + U.icon('wallet', 14) + ' 登记收货付款</button>' : '') +
+          (perms.can_record_payment ? '<button class="btn btn-sm btn-gold" id="btn-add-collection">' + U.icon('plus', 14) + ' 新增出货回款</button>' : '') +
         '</div>' +
       '</div>' +
       bodyHtml;

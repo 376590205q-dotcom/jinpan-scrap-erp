@@ -1,5 +1,5 @@
 /* ==========================================================================
-   金算盘 Pro — Main Application Bootstrap, Auth Gate, Router & Android Hooks
+   金算盘 Pro v4.0 — Commercial App Bootstrap, Auth Gate, Router & Shell
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -13,12 +13,12 @@
   var _deferredPwaPrompt = null;
 
   var TAB_TITLES = {
-    receiving: '收货与库存台账 (废料 / 电子元器件)',
-    finance: '收款与客户欠款管理',
-    market: '国内 10 大金属期货主连行情',
-    pricing: '价格策略与报价测算',
-    reports: '经营报表与 Excel 导出',
-    admin: '系统管理与云同步设置'
+    receiving: '收货工作台',
+    finance: '欠款与往来',
+    market: '国内金属行情',
+    pricing: '算价公式配置',
+    reports: '经营报表',
+    admin: '系统设置'
   };
 
   /* ---------- Android WebView Edge-to-Edge & Back Button Hooks ---------- */
@@ -62,19 +62,19 @@
       return;
     }
     U.openModal({
-      title: '📲 电脑端 / 手机端 PWA 安装指引',
+      title: '桌面端 / 手机端安装指引',
       bodyHtml:
-        '<div style="font-size:13.5px;line-height:1.75;color:#334155;">' +
-          '<p><b>电脑端（Chrome / Edge 浏览器）：</b>点击浏览器地址栏最右侧的「安装应用」图标（或菜单 → 将此网站作为应用安装），即可在桌面生成独立窗口程序图标，离线照常记账！</p>' +
-          '<p><b>安卓手机：</b>推荐直接安装原生 APK（内置新浪国内主连直连行情与微信凭证直发），或在 Chrome 菜单点击「添加到主屏幕」。</p>' +
-          '<p><b>苹果 iPhone (Safari)：</b>点击底部分享按钮 →「添加到主屏幕」即可全屏使用。</p>' +
+        '<div style="font-size:13.5px;line-height:1.8;color:#334155;">' +
+          '<p style="margin-top:0;"><b>电脑端（Chrome / Edge）：</b>点击浏览器地址栏右侧「安装应用」图标，即可在桌面生成独立窗口程序图标，断网也能正常记账。</p>' +
+          '<p><b>安卓手机：</b>推荐安装原生安卓安装包（APK），支持新浪国内主连行情直连、本地相册存凭证与一键微信转发。</p>' +
+          '<p style="margin-bottom:0;"><b>苹果手机（Safari）：</b>点击底部分享按钮，选择「添加到主屏幕」即可全屏使用。</p>' +
         '</div>',
       footerHtml: '<button class="btn btn-primary" id="pwa-ok">知道了</button>',
       onMount: function (r) { r.querySelector('#pwa-ok').onclick = U.closeModal; }
     });
   }
 
-  /* ---------- Auth Screen (Login / Register / 1-Click Demo Roles) ---------- */
+  /* ---------- Auth Screen (Commercial SaaS Login / Register) ---------- */
   function renderAuthScreen(activeMode) {
     var mode = activeMode || 'login';
     var authEl = document.getElementById('auth-screen');
@@ -83,13 +83,15 @@
     authEl.classList.remove('hidden');
 
     var cloudBadge = Api.isCloudMode()
-      ? '<span class="badge badge-green">☁️ 已连接 Supabase 云端实时同步（多端互通）</span>'
-      : '<span class="badge badge-gold">⚡ 离线本地优先模式（联网自动恢复云同步）</span>';
+      ? '<span class="badge badge-green">' + U.icon('cloud', 13) + ' 云端实时同步已就绪</span>'
+      : '<span class="badge badge-gold">' + U.icon('zap', 13) + ' 本地离线优先模式</span>';
 
     var pub = State.getPlatformPublic();
     var trialDays = pub.default_trial_days || 7;
     var showDemo = pub.show_demo_entry !== false;
     var allowReg = pub.allow_public_register !== false;
+    var rawWx = String(pub.contact_wechat || '').trim();
+    var wxText = (!rawWx || rawWx.indexOf('请在制作者后台') !== -1) ? '咨询客服开通' : ('客服微信：' + rawWx);
 
     authEl.innerHTML =
       '<div class="auth-container">' +
@@ -97,31 +99,28 @@
           '<div>' +
             '<div class="auth-brand-row">' +
               '<img src="./icons/icon-192.png" alt="金算盘">' +
-              '<div><h1>金算盘 · 通用收货与库存云台账 Pro</h1><div class="sub">废品金属 · 二手电子库存 · 统货打包 — 极简/专业双模式</div></div>' +
+              '<div><h1>金算盘 Pro</h1><div class="sub">通用商业收货与库存云台账 · 双端同步</div></div>' +
             '</div>' +
             '<ul class="auth-features">' +
-              '<li><span class="feat-dot">⚡</span><span><b>默认极简模式 · 5秒记一笔</b>：支持按斤/公斤/克/吨/颗/盘/<b>统货一口价</b>，一键全付/定金/挂账，手机就能开单！</span></li>' +
-              '<li><span class="feat-dot">📈</span><span><b>10 大国内金属主连行情</b>：沪金/沪银/沪铜/沪锡/沪铝/沪镍/沪锌/沪铅/广期钯铂实时盘面与 30 日走势随时看</span></li>' +
-              '<li><span class="feat-dot">🔧</span><span><b>一键切换专业模式</b>：按需解锁电子IC/电阻料号仓位与分批出库、多门店业务员防泄密分权、大盘自动算价公式</span></li>' +
-              '<li><span class="feat-dot">🔑</span><span><b>新客免费试用 ' + trialDays + ' 天</b>：到期旧账永久保留可查，输入激活码秒解锁，电脑网页与安卓 App 实时云同步</span></li>' +
+              '<li><span class="feat-dot">' + U.icon('zap', 13) + '</span><span><b>极简工作台 · 5秒开单</b>：按斤/公斤/颗/盘/统货一口价随心记，支持现场拍照留底与高清微信凭证。</span></li>' +
+              '<li><span class="feat-dot">' + U.icon('trend', 13) + '</span><span><b>10 大国内金属主连行情</b>：沪金/沪银/沪铜/沪锡/沪铝/沪镍/沪锌/沪铅/广期钯铂实时盘面与 30 日走势。</span></li>' +
+              '<li><span class="feat-dot">' + U.icon('layers', 13) + '</span><span><b>一键切换专业模式</b>：按需解锁二手电子 IC/阻容分批出库、多门店员工分权防泄密与大盘算价公式。</span></li>' +
+              '<li><span class="feat-dot">' + U.icon('shield', 13) + '</span><span><b>免费试用 ' + trialDays + ' 天</b>：到期历史账本永久安全可查，输入激活码立即续期，手机与电脑无缝云同步。</span></li>' +
             '</ul>' +
           '</div>' +
           (showDemo ? (
           '<div class="demo-box">' +
-            '<div class="demo-box-title">🚀 3秒免注册一键切换演示体验（租户 DEMO2026）</div>' +
-            '<div class="demo-btn-list">' +
-              '<button type="button" class="demo-launch-btn" data-demo-user="boss">' +
-                '<div><div class="role-name">👑 老板视角 · 王总 (boss)</div><div class="role-desc">废料+电子库存双场景 · 全部3门店 · 底价策略可配 · Excel全量导出</div></div>' +
-                '<span class="badge badge-gold">立即进入 →</span>' +
-              '</button>' +
-              '<button type="button" class="demo-launch-btn" data-demo-user="sales1">' +
-                '<div><div class="role-name">🧑‍💼 业务员视角 · 李明 (sales1 · 深圳总店)</div><div class="role-desc">仅看本人单据 · 底价系数保密隐藏 · 禁止删单/全量导出</div></div>' +
-                '<span class="badge badge-blue">立即进入 →</span>' +
-              '</button>' +
-              '<button type="button" class="demo-launch-btn" data-demo-user="sales2">' +
-                '<div><div class="role-name">🧑‍💼 业务员视角 · 陈强 (sales2 · 东莞分店)</div><div class="role-desc">跨门店严格隔离 · 仅看东莞长安店本人经手单据</div></div>' +
-                '<span class="badge badge-blue">立即进入 →</span>' +
-              '</button>' +
+            '<div class="demo-box-title">' + U.icon('crown', 14) + ' 免注册快速体验演示账本</div>' +
+            '<button type="button" class="btn btn-gold" data-demo-user="boss" style="width:100%;justify-content:space-between;padding:10px 14px;">' +
+              '<span>立即体验 · 老板完整视角</span>' +
+              '<span>进入工作台 →</span>' +
+            '</button>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;font-size:12px;color:#CBD5E1;flex-wrap:wrap;">' +
+              '<span>其他角色：</span>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="dcb-pill" data-demo-user="sales1" style="background:rgba(255,255,255,0.1);color:#E2E8F0;border-color:rgba(255,255,255,0.2);">业务员 · 深圳店</button>' +
+                '<button type="button" class="dcb-pill" data-demo-user="sales2" style="background:rgba(255,255,255,0.1);color:#E2E8F0;border-color:rgba(255,255,255,0.2);">业务员 · 东莞店</button>' +
+              '</div>' +
             '</div>' +
           '</div>'
           ) : '') +
@@ -130,25 +129,25 @@
         '<div class="auth-form-pane">' +
           '<div class="mb-12">' + cloudBadge + '</div>' +
           '<div class="auth-tabs">' +
-            '<button class="auth-tab ' + (mode === 'login' ? 'active' : '') + '" data-mode="login">账号密码登录</button>' +
-            (allowReg ? ('<button class="auth-tab ' + (mode === 'register' ? 'active' : '') + '" data-mode="register">免费注册 (试' + trialDays + '天)</button>') : '') +
+            '<button class="auth-tab ' + (mode === 'login' ? 'active' : '') + '" data-mode="login">账号登录</button>' +
+            (allowReg ? ('<button class="auth-tab ' + (mode === 'register' ? 'active' : '') + '" data-mode="register">免费试用 ' + trialDays + ' 天</button>') : '') +
           '</div>' +
 
           (mode === 'login' ? (
             '<form id="login-form">' +
-              '<div class="field mb-12"><label>企业邀请码' + (showDemo ? ' (演示填 DEMO2026)' : '') + '</label><input type="text" id="lg-code" value="' + (showDemo ? 'DEMO2026' : '') + '" required></div>' +
+              '<div class="field mb-12"><label>企业邀请码' + (showDemo ? '（演示码 DEMO2026）' : '') + '</label><input type="text" id="lg-code" value="' + (showDemo ? 'DEMO2026' : '') + '" required></div>' +
               '<div class="field mb-12"><label>登录账号</label><input type="text" id="lg-user" value="' + (showDemo ? 'boss' : '') + '" placeholder="输入登录账号" required></div>' +
-              '<div class="field mb-12"><label>密码</label><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required></div>' +
-              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">登录进入工作台</button>' +
+              '<div class="field mb-12"><label>登录密码</label><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required></div>' +
+              '<button type="submit" class="btn btn-primary btn-lg" style="width:100%;">登录工作台</button>' +
             '</form>'
           ) : (
             '<form id="register-form">' +
-              '<div class="field mb-12"><label>企业 / 档口名称 *</label><input type="text" id="rg-company" placeholder="如：旺达废品回收站 / 鑫源电子库存" required></div>' +
-              '<div class="field mb-12"><label>主营方向 *</label>' +
+              '<div class="field mb-12"><label>档口 / 企业名称 *</label><input type="text" id="rg-company" placeholder="如：旺达金属回收 / 鑫源电子库存" required></div>' +
+              '<div class="field mb-12"><label>主营业务类型 *</label>' +
                 '<select id="rg-industry">' +
-                  '<option value="both" selected>📦 通用收货（铜铝锡废品 / 金属 / 二手尾货全适用）</option>' +
-                  '<option value="inventory">🧩 二手电子库存专营（IC芯片 / 电阻 / 电容 / 尾货）</option>' +
-                  '<option value="scrap">🔩 金属废料专营（金银铜铝锡废料）</option>' +
+                  '<option value="both" selected>通用收货（废品金属 / 统货 / 二手尾货全适用）</option>' +
+                  '<option value="inventory">二手电子库存（IC芯片 / 电阻 / 电容 / 呆滞尾货）</option>' +
+                  '<option value="scrap">废品与金属回收（铜铝锡铁 / 贵金属）</option>' +
                 '</select>' +
               '</div>' +
               '<div class="form-grid-2 mb-12">' +
@@ -156,17 +155,17 @@
                 '<div class="field"><label>老板称呼 *</label><input type="text" id="rg-name" placeholder="如：张总" required></div>' +
               '</div>' +
               '<div class="form-grid-2 mb-12">' +
-                '<div class="field"><label>老板登录账号 *</label><input type="text" id="rg-user" value="boss" required></div>' +
+                '<div class="field"><label>登录账号 *</label><input type="text" id="rg-user" value="boss" required></div>' +
                 '<div class="field"><label>登录密码 *</label><input type="password" id="rg-pwd" placeholder="至少6位" required></div>' +
               '</div>' +
               '<div class="field mb-12"><label>联系电话（印在入库凭证落款）</label><input type="text" id="rg-phone" placeholder="手机号"></div>' +
-              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">立即开通（免费试用 ' + trialDays + ' 天）</button>' +
+              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">创建专属账本（免费试用 ' + trialDays + ' 天）</button>' +
             '</form>'
           )) +
 
           '<div class="auth-footer-links">' +
-            '<a href="./intro.html" target="_blank" rel="noopener">🌐 查看同行产品介绍页</a>' +
-            '<span>' + (showDemo ? '演示密码：123456' : ('客服微信：' + U.escHtml(pub.contact_wechat || '请咨询客服'))) + '</span>' +
+            '<a href="./intro.html" target="_blank" rel="noopener">' + U.icon('globe', 13) + ' 查看产品功能介绍页</a>' +
+            '<span>' + (showDemo ? '演示默认密码：123456' : U.escHtml(wxText)) + '</span>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -175,11 +174,11 @@
       t.onclick = function () { renderAuthScreen(t.getAttribute('data-mode')); };
     });
 
-    authEl.querySelectorAll('.demo-launch-btn').forEach(function (btn) {
+    authEl.querySelectorAll('[data-demo-user]').forEach(function (btn) {
       btn.onclick = function () {
         var uName = btn.getAttribute('data-demo-user');
         Api.login('DEMO2026', uName, '123456').then(function () {
-          U.toast('已切换演示身份进入工作台！', 'success');
+          U.toast('已进入演示工作台', 'success');
           enterMainApp();
         }).catch(function (err) { U.toast(err.message, 'error'); });
       };
@@ -194,7 +193,7 @@
           authEl.querySelector('#lg-user').value,
           authEl.querySelector('#lg-pwd').value
         ).then(function () {
-          U.toast('登录成功，欢迎回来！', 'success');
+          U.toast('登录成功，欢迎回来', 'success');
           enterMainApp();
         }).catch(function (err) { U.toast(err.message, 'error'); });
       };
@@ -215,14 +214,14 @@
           phone: authEl.querySelector('#rg-phone').value.trim(),
           industry_mode: authEl.querySelector('#rg-industry') ? authEl.querySelector('#rg-industry').value : 'both'
         }).then(function (res) {
-          U.toast('企业账套创建成功！您的企业邀请码为：' + (res.code || (res.tenant && res.tenant.invite_code)), 'success');
+          U.toast('企业账本开通成功！邀请码：' + (res.code || (res.tenant && res.tenant.invite_code)), 'success');
           enterMainApp();
         }).catch(function (err) { U.toast(err.message, 'error'); });
       };
     }
   }
 
-  /* ---------- Header, Sidebar User Card & Sync Badge ---------- */
+  /* ---------- Header, Sidebar User Card & Subtle Demo Context Bar ---------- */
   function renderHeaderUser() {
     var u = State.getCurrentUser();
     var bucket = State.getTenantBucket();
@@ -246,31 +245,48 @@
 
     var meta = document.getElementById('topbar-tenant-meta');
     if (meta) {
-      meta.textContent = compName + ' · ' + u.display_name + '(' + (u.role === 'boss' ? '老板' : '业务员·' + storeName) + ')';
+      meta.textContent = compName + ' · ' + u.display_name + '（' + (u.role === 'boss' ? '老板' : '业务员 · ' + storeName) + '）';
     }
 
-    // Demo Role Quick Switcher in Topbar (only for DEMO2026)
+    // Subtle Demo Context Bar (ONLY visible in DEMO2026; completely hidden for real customers)
     var sw = document.getElementById('demo-role-switcher');
     if (sw) {
       if (State.getActiveTenantCode() === 'DEMO2026') {
         sw.classList.remove('hidden');
         sw.innerHTML =
-          '<button class="demo-role-btn ' + (u.username === 'boss' ? 'active' : '') + '" data-du="boss">👑 王总(老板)</button>' +
-          '<button class="demo-role-btn ' + (u.username === 'sales1' ? 'active' : '') + '" data-du="sales1">🧑‍💼 李明(深圳)</button>' +
-          '<button class="demo-role-btn ' + (u.username === 'sales2' ? 'active' : '') + '" data-du="sales2">🧑‍💼 陈强(东莞)</button>';
-        sw.querySelectorAll('.demo-role-btn').forEach(function (b) {
+          '<div class="dcb-left">' +
+            U.icon('shield', 14) +
+            '<span><b>演示体验模式</b> · 切换视角：</span>' +
+            '<div class="dcb-actions">' +
+              '<button type="button" class="dcb-pill ' + (u.username === 'boss' ? 'active' : '') + '" data-du="boss">老板 · 王总</button>' +
+              '<button type="button" class="dcb-pill ' + (u.username === 'sales1' ? 'active' : '') + '" data-du="sales1">业务员 · 李明(深圳)</button>' +
+              '<button type="button" class="dcb-pill ' + (u.username === 'sales2' ? 'active' : '') + '" data-du="sales2">业务员 · 陈强(东莞)</button>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="dcb-pill" id="btn-demo-go-reg" style="background:#0F1E36;color:#FDE6A4;border-color:#0F1E36;">免费开通自己的账本 →</button>';
+
+        sw.querySelectorAll('[data-du]').forEach(function (b) {
           b.onclick = function () {
             var targetU = b.getAttribute('data-du');
             if (targetU === u.username) return;
             Api.login('DEMO2026', targetU, '123456').then(function () {
-              U.toast('已切换体验视角：' + b.textContent, 'success');
+              U.toast('已切换演示视角：' + b.textContent, 'success');
               renderHeaderUser();
               renderCurrentTab();
             });
           };
         });
+        var goReg = sw.querySelector('#btn-demo-go-reg');
+        if (goReg) {
+          goReg.onclick = function () {
+            if (Market && Market.stopPolling) Market.stopPolling();
+            State.clearSession();
+            renderAuthScreen('register');
+          };
+        }
       } else {
         sw.classList.add('hidden');
+        sw.innerHTML = '';
       }
     }
   }
@@ -286,46 +302,52 @@
     var txt = btn.querySelector('.sync-text');
     if (!Api.isCloudMode()) {
       btn.classList.add('local');
-      txt.textContent = '本地优先';
+      txt.textContent = '本地模式';
     } else if (conflicts > 0) {
       btn.classList.add('conflict');
-      txt.textContent = '冲突 ' + conflicts + ' 条';
+      txt.textContent = '冲突 ' + conflicts;
     } else if (pending > 0) {
       btn.classList.add('pending');
-      txt.textContent = '待同步 ' + pending + ' 条';
+      txt.textContent = '待同步 ' + pending;
     } else if (navigator.onLine === false) {
       btn.classList.add('pending');
       txt.textContent = '离线暂存';
     } else {
       btn.classList.add('synced');
-      txt.textContent = '云端已同步';
+      txt.textContent = '已同步';
     }
   }
 
   function openMobileMoreSheet() {
     var u = State.getCurrentUser();
     var isDemo = State.getActiveTenantCode() === 'DEMO2026';
+    var pro = State.isProMode();
     U.openModal({
-      title: '📊 模式切换、报表与系统设置',
+      title: '工作台菜单与设置',
       bodyHtml:
         '<div style="display:grid;gap:10px;">' +
-          '<button class="btn ' + (State.isProMode() ? 'btn-gold' : 'btn-info') + ' btn-lg" id="mm-toggle-mode" style="justify-content:flex-start;">' + (State.isProMode() ? '⚡ 切换为【极简模式】（5秒开单更清爽）' : '🔧 切换为【专业模式】（解锁多货区/电子料号/算价公式）') + '</button>' +
-          '<button class="btn btn-primary btn-lg" id="mm-reports" style="justify-content:flex-start;">📊 经营报表与 Excel 导出</button>' +
-          '<button class="btn btn-outline btn-lg" id="mm-admin" style="justify-content:flex-start;">⚙️ 门店 / 员工 / 货区 / 品牌抬头设置</button>' +
-          '<a href="./intro.html" target="_blank" rel="noopener" class="btn btn-soft-gold btn-lg" style="justify-content:flex-start;">🌐 查看产品功能介绍页</a>' +
+          '<button class="btn btn-gold btn-lg" id="mm-new-order" style="justify-content:flex-start;">' + U.icon('plus', 16) + '<span>快速开收货单</span></button>' +
+          '<button class="btn btn-outline btn-lg" id="mm-toggle-mode" style="justify-content:flex-start;">' + U.icon('sliders', 16) + '<span>' + (pro ? '当前：专业模式（点此切极简）' : '当前：极简模式（点此切专业）') + '</span></button>' +
+          '<button class="btn btn-outline btn-lg" id="mm-reports" style="justify-content:flex-start;">' + U.icon('barChart', 16) + '<span>经营报表与 Excel 导出</span></button>' +
+          '<button class="btn btn-outline btn-lg" id="mm-admin" style="justify-content:flex-start;">' + U.icon('settings', 16) + '<span>门店 / 员工 / 货区 / 品牌设置</span></button>' +
+          '<a href="./intro.html" target="_blank" rel="noopener" class="btn btn-outline btn-lg" style="justify-content:flex-start;">' + U.icon('globe', 16) + '<span>产品功能介绍页</span></a>' +
           (isDemo ? (
-            '<div style="border-top:1px solid #E2E8F0;padding-top:10px;margin-top:4px;">' +
-              '<div style="font-size:12px;color:#64748B;margin-bottom:8px;font-weight:700;">🚀 演示视角一键切换（当前：' + U.escHtml(u.display_name) + '）</div>' +
+            '<div style="border-top:1px solid #E6EBF2;padding-top:10px;margin-top:2px;">' +
+              '<div style="font-size:12px;color:#64748B;margin-bottom:8px;font-weight:700;">演示角色切换（当前：' + U.escHtml(u.display_name) + '）</div>' +
               '<div style="display:grid;gap:6px;">' +
-                '<button class="btn btn-sm ' + (u.username === 'boss' ? 'btn-gold' : 'btn-outline') + ' mm-role" data-du="boss">👑 老板视角 · 王总 (全部3门店)</button>' +
-                '<button class="btn btn-sm ' + (u.username === 'sales1' ? 'btn-gold' : 'btn-outline') + ' mm-role" data-du="sales1">🧑‍💼 业务员 · 李明 (深圳总店)</button>' +
-                '<button class="btn btn-sm ' + (u.username === 'sales2' ? 'btn-gold' : 'btn-outline') + ' mm-role" data-du="sales2">🧑‍💼 业务员 · 陈强 (东莞分店)</button>' +
+                '<button class="btn btn-sm ' + (u.username === 'boss' ? 'btn-primary' : 'btn-outline') + ' mm-role" data-du="boss">老板视角 · 王总（全部3门店）</button>' +
+                '<button class="btn btn-sm ' + (u.username === 'sales1' ? 'btn-primary' : 'btn-outline') + ' mm-role" data-du="sales1">业务员 · 李明（深圳总店）</button>' +
+                '<button class="btn btn-sm ' + (u.username === 'sales2' ? 'btn-primary' : 'btn-outline') + ' mm-role" data-du="sales2">业务员 · 陈强（东莞分店）</button>' +
               '</div>' +
             '</div>'
           ) : '') +
-          '<button class="btn btn-soft-danger" id="mm-logout">退出登录</button>' +
+          '<button class="btn btn-soft-danger" id="mm-logout">' + U.icon('logout', 15) + '<span>退出登录</span></button>' +
         '</div>',
       onMount: function (root) {
+        root.querySelector('#mm-new-order').onclick = function () {
+          U.closeModal();
+          openGlobalNewOrder();
+        };
         var mmMode = root.querySelector('#mm-toggle-mode');
         if (mmMode) mmMode.onclick = function () { U.closeModal(); toggleUiMode(); };
         root.querySelector('#mm-reports').onclick = function () { U.closeModal(); switchTab('reports'); };
@@ -335,7 +357,7 @@
           b.onclick = function () {
             Api.login('DEMO2026', b.getAttribute('data-du'), '123456').then(function () {
               U.closeModal();
-              U.toast('已切换演示身份', 'success');
+              U.toast('已切换演示视角', 'success');
               renderHeaderUser();
               renderCurrentTab();
             });
@@ -343,6 +365,15 @@
         });
       }
     });
+  }
+
+  function openGlobalNewOrder() {
+    if (_currentTab !== 'receiving') {
+      switchTab('receiving');
+    }
+    if (JinPan.Receiving && JinPan.Receiving.openOrderDrawer) {
+      JinPan.Receiving.openOrderDrawer(null);
+    }
   }
 
   /* ---------- Navigation Router ---------- */
@@ -393,23 +424,21 @@
       return;
     }
     btn.classList.remove('hidden');
-    btn.className = 'sync-pill';
+    btn.className = 'status-chip';
     var txt = btn.querySelector('.lic-text');
     if (lic.is_demo) {
-      btn.classList.add('local');
-      txt.textContent = '🎁 演示版 · 开通正式版';
+      txt.innerHTML = U.icon('crown', 13) + ' 体验版';
     } else if (lic.suspended) {
-      btn.classList.add('conflict');
-      txt.textContent = '🔒 账号已停用 · 联系客服';
+      btn.classList.add('is-expired');
+      txt.innerHTML = U.icon('shield', 13) + ' 账号已停用';
     } else if (lic.expired) {
-      btn.classList.add('conflict');
-      txt.textContent = '🔒 已到期 · 输入激活码';
+      btn.classList.add('is-expired');
+      txt.innerHTML = U.icon('key', 13) + ' 已到期 · 激活';
     } else if (lic.plan_tier === 'trial') {
-      btn.classList.add('pending');
-      txt.textContent = '⏳ 试用剩 ' + lic.days_left + ' 天 · 激活';
+      txt.innerHTML = U.icon('clock', 13) + ' 试用剩 ' + lic.days_left + ' 天';
     } else {
-      btn.classList.add('synced');
-      txt.textContent = '💎 ' + lic.plan_label + ' · 剩' + (lic.days_left > 3650 ? '永久' : (lic.days_left + '天'));
+      btn.classList.add('is-paid');
+      txt.innerHTML = U.icon('crown', 13) + ' ' + U.escHtml(lic.plan_label) + ' · ' + (lic.days_left > 3650 ? '永久' : ('剩' + lic.days_left + '天'));
     }
   }
 
@@ -422,21 +451,21 @@
     var rawPh = String(lic.contact_phone || '').trim();
     var phDisplay = (!rawPh || rawPh.indexOf('请在制作者后台') !== -1) ? '' : rawPh;
     U.openModal({
-      title: isExpiredPrompt ? '🔒 试用 / 套餐已到期 — 请输入激活码解锁' : (lic.is_demo ? '💎 开通专属企业账本 / 正式版资费' : '💎 套餐授权与激活码续期'),
+      title: isExpiredPrompt ? '试用或套餐已到期 — 输入激活码解锁' : (lic.is_demo ? '开通专属企业账本' : '套餐授权与激活码续期'),
       bodyHtml:
         '<div class="notice-banner ' + (lic.expired ? 'notice-red' : 'notice-gold') + '">' +
           '<span>' + (lic.is_demo
-            ? '<b>当前处于公共演示环境 (DEMO2026)</b>：点击下方「免费注册 7 天试用」即可拥有独立的私有企业账本与云同步，满意后再输入激活码升级正式版！'
+            ? '<b>当前处于公共演示环境（DEMO2026）</b>：点击下方「免费注册 7 天试用」即可拥有独立的私有账本与云同步，满意后再输入激活码升级正式版。'
             : lic.suspended
-              ? '<b>您的企业账号已被平台暂停使用</b>，请联系软件客服处理。'
+              ? '<b>您的企业账号已被暂停使用</b>，请联系客服处理。'
               : lic.expired
-                ? '<b>您的 ' + U.escHtml(lic.plan_label) + ' 已到期</b>：历史收货单与账本数据已 100% 安全保留（可继续查看），输入激活码即可 1 秒解锁新开单与云同步！'
+                ? '<b>您的 ' + U.escHtml(lic.plan_label) + ' 已到期</b>：历史单据与账本数据已 100% 安全保留（可随时查看），输入激活码即可立即恢复新开单与云同步。'
                 : '当前套餐：<b>' + U.escHtml(lic.plan_label) + '</b> · 到期日 <b>' + U.escHtml(expStr) + '</b>（剩余 ' + lic.days_left + ' 天） · 配额：' + lic.max_stores + ' 门店 / ' + lic.max_users + ' 账号') +
           '</span>' +
         '</div>' +
-        '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.75;color:#334155;">' +
-          '<div><b>当前企业邀请码：</b><code style="background:#0F1E36;color:#FDE6A4;padding:2px 8px;border-radius:4px;font-weight:700;">' + U.escHtml(code) + '</code></div>' +
-          '<div><b>套餐说明：</b>' + U.escHtml(lic.pricing_notice || '个体老板版 ¥199/年 · 团队多店版 ¥580/年') + '</div>' +
+        '<div style="background:#F8FAFC;border:1px solid #E6EBF2;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.8;color:#334155;">' +
+          '<div><b>当前企业邀请码：</b><code style="background:#0F1E36;color:#FDE6A4;padding:2px 8px;border-radius:5px;font-weight:700;">' + U.escHtml(code) + '</code></div>' +
+          '<div><b>套餐资费：</b>' + U.escHtml(lic.pricing_notice || '个体老板版 ¥199/年 · 团队多店版 ¥580/年') + '</div>' +
           '<div><b>开通 / 续费联系：</b><b style="color:#B45309;">' + U.escHtml(wxDisplay) + '</b>' + (phDisplay ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(phDisplay) + '</b>') : '') + '</div>' +
         '</div>' +
         (lic.is_demo ? '' : (
@@ -446,15 +475,15 @@
           '</div>'
         )),
       footerHtml: lic.is_demo
-        ? '<button class="btn btn-outline" id="lic-close">继续体验演示</button><button class="btn btn-gold" id="lic-go-reg">🚀 免费注册专属企业 (7天试用)</button>'
-        : '<button class="btn btn-outline" id="lic-close">稍后再说</button><button class="btn btn-gold" id="lic-submit">🔑 立即激活解锁</button>',
+        ? '<button class="btn btn-outline" id="lic-close">继续体验</button><button class="btn btn-gold" id="lic-go-reg">免费开通专属账本（试7天）</button>'
+        : '<button class="btn btn-outline" id="lic-close">稍后再说</button><button class="btn btn-gold" id="lic-submit">' + U.icon('key', 14) + ' 立即激活解锁</button>',
       onMount: function (root) {
         root.querySelector('#lic-close').onclick = U.closeModal;
         var goReg = root.querySelector('#lic-go-reg');
         if (goReg) {
           goReg.onclick = function () {
             U.closeModal();
-            Market.stopPolling();
+            if (Market && Market.stopPolling) Market.stopPolling();
             State.clearSession();
             renderAuthScreen('register');
           };
@@ -474,7 +503,7 @@
             renderCurrentTab();
           }).catch(function (err) {
             btn.disabled = false;
-            btn.textContent = '🔑 立即激活解锁';
+            btn.innerHTML = U.icon('key', 14) + ' 立即激活解锁';
             U.toast(err.message || '激活失败', 'error');
           });
         };
@@ -485,11 +514,11 @@
   function applyUiMode() {
     var pro = State.isProMode();
     document.body.classList.toggle('ui-simple', !pro);
-    var btn = document.getElementById('ui-mode-btn');
-    if (btn) {
-      btn.className = 'mode-pill ' + (pro ? 'mode-pro' : 'mode-simple');
-      var txt = btn.querySelector('.mode-text');
-      if (txt) txt.textContent = pro ? '🔧 专业模式 · 切极简' : '⚡ 极简模式 · 切专业';
+    var seg = document.getElementById('ui-mode-seg');
+    if (seg) {
+      seg.querySelectorAll('.seg-btn').forEach(function (b) {
+        b.classList.toggle('active', (b.getAttribute('data-mode') === 'pro') === pro);
+      });
     }
     if (!pro && _currentTab === 'pricing') {
       switchTab('receiving');
@@ -498,13 +527,14 @@
 
   function toggleUiMode(targetMode, silent) {
     var next = (targetMode === 'pro' || targetMode === 'simple') ? targetMode : (State.isProMode() ? 'simple' : 'pro');
+    if ((next === 'pro') === State.isProMode() && !silent) return;
     State.setUiMode(next);
     applyUiMode();
     renderCurrentTab();
     if (!silent) {
       U.toast(next === 'pro'
-        ? '已切换为【专业模式】：解锁多货区、电子料号仓位与行情算价公式'
-        : '已切换为【极简模式】：5秒极速开单，界面清爽好用！', 'info');
+        ? '已切换为专业模式：解锁多货区筛选、电子料号仓位与行情算价公式'
+        : '已切换为极简模式：聚焦高频开单与清爽台账', 'info');
     }
   }
 
@@ -530,6 +560,7 @@
   }
 
   function logout() {
+    if (Market && Market.stopPolling) Market.stopPolling();
     State.clearSession();
     renderAuthScreen('login');
   }
@@ -542,6 +573,18 @@
       btn.onclick = function () { switchTab(btn.getAttribute('data-tab')); };
     });
 
+    var btnNewSide = document.getElementById('btn-new-order-side');
+    if (btnNewSide) btnNewSide.onclick = openGlobalNewOrder;
+    var btnNewTop = document.getElementById('btn-new-order-top');
+    if (btnNewTop) btnNewTop.onclick = openGlobalNewOrder;
+
+    var seg = document.getElementById('ui-mode-seg');
+    if (seg) {
+      seg.querySelectorAll('.seg-btn').forEach(function (b) {
+        b.onclick = function () { toggleUiMode(b.getAttribute('data-mode')); };
+      });
+    }
+
     var btnLogoutSide = document.getElementById('btn-logout-side');
     if (btnLogoutSide) btnLogoutSide.onclick = logout;
     var btnPwaSide = document.getElementById('btn-pwa-install-side');
@@ -551,14 +594,12 @@
       btnSync.onclick = function () {
         if (!Api.isCloudMode()) {
           switchTab('admin', 'sync');
-          U.toast('当前为本地优先模式，可在此配置云端同步服务器', 'info');
+          U.toast('当前为本地模式，可在此配置云同步服务器', 'info');
         } else {
           Api.syncNow(false).then(function () { renderCurrentTab(); });
         }
       };
     }
-    var btnMode = document.getElementById('ui-mode-btn');
-    if (btnMode) btnMode.onclick = function () { toggleUiMode(); };
     var btnLic = document.getElementById('license-status-btn');
     if (btnLic) btnLic.onclick = function () { openLicenseModal(false); };
     var btnMobUser = document.getElementById('mobile-user-btn');
@@ -593,6 +634,7 @@
     switchTab: switchTab,
     toggleUiMode: toggleUiMode,
     applyUiMode: applyUiMode,
+    openGlobalNewOrder: openGlobalNewOrder,
     getCurrentTab: function () { return _currentTab; },
     renderHeaderUser: renderHeaderUser,
     updateSyncBadge: updateSyncBadge,

@@ -34,7 +34,7 @@
     var zones = State.getZones();
 
     U.openModal({
-      title: existing ? ('✏️ 编辑价格策略 — ' + existing.name) : '➕ 新增国内主连价格策略',
+      title: existing ? ('编辑算价公式 — ' + existing.name) : '新增国内主连算价公式',
       large: true,
       bodyHtml:
         '<div class="form-grid-2">' +
@@ -76,7 +76,7 @@
         '<div class="estimator-result mt-12" id="st-live-preview">正在计算实时预览...</div>',
       footerHtml:
         '<button class="btn btn-outline" id="st-cancel">取消</button>' +
-        '<button class="btn btn-gold" id="st-save">✓ 保存策略</button>',
+        '<button class="btn btn-gold" id="st-save">' + U.icon('check', 15) + ' 保存公式</button>',
       onMount: function (root) {
         function readDraft() {
           return Object.assign({}, st, {
@@ -157,10 +157,10 @@
       root.innerHTML =
         quoteBanner +
         '<div class="notice-banner notice-gold">' +
-          '<span>🔒 <b>业务员保密报价视图</b>：根据公司权限策略，折扣系数、单价扣减、精炼加工费及底价保护等核心机密参数已自动脱敏隐藏。您可自由套用策略测算对外收购价并一键带入收货开单。</span>' +
+          '<span>' + U.icon('shield', 14) + ' <b>业务员保密报价视图</b>：折扣系数、扣减金额、加工费及底价保护等公司核心参数已按权限隐藏。您可自由套用公式测算对外收购价并一键带入开单。</span>' +
         '</div>' +
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">🧮 业务员对外快速报价测算器</div><span class="badge badge-navy">实时挂钩国内主连</span></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('sliders', 16) + ' 对外快速报价测算器</div><span class="badge badge-navy">实时挂钩国内主连</span></div>' +
           '<div class="card-body">' +
             (activeStrats.length ? (
               '<div class="form-grid-3">' +
@@ -177,12 +177,12 @@
                   '<div class="text-right"><div style="font-size:12px;color:#CBD5E1;">预估总货款</div><div style="font-size:20px;font-weight:800;color:#FFF;" class="num" id="sc-total">¥ 0.00</div></div>' +
                 '</div>' +
               '</div>' +
-              '<div class="mt-12"><button class="btn btn-gold" id="btn-sc-order">📦 一键带入收货开单</button></div>'
+              '<div class="mt-12"><button class="btn btn-gold" id="btn-sc-order">' + U.icon('plus', 15) + ' 一键带入收货开单</button></div>'
             ) : '<div class="text-muted">暂无启用的定价策略，请联系老板在后台配置。</div>') +
           '</div>' +
         '</div>' +
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">📋 可用对外报价策略目录（脱敏版）</div></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('layers', 16) + ' 可用对外报价策略目录（脱敏版）</div></div>' +
           '<div class="table-wrap"><table class="data-table">' +
             '<thead><tr><th>策略名称</th><th>挂钩主连</th><th>默认货区</th><th>默认品位</th><th class="text-right">当前参考收购价 (普通)</th><th class="text-right">VIP 参考价</th></tr></thead>' +
             '<tbody>' + activeStrats.map(function (s) {
@@ -278,8 +278,8 @@
       quoteBanner +
       '<div class="card">' +
         '<div class="card-header">' +
-          '<div class="card-title">⚖️ 价格策略配置中心（实时联动国内主连 AU0 / AG0 / CU0 / PD0）</div>' +
-          (boss ? '<button class="btn btn-gold btn-sm" id="btn-add-strategy">➕ 新增价格策略</button>' : '') +
+          '<div class="card-title">' + U.icon('sliders', 16) + ' 算价公式配置中心（实时联动国内 10 大主连）</div>' +
+          (boss ? '<button class="btn btn-gold btn-sm" id="btn-add-strategy">' + U.icon('plus', 14) + ' 新增算价公式</button>' : '') +
         '</div>' +
         '<div class="table-wrap"><table class="data-table">' +
           '<thead><tr><th>策略名称与说明</th><th>主连 / 货区</th><th>模式 / 默认品位</th><th>底价机密参数 (仅老板可见)</th><th class="text-right">实时测算公斤价</th><th>状态</th><th>操作</th></tr></thead>' +
