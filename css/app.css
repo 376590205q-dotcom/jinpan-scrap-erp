@@ -80,8 +80,8 @@ html, body {
 .up { color: var(--up-red) !important; }
 .down { color: var(--down-green) !important; }
 .flat { color: var(--text-muted) !important; }
-.text-right { text-align: right; }
-.text-center { text-align: center; }
+.text-right { text-align: right !important; }
+.text-center { text-align: center !important; }
 .text-muted { color: var(--text-muted); }
 .text-bold { font-weight: 700; }
 .mt-8 { margin-top: 8px; }
@@ -1708,6 +1708,30 @@ body.ui-simple .pro-only-nav { display: none !important; }
   padding: 14px 16px;
   border-bottom: 1px solid #F1F5F9;
   vertical-align: middle;
+}
+.data-table th.text-right,
+.data-table td.text-right {
+  text-align: right !important;
+  padding-right: 24px;
+}
+.data-table th.text-center,
+.data-table td.text-center {
+  text-align: center !important;
+}
+.data-table th.col-num,
+.data-table td.col-num {
+  width: 138px;
+  white-space: nowrap;
+}
+.data-table th.col-client,
+.data-table td.col-client {
+  width: 152px;
+  padding-left: 20px;
+}
+.data-table th.col-status,
+.data-table td.col-status {
+  width: 108px;
+  white-space: nowrap;
 }
 .data-table tbody tr:hover td {
   background: #FAFBFD;

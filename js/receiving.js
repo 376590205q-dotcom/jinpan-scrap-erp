@@ -969,7 +969,7 @@
   function buildLedgerMarkup(filtered, isPro, u, boss, perms, storeMap) {
     var tableRowsHtml = '';
     var mobileCardsHtml = '';
-    var colSpan = isPro ? 9 : 6;
+    var colSpan = isPro ? 7 : 6;
     if (!filtered.length) {
       var emptyHtml =
         '<div style="padding:36px 16px;text-align:center;">' +
@@ -1026,32 +1026,38 @@
                 '</div>' +
               '</div>' +
             '</div></td>' +
-            '<td class="num text-right" style="white-space:nowrap;"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b>' +
+            '<td class="num text-right col-num"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b>' +
               '<div style="font-size:11px;color:#64748B;">' + (r.weight_unit === '批' ? '一口价' : (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价')) + '</div></td>' +
-            '<td class="num text-right" style="white-space:nowrap;"><b>' + U.fmtMoney(r.amount) + '</b>' +
+            '<td class="num text-right col-num"><b>' + U.fmtMoney(r.amount) + '</b>' +
               (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#059669;white-space:nowrap;">已结清</div>') + '</td>' +
-            '<td><div class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + U.escHtml(r.client_name || '散客') + '</div></td>' +
-            '<td style="white-space:nowrap;"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
+            '<td class="col-client"><div class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + U.escHtml(r.client_name || '散客') + '</div></td>' +
+            '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
             '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
           '</tr>';
       } else {
+        var proSubText = [specLine, r.strategy_snapshot, r.notes].filter(Boolean).join(' · ');
+        var proPriceSub = r.weight_unit === '批'
+          ? '统货一口价'
+          : ((r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价') +
+             (r.stock_status === '部分出货' ? (' · 余' + curRem + dispUnit) : ''));
         tableRowsHtml +=
           '<tr>' +
-            '<td class="num" style="white-space:nowrap;"><div><b>' + U.escHtml(r.receive_date) + '</b></div><div style="font-size:11px;color:#64748B;">' + U.escHtml(r.id) + '</div></td>' +
-            '<td style="white-space:nowrap;"><span class="badge" style="background:' + th.bg + ';color:' + th.title + ';border:1px solid ' + th.border + ';">' + U.escHtml(r.zone) + '</span>' + (isInv ? '<div style="margin-top:3px;"><span class="badge badge-blue">电子库存</span></div>' : '') + '</td>' +
+            '<td class="num" style="white-space:nowrap;width:128px;"><div><b>' + U.escHtml(r.receive_date) + '</b></div><div style="font-size:11px;color:#64748B;">' + U.escHtml(r.id) + '</div></td>' +
             '<td><div style="display:flex;align-items:center;gap:9px;min-width:0;">' + thumbHtml +
-              '<div style="min-width:0;"><b>' + U.escHtml(r.item_name) + '</b>' +
-                (specLine ? ('<div class="cell-sub-clamp" style="color:#0F766E;font-weight:600;" title="' + U.escHtml(specLine) + '">' + U.escHtml(specLine) + '</div>') : '') +
-                (r.strategy_snapshot ? ('<div class="cell-sub-clamp" title="' + U.escHtml(r.strategy_snapshot) + '">' + U.escHtml(r.strategy_snapshot) + '</div>') : '') +
-                (r.notes ? ('<div class="cell-sub-clamp" title="' + U.escHtml(r.notes) + '">' + U.escHtml(r.notes) + '</div>') : '') +
+              '<div style="min-width:0;">' +
+                '<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">' +
+                  '<span class="cell-title-clamp" style="font-weight:700;color:#0F1E36;">' + U.escHtml(r.item_name) + '</span>' +
+                  '<span class="badge" style="font-size:10.5px;padding:1px 6px;background:' + th.bg + ';color:' + th.title + ';border:1px solid ' + th.border + ';">' + U.escHtml(r.zone) + '</span>' +
+                  (isInv ? '<span class="badge badge-blue" style="font-size:10.5px;padding:1px 6px;">电子</span>' : '') +
+                '</div>' +
+                (proSubText ? ('<div class="cell-sub-clamp" title="' + U.escHtml(proSubText) + '">' + (specLine ? ('<span style="color:#0F766E;font-weight:600;">' + U.escHtml(specLine) + '</span>' + ((r.strategy_snapshot || r.notes) ? ' · ' : '')) : '') + U.escHtml([r.strategy_snapshot, r.notes].filter(Boolean).join(' · ')) + '</div>') : '') +
               '</div>' +
             '</div></td>' +
-            '<td class="num text-right" style="white-space:nowrap;"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b><div style="font-size:11px;color:#64748B;">' + U.escHtml(qtySub) + '</div></td>' +
-            '<td class="num text-right" style="white-space:nowrap;">' + (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '<div style="font-size:10.5px;color:#64748B;">/' + U.unitShortLabel(r.weight_unit) + '</div>') : '<span class="text-muted">议价</span>') + '</td>' +
-            '<td class="num text-right" style="white-space:nowrap;"><b>' + U.fmtMoney(r.amount) + '</b>' +
-              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#047857;white-space:nowrap;">付 ' + U.fmtMoney(r.paid_amount) + '</div>') + '</td>' +
-            '<td style="white-space:nowrap;"><b>' + U.escHtml(r.client_name || '散客') + '</b>' + (r.client_tier === 'vip' ? ' <span class="badge badge-gold">VIP</span>' : '') + '<div style="font-size:11px;color:#64748B;">' + U.escHtml(stName) + ' · ' + U.escHtml(r.salesperson_name || '') + '</div></td>' +
-            '<td style="white-space:nowrap;"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
+            '<td class="num text-right col-num"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b><div style="font-size:11px;color:#64748B;">' + U.escHtml(proPriceSub) + '</div></td>' +
+            '<td class="num text-right col-num"><b>' + U.fmtMoney(r.amount) + '</b>' +
+              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#047857;white-space:nowrap;">已付 ' + U.fmtMoney(r.paid_amount) + '</div>') + '</td>' +
+            '<td class="col-client"><div style="display:flex;align-items:center;gap:4px;"><span class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + U.escHtml(r.client_name || '散客') + '</span>' + (r.client_tier === 'vip' ? '<span class="badge badge-gold" style="font-size:10px;padding:1px 5px;">VIP</span>' : '') + '</div><div style="font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">' + U.escHtml(stName) + ' · ' + U.escHtml(r.salesperson_name || '') + '</div></td>' +
+            '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
             '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
           '</tr>';
       }
@@ -1221,8 +1227,8 @@
         '<div class="table-wrap desktop-table-only">' +
           '<table class="data-table">' +
             (isPro
-              ? '<thead><tr><th>日期 / 单号</th><th>货区</th><th>货品 / 规格备注</th><th class="text-right">数量 / 余量</th><th class="text-right">单价</th><th class="text-right">总额 / 欠款</th><th>客户 / 经手</th><th>状态</th><th>操作</th></tr></thead>'
-              : '<thead><tr><th>货品与日期</th><th class="text-right">数量 / 单价</th><th class="text-right">总额 / 欠款</th><th>卖货客户</th><th>状态</th><th>操作</th></tr></thead>'
+              ? '<thead><tr><th style="width:128px;">日期 / 单号</th><th>货品 / 货区与规格</th><th class="text-right col-num">数量 / 单价</th><th class="text-right col-num">总额 / 欠款</th><th class="col-client">客户 / 经手</th><th class="col-status">状态</th><th class="col-actions">操作</th></tr></thead>'
+              : '<thead><tr><th>货品与日期</th><th class="text-right col-num">数量 / 单价</th><th class="text-right col-num">总额 / 欠款</th><th class="col-client">卖货客户</th><th class="col-status">状态</th><th class="col-actions">操作</th></tr></thead>'
             ) +
             '<tbody>' + ledger.tableRowsHtml + '</tbody>' +
           '</table>' +
