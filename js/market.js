@@ -459,6 +459,10 @@
             ) : '<div class="text-muted">暂无启用算价公式，请前往专业模式「算价公式」配置。</div>') +
           '</div>' +
         '</div>' +
+      '</div>' +
+      '<div class="legal-disclaimer-bar">' +
+        '<span>' + U.icon('shield', 13) + ' 免责提示：国内金属主连行情源自公开市场数据，仅供参考且可能存在网络或休市延迟，不构成正式报价或交易依据；实际收购单价请以买卖双方当面商定为准。</span>' +
+        '<a href="javascript:void(0)" class="act-mk-legal">查看完整免责声明</a>' +
       '</div>';
 
     // Bind category filter tabs & quote card clicks
@@ -482,6 +486,10 @@
           U.toast('国内主连行情已刷新', 'success');
         });
       };
+    }
+    var mkLegal = root.querySelector('.act-mk-legal');
+    if (mkLegal) {
+      mkLegal.onclick = function () { if (JinPan.App && JinPan.App.openLegalModal) JinPan.App.openLegalModal('terms'); };
     }
 
     // Bind SVG chart hover / tap tooltip

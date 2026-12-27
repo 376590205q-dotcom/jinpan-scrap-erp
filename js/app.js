@@ -75,6 +75,69 @@
     });
   }
 
+  /* ---------- Commercial Legal Terms, Disclaimers & Privacy Modal ---------- */
+  function openLegalModal(initialTab) {
+    var tab = initialTab === 'privacy' ? 'privacy' : 'terms';
+    function renderBody(active) {
+      if (active === 'privacy') {
+        return (
+          '<div class="legal-doc">' +
+            '<h4>一、数据归属与多租户隔离</h4>' +
+            '<p>1. 您在金算盘 Pro 中录入的收货明细、客户档案、往来欠款、价格公式及日常收支记录，其所有权完全归属于您本人及所属企业。平台采用企业邀请码级数据隔离机制，不同企业间数据互不可见。</p>' +
+            '<p>2. 现场「拍照留底」所拍摄或上传的图片经本地压缩后仅保存于您当前设备本地存储，不占用云端相册空间，也不会向任何第三方展示。</p>' +
+            '<h4>二、信息收集与使用范围</h4>' +
+            '<p>1. 平台仅在提供注册登录、云端同步、多端协同、套餐授权验证与客服技术支持所必需的范围内收集和存储您主动提交的企业名称、联系人称呼、联系电话及业务台账数据。</p>' +
+            '<p>2. 运营方严格保护您的商业机密与客户名单，未经您的明确授权或法律法规强制要求，绝不向任何无关第三方出售、出租或泄露您的数据。</p>' +
+            '<h4>三、账号安全与自主管理</h4>' +
+            '<p>1. 请妥善保管您的企业邀请码、老板密码及业务员账号。如员工离职，老板可随时在「系统设置 → 员工与权限」中一键禁用其账号。</p>' +
+            '<p>2. 您可随时在「经营报表」或「系统设置」中导出全量 Excel、CSV 或 JSON 数据留存备份。</p>' +
+          '</div>'
+        );
+      }
+      return (
+        '<div class="legal-doc">' +
+          '<h4>一、行情数据与算价公式免责声明</h4>' +
+          '<p>1. 本软件展示的国内金属期货主连行情（含沪金、沪银、沪铜、沪锡、沪铝、沪镍、沪锌、沪铅、广期钯、广期铂等）源自公开市场信息源，<strong>仅作内部参考，可能因网络状况、交易所休市或第三方数据源波动存在延迟、中断或偏差</strong>。</p>' +
+          '<p>2. 本软件内的参考行情、价格策略公式及试算结果<strong>不构成任何交易承诺、投资建议或正式报价依据</strong>。实际收购价格、成色品位认定与货款结算应以买卖双方当面检货并协商一致的结果为准，因依赖参考行情或公式计算产生的经营盈亏，由使用方自行承担，软件运营方不承担任何直接或间接赔偿责任。</p>' +
+          '<h4>二、台账辅助性质与数据备份免责</h4>' +
+          '<p>1. 本软件（含收货台账、电子库存、欠款管理、日常记账及生成的 PNG 凭证/对账单）仅作为日常内部记账与对账辅助工具，<strong>不替代国家规定的正规税务发票、法定会计凭证、书面买卖合同或行业监管备案文件</strong>。</p>' +
+          '<p>2. 尽管系统提供云端同步与本地离线缓存，但因不可抗力、基础电信运营商网络故障、第三方云服务商维护/中断、设备丢失损坏或用户自行误删导致的数据延误或损失，在法律允许范围内运营方不承担连带经济赔偿责任。<strong>强烈建议老板定期使用「导出 Excel / 导出全量 JSON 备份」做好本地多份备份</strong>。</p>' +
+          '<h4>三、合法合规经营承诺</h4>' +
+          '<p>1. 使用方承诺其所从事的废旧物资、贵金属、有色金属或二手电子元器件回收与贸易活动完全符合国家法律法规、环保、税务及特种行业管理规定，严禁利用本软件记录、协助或掩饰任何违法违规、销赃或无证违规交易行为。</p>' +
+          '<p>2. 因使用方自身经营资质、货品来源合法性、税费缴纳或与上下游客户的货款质量纠纷所引发的一切法律责任与经济纠纷，均由使用方自行承担，与软件制作及运营方无关。</p>' +
+          '<h4>四、免费试用与数字激活码（卡密）售前须知</h4>' +
+          '<p>1. 本软件为新注册企业提供免费试用期，请您在试用期内充分体验各项功能、确认符合业务需求后再自愿购买正式版激活码。</p>' +
+          '<p>2. <strong>激活码（卡密）属于一次性数字化虚拟商品，一经输入核销并绑定企业账号即视为交付完成，除经核实存在软件核心功能无法使用且无法修复的情形外，不支持七天无理由退换或折现</strong>。</p>' +
+          '<p>3. 严禁对本软件进行逆向破解、恶意攻击服务器、非法倒卖他人激活码或利用技术手段绕过授权校验，违者运营方有权依法停用其账号并保留追责权利。</p>' +
+        '</div>'
+      );
+    }
+
+    U.openModal({
+      title: '用户服务协议、免责声明与隐私说明',
+      large: true,
+      bodyHtml:
+        '<div class="sub-tabs" id="legal-tabs" style="margin-bottom:12px;">' +
+          '<button type="button" class="sub-tab ' + (tab === 'terms' ? 'active' : '') + '" data-lt="terms">用户服务协议与免责声明</button>' +
+          '<button type="button" class="sub-tab ' + (tab === 'privacy' ? 'active' : '') + '" data-lt="privacy">隐私与数据安全说明</button>' +
+        '</div>' +
+        '<div id="legal-content-slot">' + renderBody(tab) + '</div>',
+      footerHtml: '<button type="button" class="btn btn-primary" id="legal-ok">我已阅读并知悉</button>',
+      onMount: function (root) {
+        root.querySelector('#legal-ok').onclick = U.closeModal;
+        root.querySelectorAll('#legal-tabs .sub-tab').forEach(function (b) {
+          b.onclick = function () {
+            var next = b.getAttribute('data-lt');
+            root.querySelectorAll('#legal-tabs .sub-tab').forEach(function (x) {
+              x.classList.toggle('active', x === b);
+            });
+            root.querySelector('#legal-content-slot').innerHTML = renderBody(next);
+          };
+        });
+      }
+    });
+  }
+
   /* ---------- Auth Screen (Commercial SaaS Login / Register) ---------- */
   function renderAuthScreen(activeMode) {
     var mode = activeMode || 'login';
@@ -140,6 +203,7 @@
               '<div class="field mb-12"><label>登录账号</label><input type="text" id="lg-user" value="' + (showDemo ? 'boss' : '') + '" placeholder="输入登录账号" required></div>' +
               '<div class="field mb-12"><label>登录密码</label><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required></div>' +
               '<button type="submit" class="btn btn-primary btn-lg" style="width:100%;">登录工作台</button>' +
+              '<div class="legal-agree-hint">登录即代表您已阅读并同意 <a href="javascript:void(0)" class="act-open-terms">《用户服务协议与免责声明》</a> 及 <a href="javascript:void(0)" class="act-open-privacy">《隐私说明》</a></div>' +
             '</form>'
           ) : (
             '<form id="register-form">' +
@@ -160,6 +224,7 @@
                 '<div class="field"><label>登录密码 *</label><input type="password" id="rg-pwd" placeholder="至少6位" required></div>' +
               '</div>' +
               '<div class="field mb-12"><label>联系电话（印在入库凭证落款）</label><input type="text" id="rg-phone" placeholder="手机号"></div>' +
+              '<label class="legal-agree-row"><input type="checkbox" id="rg-agree" required><span>我已阅读并同意 <a href="javascript:void(0)" class="act-open-terms">《用户服务协议与免责声明》</a> 及 <a href="javascript:void(0)" class="act-open-privacy">《隐私说明》</a>（含行情仅供参考、台账定期备份及卡密核销须知）</span></label>' +
               '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">创建专属账本（免费试用 ' + trialDays + ' 天）</button>' +
             '</form>'
           )) +
@@ -200,10 +265,22 @@
       };
     }
 
+    authEl.querySelectorAll('.act-open-terms').forEach(function (a) {
+      a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); openLegalModal('terms'); };
+    });
+    authEl.querySelectorAll('.act-open-privacy').forEach(function (a) {
+      a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); openLegalModal('privacy'); };
+    });
+
     var rgForm = authEl.querySelector('#register-form');
     if (rgForm) {
       rgForm.onsubmit = function (ev) {
         ev.preventDefault();
+        var agreeBox = authEl.querySelector('#rg-agree');
+        if (agreeBox && !agreeBox.checked) {
+          U.toast('请先勾选同意《用户服务协议与免责声明》', 'warn');
+          return;
+        }
         var pwd = authEl.querySelector('#rg-pwd').value;
         if (pwd.length < 4) { U.toast('密码至少4位', 'warn'); return; }
         Api.register({
@@ -334,6 +411,7 @@
           '<button class="btn btn-outline btn-lg" id="mm-reports" style="justify-content:flex-start;">' + U.icon('barChart', 16) + '<span>经营报表与 Excel 导出</span></button>' +
           '<button class="btn btn-outline btn-lg" id="mm-admin" style="justify-content:flex-start;">' + U.icon('settings', 16) + '<span>门店 / 员工 / 货区 / 品牌设置</span></button>' +
           '<a href="./intro.html" target="_blank" rel="noopener" class="btn btn-outline btn-lg" style="justify-content:flex-start;">' + U.icon('globe', 16) + '<span>产品功能介绍页</span></a>' +
+          '<button class="btn btn-outline btn-lg" id="mm-legal" style="justify-content:flex-start;">' + U.icon('shield', 16) + '<span>服务协议与免责声明</span></button>' +
           (isDemo ? (
             '<div style="border-top:1px solid #E6EBF2;padding-top:10px;margin-top:2px;">' +
               '<div style="font-size:12px;color:#64748B;margin-bottom:8px;font-weight:700;">演示角色切换（当前：' + U.escHtml(u.display_name) + '）</div>' +
@@ -363,6 +441,8 @@
         if (mmMode) mmMode.onclick = function () { U.closeModal(); toggleUiMode(); };
         root.querySelector('#mm-reports').onclick = function () { U.closeModal(); switchTab('reports'); };
         root.querySelector('#mm-admin').onclick = function () { U.closeModal(); switchTab('admin'); };
+        var mmLegal = root.querySelector('#mm-legal');
+        if (mmLegal) mmLegal.onclick = function () { U.closeModal(); openLegalModal('terms'); };
         root.querySelector('#mm-logout').onclick = function () { U.closeModal(); logout(); };
         root.querySelectorAll('.mm-role').forEach(function (b) {
           b.onclick = function () {
@@ -486,8 +566,11 @@
         '</div>' +
         (lic.is_demo ? '' : (
           '<div class="field">' +
-            '<label>输入激活码（卡密，如 JP-TEAM-365D-XXXX-XXXX）*</label>' +
+            '<label>输入激活码（卡密，如 JP365-XXXX-XXXX）*</label>' +
             '<input type="text" id="lic-redeem-input" placeholder="粘贴激活码，不区分大小写" style="font-family:Consolas,monospace;font-size:15px;letter-spacing:1px;text-transform:uppercase;">' +
+          '</div>' +
+          '<div style="font-size:11.5px;color:#64748B;margin-top:8px;line-height:1.6;">' +
+            '购前须知：数字激活码一经核销绑定企业账号即视为交付完成，不支持无理由退换；请在免费试用满意后再购买。<a href="javascript:void(0)" id="lic-open-legal" style="color:#1D4ED8;font-weight:600;">查看完整免责声明</a>' +
           '</div>'
         )),
       footerHtml: lic.is_demo
@@ -495,6 +578,8 @@
         : '<button class="btn btn-outline" id="lic-close">稍后再说</button><button class="btn btn-gold" id="lic-submit">' + U.icon('key', 14) + ' 立即激活解锁</button>',
       onMount: function (root) {
         root.querySelector('#lic-close').onclick = U.closeModal;
+        var licLegal = root.querySelector('#lic-open-legal');
+        if (licLegal) licLegal.onclick = function () { openLegalModal('terms'); };
         var goReg = root.querySelector('#lic-go-reg');
         if (goReg) {
           goReg.onclick = function () {
@@ -603,6 +688,8 @@
 
     var btnLogoutSide = document.getElementById('btn-logout-side');
     if (btnLogoutSide) btnLogoutSide.onclick = logout;
+    var btnLegalSide = document.getElementById('btn-legal-side');
+    if (btnLegalSide) btnLegalSide.onclick = function () { openLegalModal('terms'); };
     var btnPwaSide = document.getElementById('btn-pwa-install-side');
     if (btnPwaSide) btnPwaSide.onclick = promptPwaInstall;
     var btnSync = document.getElementById('sync-status-btn');
@@ -666,6 +753,7 @@
     updateSyncBadge: updateSyncBadge,
     updateLicenseBadge: updateLicenseBadge,
     openLicenseModal: openLicenseModal,
+    openLegalModal: openLegalModal,
     promptPwaInstall: promptPwaInstall,
     logout: logout
   };

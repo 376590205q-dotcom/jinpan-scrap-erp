@@ -200,6 +200,10 @@
               '</tr>';
             }).join('') + '</tbody>' +
           '</table></div>' +
+        '</div>' +
+        '<div class="legal-disclaimer-bar">' +
+          '<span>' + U.icon('shield', 13) + ' 免责提示：算价公式与参考报价仅作内部估价辅助，不构成交易承诺；实际收购价以当面验货商定为准。</span>' +
+          '<a href="javascript:void(0)" class="act-pr-legal">查看完整免责声明</a>' +
         '</div>';
 
       var sel = root.querySelector('#sc-strat');
@@ -232,6 +236,9 @@
           run();
         }
       }
+      root.querySelectorAll('.act-pr-legal').forEach(function (a) {
+        a.onclick = function () { if (JinPan.App && JinPan.App.openLegalModal) JinPan.App.openLegalModal('terms'); };
+      });
       if (sel) {
         sel.onchange = function () {
           var s = activeStrats.find(function (x) { return x.id === sel.value; });
@@ -285,7 +292,15 @@
           '<thead><tr><th>策略名称与说明</th><th>主连 / 货区</th><th>模式 / 默认品位</th><th>底价机密参数 (仅老板可见)</th><th class="text-right">实时测算公斤价</th><th>状态</th><th>操作</th></tr></thead>' +
           '<tbody>' + (rowsHtml || '<tr><td colspan="7" class="text-center text-muted" style="padding:24px;">暂无策略，点击右上角新增</td></tr>') + '</tbody>' +
         '</table></div>' +
+      '</div>' +
+      '<div class="legal-disclaimer-bar">' +
+        '<span>' + U.icon('shield', 13) + ' 免责提示：策略公式及测算单价源自公开参考行情，仅供参考，实际收购单价与盈亏由使用方自行核定承担。</span>' +
+        '<a href="javascript:void(0)" class="act-pr-legal">查看完整免责声明</a>' +
       '</div>';
+
+    root.querySelectorAll('.act-pr-legal').forEach(function (a) {
+      a.onclick = function () { if (JinPan.App && JinPan.App.openLegalModal) JinPan.App.openLegalModal('terms'); };
+    });
 
     var btnAdd = root.querySelector('#btn-add-strategy');
     if (btnAdd) btnAdd.onclick = function () { openStrategyModal(null); };

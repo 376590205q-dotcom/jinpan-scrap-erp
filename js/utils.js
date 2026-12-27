@@ -665,7 +665,10 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = '#0F1E36';
     ctx.font = 'bold 20px "Microsoft YaHei", "PingFang SC", sans-serif';
-    ctx.fillText(footerText, W / 2, 998);
+    ctx.fillText(footerText, W / 2, 986);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '14px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText('注：本凭证仅作内部收货核对参考，不替代正规税务发票或书面合同', W / 2, 1018);
 
     return canvas.toDataURL('image/png');
   }
@@ -780,7 +783,10 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = '#0F1E36';
     ctx.font = 'bold 19px "Microsoft YaHei", "PingFang SC", sans-serif';
-    ctx.fillText(footerText, W / 2, H - 38);
+    ctx.fillText(footerText, W / 2, H - 48);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '14px "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText('注：本对账单仅作内部往来核对参考，不替代正规税务发票或法律合同', W / 2, H - 20);
 
     return canvas.toDataURL('image/png');
   }
