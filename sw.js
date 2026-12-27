@@ -1,5 +1,5 @@
 /* 金算盘 Pro Service Worker v4.0 - Network-First with Seamless Offline Fallback */
-const CACHE_NAME = 'jinpan-pro-v4.0.1';
+const CACHE_NAME = 'jinpan-pro-v4.0.2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -61,10 +61,10 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
-  // Same-origin static assets: Network-First so updates land immediately, cache fallback when offline
+  // Same-origin static assets: Network-First with ETag revalidation so updates land immediately, cache fallback when offline
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req).then(function (netRes) {
+      fetch(req, { cache: 'no-cache' }).then(function (netRes) {
         if (netRes && netRes.status === 200) {
           var copy = netRes.clone();
           caches.open(CACHE_NAME).then(function (cache) { cache.put(req, copy); });
