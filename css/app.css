@@ -1016,17 +1016,19 @@ table.data-table tbody tr:hover { background: #F8FAFC; }
   white-space: nowrap;
 }
 .mode-pill.mode-simple {
-  background: rgba(212, 166, 72, 0.22);
-  color: #FDE6A4;
-  border: 1px solid rgba(212, 166, 72, 0.55);
+  background: #FFFBEB;
+  color: #92400E;
+  border: 1.5px solid #D4A648;
+  box-shadow: 0 1px 3px rgba(212, 166, 72, 0.22);
 }
-.mode-pill.mode-simple:hover { background: rgba(212, 166, 72, 0.34); }
+.mode-pill.mode-simple:hover { background: #FEF3C7; color: #78350F; }
 .mode-pill.mode-pro {
-  background: rgba(59, 130, 246, 0.24);
-  color: #BFDBFE;
-  border: 1px solid rgba(96, 165, 250, 0.55);
+  background: #0F1E36;
+  color: #FDE6A4;
+  border: 1.5px solid #D4A648;
+  box-shadow: 0 1px 4px rgba(15, 30, 54, 0.22);
 }
-.mode-pill.mode-pro:hover { background: rgba(59, 130, 246, 0.38); }
+.mode-pill.mode-pro:hover { background: #162B4D; }
 
 body.ui-simple .pro-only-nav { display: none !important; }
 
