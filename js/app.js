@@ -97,13 +97,13 @@
           '<div>' +
             '<div class="auth-brand-row">' +
               '<img src="./icons/icon-192.png" alt="金算盘">' +
-              '<div><h1>金算盘 · 回收与库存云台账 Pro</h1><div class="sub">贵金属废料回收 + 二手电子元器件库存双场景系统 v3.5</div></div>' +
+              '<div><h1>金算盘 · 通用收货与库存云台账 Pro</h1><div class="sub">废品金属 · 二手电子库存 · 统货打包 — 极简/专业双模式</div></div>' +
             '</div>' +
             '<ul class="auth-features">' +
-              '<li><span class="feat-dot">📈</span><span><b>10 大沪/广国内金属主连</b>：沪金/沪银/沪铜/广期钯铂 + 沪锡/沪铝/沪镍/沪锌/沪铅实时行情与30日走势</span></li>' +
-              '<li><span class="feat-dot">🧩</span><span><b>二手电子库存全适配</b>：IC芯片/电阻/MLCC电容支持料号、品牌、封装、DC批次、成色、仓位与分批出库</span></li>' +
-              '<li><span class="feat-dot">👥</span><span><b>老板控底价 · 多店多业务员</b>：底价系数保密隐藏，客户定金欠款对账、高清凭证 PNG 微信一键直发</span></li>' +
-              '<li><span class="feat-dot">🔑</span><span><b>新客免费试用 ' + trialDays + ' 天</b>：到期数据永久保留，输入激活码（卡密）秒解锁续期，手机电脑实时云同步</span></li>' +
+              '<li><span class="feat-dot">⚡</span><span><b>默认极简模式 · 5秒记一笔</b>：支持按斤/公斤/克/吨/颗/盘/<b>统货一口价</b>，一键全付/定金/挂账，手机就能开单！</span></li>' +
+              '<li><span class="feat-dot">📈</span><span><b>10 大国内金属主连行情</b>：沪金/沪银/沪铜/沪锡/沪铝/沪镍/沪锌/沪铅/广期钯铂实时盘面与 30 日走势随时看</span></li>' +
+              '<li><span class="feat-dot">🔧</span><span><b>一键切换专业模式</b>：按需解锁电子IC/电阻料号仓位与分批出库、多门店业务员防泄密分权、大盘自动算价公式</span></li>' +
+              '<li><span class="feat-dot">🔑</span><span><b>新客免费试用 ' + trialDays + ' 天</b>：到期旧账永久保留可查，输入激活码秒解锁，电脑网页与安卓 App 实时云同步</span></li>' +
             '</ul>' +
           '</div>' +
           (showDemo ? (
@@ -143,12 +143,12 @@
             '</form>'
           ) : (
             '<form id="register-form">' +
-              '<div class="field mb-12"><label>企业 / 档口名称 *</label><input type="text" id="rg-company" placeholder="如：华强北鑫源电子库存 / 贵金属回收" required></div>' +
-              '<div class="field mb-12"><label>主营业务模式 *</label>' +
+              '<div class="field mb-12"><label>企业 / 档口名称 *</label><input type="text" id="rg-company" placeholder="如：旺达废品回收站 / 鑫源电子库存" required></div>' +
+              '<div class="field mb-12"><label>主营方向 *</label>' +
                 '<select id="rg-industry">' +
-                  '<option value="both" selected>🔥 双模式全开（贵金属废料 + 电子元器件库存）</option>' +
-                  '<option value="inventory">🧩 专注电子库存回收（IC芯片/电阻/MLCC/呆滞料）</option>' +
-                  '<option value="scrap">🔩 专注贵金属/有色废料回收（金银铜钯锡铝）</option>' +
+                  '<option value="both" selected>📦 通用收货（铜铝锡废品 / 金属 / 二手尾货全适用）</option>' +
+                  '<option value="inventory">🧩 二手电子库存专营（IC芯片 / 电阻 / 电容 / 尾货）</option>' +
+                  '<option value="scrap">🔩 金属废料专营（金银铜铝锡废料）</option>' +
                 '</select>' +
               '</div>' +
               '<div class="form-grid-2 mb-12">' +
@@ -306,12 +306,13 @@
     var u = State.getCurrentUser();
     var isDemo = State.getActiveTenantCode() === 'DEMO2026';
     U.openModal({
-      title: '📊 报表、系统管理与角色切换',
+      title: '📊 模式切换、报表与系统设置',
       bodyHtml:
         '<div style="display:grid;gap:10px;">' +
+          '<button class="btn ' + (State.isProMode() ? 'btn-gold' : 'btn-info') + ' btn-lg" id="mm-toggle-mode" style="justify-content:flex-start;">' + (State.isProMode() ? '⚡ 切换为【极简模式】（5秒开单更清爽）' : '🔧 切换为【专业模式】（解锁多货区/电子料号/算价公式）') + '</button>' +
           '<button class="btn btn-primary btn-lg" id="mm-reports" style="justify-content:flex-start;">📊 经营报表与 Excel 导出</button>' +
-          '<button class="btn btn-outline btn-lg" id="mm-admin" style="justify-content:flex-start;">⚙️ 门店 / 员工 / 货区 / 云同步设置</button>' +
-          '<a href="./intro.html" target="_blank" rel="noopener" class="btn btn-soft-gold btn-lg" style="justify-content:flex-start;">🌐 查看同行产品介绍页</a>' +
+          '<button class="btn btn-outline btn-lg" id="mm-admin" style="justify-content:flex-start;">⚙️ 门店 / 员工 / 货区 / 品牌抬头设置</button>' +
+          '<a href="./intro.html" target="_blank" rel="noopener" class="btn btn-soft-gold btn-lg" style="justify-content:flex-start;">🌐 查看产品功能介绍页</a>' +
           (isDemo ? (
             '<div style="border-top:1px solid #E2E8F0;padding-top:10px;margin-top:4px;">' +
               '<div style="font-size:12px;color:#64748B;margin-bottom:8px;font-weight:700;">🚀 演示视角一键切换（当前：' + U.escHtml(u.display_name) + '）</div>' +
@@ -325,6 +326,8 @@
           '<button class="btn btn-soft-danger" id="mm-logout">退出登录</button>' +
         '</div>',
       onMount: function (root) {
+        var mmMode = root.querySelector('#mm-toggle-mode');
+        if (mmMode) mmMode.onclick = function () { U.closeModal(); toggleUiMode(); };
         root.querySelector('#mm-reports').onclick = function () { U.closeModal(); switchTab('reports'); };
         root.querySelector('#mm-admin').onclick = function () { U.closeModal(); switchTab('admin'); };
         root.querySelector('#mm-logout').onclick = function () { U.closeModal(); logout(); };
@@ -479,9 +482,36 @@
     });
   }
 
+  function applyUiMode() {
+    var pro = State.isProMode();
+    document.body.classList.toggle('ui-simple', !pro);
+    var btn = document.getElementById('ui-mode-btn');
+    if (btn) {
+      btn.className = 'mode-pill ' + (pro ? 'mode-pro' : 'mode-simple');
+      var txt = btn.querySelector('.mode-text');
+      if (txt) txt.textContent = pro ? '🔧 专业模式 · 切极简' : '⚡ 极简模式 · 切专业';
+    }
+    if (!pro && _currentTab === 'pricing') {
+      switchTab('receiving');
+    }
+  }
+
+  function toggleUiMode(targetMode, silent) {
+    var next = (targetMode === 'pro' || targetMode === 'simple') ? targetMode : (State.isProMode() ? 'simple' : 'pro');
+    State.setUiMode(next);
+    applyUiMode();
+    renderCurrentTab();
+    if (!silent) {
+      U.toast(next === 'pro'
+        ? '已切换为【专业模式】：解锁多货区、电子料号仓位与行情算价公式'
+        : '已切换为【极简模式】：5秒极速开单，界面清爽好用！', 'info');
+    }
+  }
+
   function enterMainApp() {
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-shell').classList.remove('hidden');
+    applyUiMode();
     renderHeaderUser();
     updateSyncBadge();
     updateLicenseBadge();
@@ -527,6 +557,8 @@
         }
       };
     }
+    var btnMode = document.getElementById('ui-mode-btn');
+    if (btnMode) btnMode.onclick = function () { toggleUiMode(); };
     var btnLic = document.getElementById('license-status-btn');
     if (btnLic) btnLic.onclick = function () { openLicenseModal(false); };
     var btnMobUser = document.getElementById('mobile-user-btn');
@@ -559,6 +591,8 @@
   JinPan.App = {
     init: init,
     switchTab: switchTab,
+    toggleUiMode: toggleUiMode,
+    applyUiMode: applyUiMode,
     getCurrentTab: function () { return _currentTab; },
     renderHeaderUser: renderHeaderUser,
     updateSyncBadge: updateSyncBadge,

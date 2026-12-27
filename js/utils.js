@@ -33,7 +33,7 @@
 
   var BASE_METALS = { CU0: 1, SN0: 1, AL0: 1, NI0: 1, ZN0: 1, PB0: 1 };
   function isBaseMetal(sym) { return !!BASE_METALS[String(sym || '').toUpperCase()]; }
-  function isWeightUnit(unit) { return unit === 'kg' || unit === 'g' || unit === 't'; }
+  function isWeightUnit(unit) { return unit === 'kg' || unit === 'g' || unit === 't' || unit === 'jin' || unit === '斤'; }
 
   function getZoneTheme(idx) {
     var n = parseInt(idx, 10);
@@ -63,18 +63,27 @@
     var v = num(weightVal, 0);
     if (unit === 'g') return round3(v / 1000.0);
     if (unit === 't') return round3(v * 1000.0);
+    if (unit === 'jin' || unit === '斤') return round3(v * 0.5);
     if (unit === 'kg') return round3(v);
     return 0;
   }
 
   function calcQtyForAmount(qtyVal, unit) {
-    return isWeightUnit(unit) ? toKg(qtyVal, unit) : num(qtyVal, 0);
+    if (unit === 'kg' || unit === 'g' || unit === 't') return toKg(qtyVal, unit);
+    return num(qtyVal, 0);
   }
 
   function unitPriceLabel(unit) {
-    if (isWeightUnit(unit)) return '元 / 公斤';
+    if (unit === 'jin' || unit === '斤') return '元 / 斤';
+    if (unit === 'kg' || unit === 'g' || unit === 't') return '元 / 公斤';
     if (unit === '批') return '元 / 整批';
     return '元 / ' + (unit || 'pcs');
+  }
+
+  function unitShortLabel(unit) {
+    if (unit === 'jin' || unit === '斤') return '斤';
+    if (unit === 'kg' || unit === 'g' || unit === 't') return 'kg';
+    return unit || 'pcs';
   }
 
   function fmtMoney(v, withSymbol) {
@@ -469,11 +478,11 @@
     var ctx = canvas.getContext('2d');
     var th = zoneTheme || getZoneTheme(2);
     var isInv = record.business_type === 'inventory' || !isWeightUnit(record.weight_unit);
-    var titleText = (tenant && tenant.receipt_title) || '贵金属废料收货入库凭证';
+    var titleText = (tenant && tenant.receipt_title) || '收货入库凭证';
     if (isInv && titleText.indexOf('贵金属废料') === 0 && titleText.indexOf('电子') === -1) {
       titleText = '电子元器件库存入库凭证';
     }
-    var compName = (tenant && tenant.company_name) || '金算盘贵金属回收';
+    var compName = (tenant && tenant.company_name) || '金算盘收货台账';
     var footerText = (tenant && tenant.receipt_footer) || (compName + '  |  联系电话：' + ((tenant && tenant.contact_phone) || '—'));
 
     ctx.fillStyle = '#FFFFFF';
@@ -521,18 +530,21 @@
     if (record.condition_grade) invSpecParts.push(record.condition_grade);
     if (record.warehouse_bin) invSpecParts.push('仓位:' + record.warehouse_bin);
 
+    var displayUnit = (record.weight_unit === 'jin' ? '斤' : record.weight_unit);
     var qtyText = isWeightUnit(record.weight_unit)
-      ? (record.weight_value + ' ' + record.weight_unit + '   （折合 ' + fmtPrice(record.weight_kg, 3) + ' kg）')
-      : (record.weight_value + ' ' + record.weight_unit + (record.remaining_qty !== undefined ? ('   （当前在库余 ' + record.remaining_qty + ' ' + record.weight_unit + '）') : ''));
+      ? (record.weight_value + ' ' + displayUnit + '   （折合 ' + fmtPrice(record.weight_kg, 3) + ' kg）')
+      : (record.weight_unit === '批'
+          ? (record.weight_value + ' 批   （统货一口价）')
+          : (record.weight_value + ' ' + displayUnit + (record.remaining_qty !== undefined ? ('   （当前在库余 ' + record.remaining_qty + ' ' + displayUnit + '）') : '')));
 
     var rows = [
-      ['收货方（客户）', (record.client_name || '—') + (record.client_tier === 'vip' ? '  [VIP]' : '') + (record.client_phone ? ('  ' + record.client_phone) : ''), false],
+      ['卖货方（客户）', (record.client_name || '散客') + (record.client_tier === 'vip' ? '  [VIP]' : '') + (record.client_phone ? ('  ' + record.client_phone) : ''), false],
       [isInv ? '元器件 / 料号' : '货品名称', (record.item_name || '—') + (isInv && record.part_number ? ('  [' + record.part_number + ']') : ''), true],
       [isInv ? '入库数量' : '实收重量', qtyText, true, true],
-      ['货物单价', record.unit_price_per_kg > 0 ? ('¥ ' + fmtPrice(record.unit_price_per_kg, 2) + ' ' + unitPriceLabel(record.weight_unit)) : '待化验 / 议价', false],
-      ['货款总金额', record.amount > 0 ? ('¥ ' + fmtPrice(record.amount, 2) + ' 元') : '待化验 / 待点价核算', true, true],
+      ['货物单价', record.unit_price_per_kg > 0 ? ('¥ ' + fmtPrice(record.unit_price_per_kg, 2) + ' ' + unitPriceLabel(record.weight_unit)) : '一口价 / 议价', false],
+      ['货款总金额', record.amount > 0 ? ('¥ ' + fmtPrice(record.amount, 2) + ' 元') : '待核算', true, true],
       ['已付 / 未结欠款', '已付 ¥ ' + fmtPrice(record.paid_amount, 2) + ' 元    |    未结欠款 ¥ ' + fmtPrice(record.debt_amount, 2) + ' 元', false, record.debt_amount > 0],
-      [isInv ? '规格 / 仓位备注' : '策略 / 含量备注', (invSpecParts.length ? (invSpecParts.join(' · ') + ' | ') : '') + (record.strategy_snapshot ? ('[' + record.strategy_snapshot + '] ') : '') + (record.notes || '无'), false]
+      [isInv ? '规格 / 仓位备注' : '货品说明 / 备注', (invSpecParts.length ? (invSpecParts.join(' · ') + ' | ') : '') + (record.strategy_snapshot ? ('[' + record.strategy_snapshot + '] ') : '') + (record.notes || '无'), false]
     ];
 
     var y = 286;
@@ -818,6 +830,7 @@
     isWeightUnit: isWeightUnit,
     calcQtyForAmount: calcQtyForAmount,
     unitPriceLabel: unitPriceLabel,
+    unitShortLabel: unitShortLabel,
     getZoneTheme: getZoneTheme,
     round2: round2,
     round3: round3,

@@ -44,9 +44,9 @@
     return {
       tenant: {
         id: 'ten_demo',
-        company_name: '宏盛贵金属回收有限公司',
-        receipt_title: '贵金属废料收货入库凭证',
-        receipt_footer: '宏盛贵金属废料回收  |  联系电话：138-0000-8888  |  持光谱仪上门 · 当场结款',
+        company_name: '宏盛废品金属与库存回收',
+        receipt_title: '收货入库凭证',
+        receipt_footer: '宏盛废品金属与库存回收  |  联系电话：138-0000-8888  |  诚信收货 · 精准称重 · 当场结款',
         contact_phone: '13800008888',
         invite_code: 'DEMO2026',
         created_at: now,
@@ -146,7 +146,7 @@
           unit_price_per_kg: 1618.40, amount: 68782.00, paid_amount: 30000.00, debt_amount: 38782.00,
           client_name: '深圳华强林老板', client_phone: '13912345678', client_tier: 'vip',
           settle_status: '已付定金', stock_status: '在库', due_date: future1,
-          notes: 'BGA镀金芯片，手持光谱实测金2.2g/kg', version: 1, created_at: now, updated_at: now, deleted: 0
+          notes: 'BGA镀金芯片，参考含金2.2g/kg', version: 1, created_at: now, updated_at: now, deleted: 0
         },
         {
           id: 'SH202612260002', tenant_id: 'ten_demo', store_id: 'st_sz', salesperson_id: 'usr_sales1', salesperson_name: '李明',
@@ -368,12 +368,17 @@
   function loadConfig() {
     var raw = Bridge.loadData(CONFIG_KEY);
     if (raw) {
-      try { return JSON.parse(raw); } catch (e) {}
+      try {
+        var c = JSON.parse(raw);
+        if (!c.uiMode) c.uiMode = 'simple';
+        return c;
+      } catch (e) {}
     }
     return {
       syncMode: 'local', // 'local' | 'cloud'
       apiBaseUrl: '',
-      lastSyncAt: ''
+      lastSyncAt: '',
+      uiMode: 'simple' // 'simple' (default mass-market 5-sec mode) | 'pro' (full multi-zone/strategy mode)
     };
   }
 
@@ -625,8 +630,8 @@
       tenant: {
         id: tenId,
         company_name: companyName.trim(),
-        receipt_title: mode === 'inventory' ? '电子库存收货入库凭证' : '贵金属废料与电子库存入库凭证',
-        receipt_footer: companyName.trim() + '  |  联系电话：' + (phone || '—') + '  |  专业估价 · 诚信收货',
+        receipt_title: mode === 'inventory' ? '电子库存入库凭证' : '收货入库凭证',
+        receipt_footer: companyName.trim() + '  |  联系电话：' + (phone || '—') + '  |  诚信收货 · 精准称重 · 当场结款',
         contact_phone: phone || '',
         invite_code: code,
         industry_mode: mode,
@@ -803,6 +808,11 @@
     setLicense: setLicense,
     isLicenseLocked: isLicenseLocked,
     getPlatformPublic: getPlatformPublic,
-    setPlatformPublic: setPlatformPublic
+    setPlatformPublic: setPlatformPublic,
+    isProMode: function () { return _config.uiMode === 'pro'; },
+    setUiMode: function (mode) {
+      _config.uiMode = (mode === 'pro' ? 'pro' : 'simple');
+      saveConfig();
+    }
   };
 })(window);

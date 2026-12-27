@@ -167,7 +167,7 @@
                 '<div class="field"><label>选择公司报价策略</label><select id="sc-strat">' +
                   activeStrats.map(function (s) { return '<option value="' + s.id + '">[' + s.metal_symbol + '] ' + U.escHtml(s.name) + ' (' + U.escHtml(s.zone_name) + ')</option>'; }).join('') +
                 '</select></div>' +
-                '<div class="field"><label id="sc-glbl">实测光谱品位</label><input type="number" step="0.01" id="sc-grade" value="' + (firstSt ? firstSt.default_grade : 1) + '"></div>' +
+                '<div class="field"><label id="sc-glbl">含金属量 / 折算比例</label><input type="number" step="0.01" id="sc-grade" value="' + (firstSt ? firstSt.default_grade : 1) + '"></div>' +
                 '<div class="field"><label>预估重量 (kg)</label><input type="number" step="0.1" id="sc-wt" value="20"></div>' +
                 '<div class="field"><label>客户等级</label><select id="sc-tier"><option value="normal">普通客户</option><option value="vip">VIP 大客户</option></select></div>' +
               '</div>' +
@@ -213,7 +213,7 @@
         if (!sel) return;
         var s = activeStrats.find(function (x) { return x.id === sel.value; });
         if (!s) return;
-        root.querySelector('#sc-glbl').textContent = '实测光谱品位 (' + (s.grade_unit === 'pct' ? '%' : 'g/kg') + ')';
+        root.querySelector('#sc-glbl').textContent = '含金属量 / 比例 (' + (s.grade_unit === 'pct' ? '%' : 'g/kg') + ')';
         var wt = U.num(inpW.value, 0);
         var mySeq = ++calcSeq;
         if (calcTimer) clearTimeout(calcTimer);

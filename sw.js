@@ -1,5 +1,5 @@
 /* 金算盘 Pro Service Worker v3.0 - Offline-First App Shell */
-const CACHE_NAME = 'jinpan-pro-v3.5.1';
+const CACHE_NAME = 'jinpan-pro-v3.6.0';
 const APP_SHELL = [
   './',
   './index.html',
