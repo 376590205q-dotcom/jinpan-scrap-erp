@@ -341,6 +341,7 @@
         { id: 'DL202612260004', tenant_id: 'ten_demo', user_id: 'usr_boss', entry_type: 'income', category: '生意零收', amount: 180.00, account: '现金', entry_date: d1, note: '零星拆机铜屑当场现金出', version: 1, created_at: now, updated_at: now, deleted: 0 }
       ],
       server_version: 1,
+      _sandbox_v: 430,
       pending_ops: [],
       conflicts: []
     };
@@ -351,7 +352,10 @@
     if (raw) {
       try {
         var parsed = JSON.parse(raw);
-        if (parsed && parsed.tenants && parsed.tenants.DEMO2026) {
+        if (parsed && parsed.tenants) {
+          if (!parsed.tenants.DEMO2026 || parsed.tenants.DEMO2026._sandbox_v !== 430) {
+            parsed.tenants.DEMO2026 = createDemoTenantData();
+          }
           return parsed;
         }
       } catch (e) {}
@@ -586,6 +590,114 @@
     var bucket = getTenantBucket();
     if (!bucket) return;
     bucket.daily_categories = U.clone(DEFAULT_DAILY_CATS);
+    saveDb();
+  }
+
+  /* ---------- Auto-Learning & Custom Quick-Pick Receiving Items ---------- */
+  var DEFAULT_QUICK_ITEMS = {
+    scrap: [
+      { label: '紫铜线', unit: 'jin' },
+      { label: '废黄铜', unit: 'jin' },
+      { label: '废铝', unit: 'jin' },
+      { label: '无铅锡渣', unit: 'kg' },
+      { label: '旧主板/电路板', unit: 'jin' },
+      { label: '旧电机', unit: 'jin' },
+      { label: 'IC芯片', unit: 'pcs' },
+      { label: '贴片电阻', unit: '盘' },
+      { label: '统货打包', unit: '批' }
+    ],
+    inventory: [
+      { label: 'ST 32位单片机', unit: 'pcs' },
+      { label: 'TI 电源芯片', unit: 'pcs' },
+      { label: '国巨 0603 电阻', unit: '盘' },
+      { label: '村田 MLCC 电容', unit: 'K' },
+      { label: 'MOS管/二极管', unit: '盘' },
+      { label: '呆滞电子尾货', unit: '箱' }
+    ]
+  };
+
+  function getQuickItems(bizType) {
+    var key = bizType === 'inventory' ? 'inventory' : 'scrap';
+    var bucket = getTenantBucket();
+    if (!bucket) return U.clone(DEFAULT_QUICK_ITEMS[key]);
+    if (!bucket.quick_items || !Array.isArray(bucket.quick_items.scrap) || !Array.isArray(bucket.quick_items.inventory)) {
+      bucket.quick_items = U.clone(DEFAULT_QUICK_ITEMS);
+    }
+    bucket.dismissed_quick_items = bucket.dismissed_quick_items || { scrap: [], inventory: [] };
+    var list = bucket.quick_items[key];
+    var dismissed = bucket.dismissed_quick_items[key] || [];
+    var isDemo = getActiveTenantCode() === 'DEMO2026';
+
+    // Cross-device auto-discovery from non-seed cloud records (keeps demo clean, syncs real users)
+    var changed = false;
+    var recs = getVisibleRecords();
+    for (var i = 0; i < recs.length && list.length < 24; i++) {
+      var r = recs[i];
+      if (!r || !r.item_name) continue;
+      if (isDemo && (/^(SH|KC)202612\d+$/.test(r.id))) continue;
+      var recKey = (r.business_type === 'inventory') ? 'inventory' : 'scrap';
+      if (recKey !== key) continue;
+      var clean = String(r.item_name).trim().slice(0, 18);
+      if (!clean || dismissed.indexOf(clean) !== -1) continue;
+      if (!list.some(function (x) { return x.label === clean; })) {
+        list.push({ label: clean, unit: r.weight_unit || (key === 'inventory' ? 'pcs' : 'jin'), custom: true });
+        changed = true;
+      }
+    }
+    if (changed) saveDb();
+    return list;
+  }
+
+  function rememberQuickItem(label, unit, bizType) {
+    var clean = String(label || '').trim().slice(0, 18);
+    if (!clean) return { added: false };
+    var key = bizType === 'inventory' ? 'inventory' : 'scrap';
+    var bucket = getTenantBucket();
+    if (!bucket) return { added: false };
+    var list = getQuickItems(key);
+    bucket.dismissed_quick_items = bucket.dismissed_quick_items || { scrap: [], inventory: [] };
+    var dArr = bucket.dismissed_quick_items[key] || [];
+    var dIdx = dArr.indexOf(clean);
+    if (dIdx !== -1) dArr.splice(dIdx, 1);
+
+    var existing = list.find(function (x) { return x.label === clean; });
+    if (existing) {
+      if (unit && existing.unit !== unit) {
+        existing.unit = unit;
+        saveDb();
+      }
+      return { added: false, item: existing };
+    }
+    var item = { label: clean, unit: unit || (key === 'inventory' ? 'pcs' : 'jin'), custom: true };
+    list.push(item);
+    saveDb();
+    return { added: true, item: item };
+  }
+
+  function removeQuickItem(label, bizType) {
+    var key = bizType === 'inventory' ? 'inventory' : 'scrap';
+    var bucket = getTenantBucket();
+    if (!bucket) return { error: '未加载账套' };
+    var list = getQuickItems(key);
+    if (list.length <= 1) return { error: '至少保留 1 个常用货品' };
+    bucket.quick_items[key] = list.filter(function (x) { return x.label !== label; });
+    bucket.dismissed_quick_items = bucket.dismissed_quick_items || { scrap: [], inventory: [] };
+    bucket.dismissed_quick_items[key] = bucket.dismissed_quick_items[key] || [];
+    if (bucket.dismissed_quick_items[key].indexOf(label) === -1) {
+      bucket.dismissed_quick_items[key].push(label);
+    }
+    saveDb();
+    return { ok: true };
+  }
+
+  function resetQuickItems(bizType) {
+    var key = bizType === 'inventory' ? 'inventory' : 'scrap';
+    var bucket = getTenantBucket();
+    if (!bucket) return;
+    bucket.quick_items = bucket.quick_items || U.clone(DEFAULT_QUICK_ITEMS);
+    bucket.quick_items[key] = U.clone(DEFAULT_QUICK_ITEMS[key]);
+    bucket.dismissed_quick_items = bucket.dismissed_quick_items || { scrap: [], inventory: [] };
+    bucket.dismissed_quick_items[key] = [];
     saveDb();
   }
 
@@ -838,9 +950,20 @@
     try { Bridge.saveData(PLATFORM_KEY, JSON.stringify(_platformPublic)); } catch (e) {}
   }
 
+  function isDemoSandbox() {
+    return getActiveTenantCode() === 'DEMO2026';
+  }
+
   function resetDemoTenant() {
     _db.tenants.DEMO2026 = createDemoTenantData();
     saveDb();
+    if (_session && _session.companyCode === 'DEMO2026') {
+      var uname = (_session.user && _session.user.username) || 'boss';
+      var freshUser = _db.tenants.DEMO2026.users.find(function (u) { return u.username === uname; }) || _db.tenants.DEMO2026.users[0];
+      _session.user = U.clone(freshUser);
+      _session.mode = 'sandbox';
+      saveSession();
+    }
   }
 
   JinPan.State = {
@@ -892,6 +1015,11 @@
     getDailyCategories: getDailyCategories,
     saveDailyCategories: saveDailyCategories,
     resetDailyCategories: resetDailyCategories,
+    getQuickItems: getQuickItems,
+    rememberQuickItem: rememberQuickItem,
+    removeQuickItem: removeQuickItem,
+    resetQuickItems: resetQuickItems,
+    isDemoSandbox: isDemoSandbox,
     recalcRecordFinancials: recalcRecordFinancials,
     getCustomerDebtSummaries: getCustomerDebtSummaries,
     queueOp: queueOp,

@@ -31,27 +31,6 @@
     '国巨 0603 贴片电阻整盘', '村田 0402 MLCC电容', '工厂呆滞电子尾货'
   ];
 
-  var QUICK_CHIPS_SIMPLE = [
-    { label: '紫铜线', unit: 'jin' },
-    { label: '废黄铜', unit: 'jin' },
-    { label: '废铝', unit: 'jin' },
-    { label: '无铅锡渣', unit: 'kg' },
-    { label: '旧主板/电路板', unit: 'jin' },
-    { label: '旧电机', unit: 'jin' },
-    { label: 'IC芯片', unit: 'pcs' },
-    { label: '贴片电阻', unit: '盘' },
-    { label: '统货打包', unit: '批' }
-  ];
-
-  var QUICK_CHIPS_INV = [
-    { label: 'ST 32位单片机', unit: 'pcs' },
-    { label: 'TI 电源芯片', unit: 'pcs' },
-    { label: '国巨 0603 电阻', unit: '盘' },
-    { label: '村田 MLCC 电容', unit: 'K' },
-    { label: 'MOS管/二极管', unit: '盘' },
-    { label: '呆滞电子尾货', unit: '箱' }
-  ];
-
   function getFilteredRecords() {
     var list = State.getVisibleRecords();
     return list.filter(function (r) {
@@ -340,6 +319,8 @@
     };
 
     var isInv = isPro && state.bizType === 'inventory';
+    var quickBizKey = isInv ? 'inventory' : 'scrap';
+    state.manageQuick = false;
     var defUnit = editRec ? editRec.weight_unit : (isInv ? 'pcs' : (isPro ? 'kg' : 'jin'));
 
     var storeOpts = stores.map(function (s) {
@@ -357,9 +338,32 @@
       return '<option value="' + s.id + '" ' + (sel ? 'selected' : '') + '>[' + s.metal_symbol + '] ' + U.escHtml(s.name) + '</option>';
     }).join('');
 
-    var quickChips = (isInv ? QUICK_CHIPS_INV : QUICK_CHIPS_SIMPLE).map(function (c) {
-      return '<button type="button" class="qi-chip" data-name="' + U.escHtml(c.label) + '" data-unit="' + U.escHtml(c.unit) + '">' + U.escHtml(c.label) + '</button>';
-    }).join('');
+    function buildQuickChipsMarkup(selectedName) {
+      var list = State.getQuickItems(quickBizKey);
+      var html = list.map(function (c) {
+        var isAct = selectedName && c.label === selectedName;
+        if (state.manageQuick) {
+          return '<span class="qi-chip is-manage">' +
+            '<span>' + U.escHtml(c.label) + '</span>' +
+            (list.length > 1 ? '<button type="button" class="qi-chip-del" data-del-qi="' + U.escHtml(c.label) + '" title="移除此快捷货品">×</button>' : '') +
+          '</span>';
+        }
+        return '<button type="button" class="qi-chip ' + (isAct ? 'active' : '') + (c.custom ? ' is-custom' : '') + '" data-name="' + U.escHtml(c.label) + '" data-unit="' + U.escHtml(c.unit) + '">' +
+          (c.custom ? '<span class="qi-dot"></span>' : '') +
+          '<span>' + U.escHtml(c.label) + '</span>' +
+        '</button>';
+      }).join('');
+      if (state.manageQuick) {
+        html += '<button type="button" class="qi-chip qi-chip-manage" id="dr-btn-reset-qi">恢复默认</button>';
+        html += '<button type="button" class="qi-chip active" id="dr-btn-manage-qi">完成</button>';
+      } else {
+        html += '<button type="button" class="qi-chip qi-chip-add" id="dr-btn-add-qi">' + U.icon('plus', 12) + '<span>自定义</span></button>';
+        html += '<button type="button" class="qi-chip qi-chip-manage" id="dr-btn-manage-qi">管理</button>';
+      }
+      return html;
+    }
+
+    var quickChips = buildQuickChipsMarkup(editRec ? editRec.item_name : '');
 
     var photoSectionHtml =
       '<div class="photo-attach-row">' +
@@ -419,8 +423,30 @@
         '</div>'
       ) : '') +
 
-      // Quick-pick everyday chips
+      // Auto-learning + custom quick-pick chips
+      '<div class="qi-section-head">' +
+        '<span>常用货品</span>' +
+        '<span class="qi-hint">填入新货品保存后会自动记住</span>' +
+      '</div>' +
       '<div class="quick-item-chips" id="dr-quick-chips">' + quickChips + '</div>' +
+      '<div id="dr-inline-add-qi" class="hidden" style="margin:-6px 0 12px;padding:9px 10px;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:9px;">' +
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+          '<input type="text" id="dr-new-qi-name" maxlength="18" placeholder="新常用货品名，如：304不锈钢、镀银端子" style="flex:1;min-width:150px;padding:6px 9px;font-size:12.5px;border:1px solid #CBD5E1;border-radius:7px;">' +
+          '<select id="dr-new-qi-unit" style="padding:6px 8px;font-size:12.5px;border:1px solid #CBD5E1;border-radius:7px;background:#FFF;">' +
+            '<option value="jin" ' + (!isInv ? 'selected' : '') + '>斤</option>' +
+            '<option value="kg">公斤</option>' +
+            '<option value="g">克</option>' +
+            '<option value="t">吨</option>' +
+            '<option value="pcs" ' + (isInv ? 'selected' : '') + '>颗</option>' +
+            '<option value="K">K</option>' +
+            '<option value="盘">盘</option>' +
+            '<option value="箱">箱</option>' +
+            '<option value="批">一口价</option>' +
+          '</select>' +
+          '<button type="button" class="btn btn-gold btn-xs" id="dr-new-qi-ok">添加</button>' +
+          '<button type="button" class="btn btn-outline btn-xs" id="dr-new-qi-cancel">取消</button>' +
+        '</div>' +
+      '</div>' +
 
       '<form id="dr-order-form">' +
         '<div class="form-grid-2">' +
@@ -624,19 +650,91 @@
           };
         });
 
-        // Quick-pick item chips
-        root.querySelectorAll('#dr-quick-chips .qi-chip').forEach(function (chip) {
-          chip.onclick = function () {
-            fItem.value = chip.getAttribute('data-name');
-            var uPref = chip.getAttribute('data-unit');
-            if (uPref) {
-              fUnit.value = uPref;
-              if (uPref === '批' && !fQty.value) fQty.value = '1';
-            }
-            recalcFromPrice();
-            (uPref === '批' ? fAmt : fQty).focus();
-          };
-        });
+        // Auto-learning + custom quick-pick item chips
+        var qiWrap = root.querySelector('#dr-quick-chips');
+        var qiAddBox = root.querySelector('#dr-inline-add-qi');
+        var qiNewName = root.querySelector('#dr-new-qi-name');
+        var qiNewUnit = root.querySelector('#dr-new-qi-unit');
+
+        function refreshQuickChips() {
+          qiWrap.innerHTML = buildQuickChipsMarkup(fItem.value.trim());
+          bindQuickChips();
+        }
+
+        function bindQuickChips() {
+          qiWrap.querySelectorAll('.qi-chip[data-name]').forEach(function (chip) {
+            chip.onclick = function () {
+              fItem.value = chip.getAttribute('data-name');
+              var uPref = chip.getAttribute('data-unit');
+              if (uPref) {
+                fUnit.value = uPref;
+                if (uPref === '批' && !fQty.value) fQty.value = '1';
+              }
+              qiWrap.querySelectorAll('.qi-chip[data-name]').forEach(function (x) {
+                x.classList.toggle('active', x === chip);
+              });
+              recalcFromPrice();
+              (uPref === '批' ? fAmt : fQty).focus();
+            };
+          });
+          qiWrap.querySelectorAll('.qi-chip-del').forEach(function (btn) {
+            btn.onclick = function () {
+              var nm = btn.getAttribute('data-del-qi');
+              var res = State.removeQuickItem(nm, quickBizKey);
+              if (res && res.error) { U.toast(res.error, 'warn'); return; }
+              U.toast('已移除常用货品「' + nm + '」', 'info');
+              refreshQuickChips();
+            };
+          });
+          var btnAddQi = qiWrap.querySelector('#dr-btn-add-qi');
+          if (btnAddQi) {
+            btnAddQi.onclick = function () {
+              qiAddBox.classList.toggle('hidden');
+              if (!qiAddBox.classList.contains('hidden')) {
+                qiNewName.value = '';
+                qiNewName.focus();
+              }
+            };
+          }
+          var btnManageQi = qiWrap.querySelector('#dr-btn-manage-qi');
+          if (btnManageQi) {
+            btnManageQi.onclick = function () {
+              state.manageQuick = !state.manageQuick;
+              if (state.manageQuick) qiAddBox.classList.add('hidden');
+              refreshQuickChips();
+            };
+          }
+          var btnResetQi = qiWrap.querySelector('#dr-btn-reset-qi');
+          if (btnResetQi) {
+            btnResetQi.onclick = function () {
+              State.resetQuickItems(quickBizKey);
+              state.manageQuick = false;
+              U.toast('已恢复默认常用货品', 'info');
+              refreshQuickChips();
+            };
+          }
+        }
+        bindQuickChips();
+
+        function confirmAddQuickItem() {
+          var clean = (qiNewName.value || '').trim();
+          if (!clean) { U.toast('请输入货品名称', 'warn'); qiNewName.focus(); return; }
+          var uVal = qiNewUnit.value || (isInv ? 'pcs' : 'jin');
+          State.rememberQuickItem(clean, uVal, quickBizKey);
+          fItem.value = clean;
+          fUnit.value = uVal;
+          if (uVal === '批' && !fQty.value) fQty.value = '1';
+          qiAddBox.classList.add('hidden');
+          refreshQuickChips();
+          recalcFromPrice();
+          U.toast('已添加常用货品「' + clean + '」', 'success');
+          (uVal === '批' ? fAmt : fQty).focus();
+        }
+        var btnQiOk = root.querySelector('#dr-new-qi-ok');
+        var btnQiCancel = root.querySelector('#dr-new-qi-cancel');
+        if (btnQiOk) btnQiOk.onclick = confirmAddQuickItem;
+        if (btnQiCancel) btnQiCancel.onclick = function () { qiAddBox.classList.add('hidden'); };
+        if (qiNewName) qiNewName.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); confirmAddQuickItem(); } };
 
         // Lump sum pill
         if (btnLump) {
@@ -840,9 +938,15 @@
           }
 
           Api.saveRecord(recData, !editRec, initPayObj).then(function (savedRec) {
+            var remembered = State.rememberQuickItem(recData.item_name, recData.weight_unit, quickBizKey);
             Bridge.haptic('success');
             U.closeModal();
-            U.toast(editRec ? '单据已更新' : '收货入账成功', 'success');
+            var okMsg = editRec
+              ? '单据已更新'
+              : (remembered && remembered.added
+                  ? ('收货入账成功 · 已自动记住常用货品「' + recData.item_name + '」')
+                  : '收货入账成功');
+            U.toast(okMsg, 'success');
             renderView();
             if (openReceiptAfter && savedRec) {
               setTimeout(function () { showReceiptPreviewModal(savedRec); }, 80);
@@ -899,53 +1003,56 @@
         : '';
 
       var actionsHtml =
-        '<button class="btn btn-xs btn-soft-gold act-png" data-id="' + r.id + '">凭证</button>' +
-        (r.debt_amount > 0 && perms.can_record_payment ? ('<button class="btn btn-xs btn-soft-success act-pay" data-id="' + r.id + '">付款</button>') : '') +
-        (curRem > 0 ? ('<button class="btn btn-xs btn-soft-info act-outbound" data-id="' + r.id + '">出库</button>') : '') +
-        (canEdit ? ('<button class="btn btn-xs btn-outline act-edit" data-id="' + r.id + '">改</button>') : '') +
-        (boss ? ('<button class="btn btn-xs btn-soft-danger act-del" data-id="' + r.id + '">删</button>') : '');
+        '<button type="button" class="act-btn act-png" data-id="' + r.id + '">凭证</button>' +
+        (r.debt_amount > 0 && perms.can_record_payment ? ('<button type="button" class="act-btn act-btn-pay act-pay" data-id="' + r.id + '">付款</button>') : '') +
+        (curRem > 0 ? ('<button type="button" class="act-btn act-btn-out act-outbound" data-id="' + r.id + '">出库</button>') : '') +
+        (canEdit ? ('<button type="button" class="act-btn act-btn-muted act-edit" data-id="' + r.id + '">改</button>') : '') +
+        (boss ? ('<button type="button" class="act-btn act-btn-danger act-del" data-id="' + r.id + '">删</button>') : '');
+
+      var subMetaText = [r.receive_date, specLine, r.notes].filter(Boolean).join(' · ');
 
       if (!isPro) {
         tableRowsHtml +=
           '<tr>' +
-            '<td><div style="display:flex;align-items:center;gap:10px;">' + thumbHtml +
-              '<div>' +
-                '<div style="font-weight:700;color:#0F1E36;">' + U.escHtml(r.item_name) +
-                  (isInv ? ' <span class="badge badge-blue" style="margin-left:4px;">电子库存</span>' : '') +
+            '<td><div style="display:flex;align-items:center;gap:10px;min-width:0;">' + thumbHtml +
+              '<div style="min-width:0;">' +
+                '<div style="font-weight:700;color:#0F1E36;display:flex;align-items:center;gap:6px;">' +
+                  '<span class="cell-title-clamp">' + U.escHtml(r.item_name) + '</span>' +
+                  (isInv ? '<span class="badge badge-blue" style="font-size:10.5px;padding:1px 6px;">电子库存</span>' : '') +
                 '</div>' +
-                '<div style="font-size:11.5px;color:#64748B;margin-top:2px;">' + U.escHtml(r.receive_date) +
+                '<div class="cell-sub-clamp" title="' + U.escHtml(subMetaText) + '">' + U.escHtml(r.receive_date) +
                   (specLine ? (' · <span style="color:#0F766E;">' + U.escHtml(specLine) + '</span>') : '') +
                   (r.notes ? (' · ' + U.escHtml(r.notes)) : '') +
                 '</div>' +
               '</div>' +
             '</div></td>' +
-            '<td class="num text-right"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b>' +
+            '<td class="num text-right" style="white-space:nowrap;"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b>' +
               '<div style="font-size:11px;color:#64748B;">' + (r.weight_unit === '批' ? '一口价' : (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价')) + '</div></td>' +
-            '<td class="num text-right"><b>' + U.fmtMoney(r.amount) + '</b>' +
-              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#059669;">已结清</div>') + '</td>' +
-            '<td><b>' + U.escHtml(r.client_name || '散客') + '</b></td>' +
-            '<td><span class="badge ' + stockBadge + '">' + U.escHtml(r.stock_status) + '</span> <span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></td>' +
-            '<td><div class="action-btns">' + actionsHtml + '</div></td>' +
+            '<td class="num text-right" style="white-space:nowrap;"><b>' + U.fmtMoney(r.amount) + '</b>' +
+              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#059669;white-space:nowrap;">已结清</div>') + '</td>' +
+            '<td><div class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + U.escHtml(r.client_name || '散客') + '</div></td>' +
+            '<td style="white-space:nowrap;"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
+            '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
           '</tr>';
       } else {
         tableRowsHtml +=
           '<tr>' +
             '<td class="num" style="white-space:nowrap;"><div><b>' + U.escHtml(r.receive_date) + '</b></div><div style="font-size:11px;color:#64748B;">' + U.escHtml(r.id) + '</div></td>' +
-            '<td><span class="badge" style="background:' + th.bg + ';color:' + th.title + ';border:1px solid ' + th.border + ';">' + U.escHtml(r.zone) + '</span>' + (isInv ? '<div style="margin-top:3px;"><span class="badge badge-blue">电子库存</span></div>' : '') + '</td>' +
-            '<td><div style="display:flex;align-items:center;gap:9px;">' + thumbHtml +
-              '<div><b>' + U.escHtml(r.item_name) + '</b>' +
-                (specLine ? ('<div style="font-size:11px;color:#0F766E;font-weight:600;">' + U.escHtml(specLine) + '</div>') : '') +
-                (r.strategy_snapshot ? ('<div style="font-size:11px;color:#64748B;">' + U.escHtml(r.strategy_snapshot) + '</div>') : '') +
-                (r.notes ? ('<div style="font-size:11px;color:#64748B;">' + U.escHtml(r.notes) + '</div>') : '') +
+            '<td style="white-space:nowrap;"><span class="badge" style="background:' + th.bg + ';color:' + th.title + ';border:1px solid ' + th.border + ';">' + U.escHtml(r.zone) + '</span>' + (isInv ? '<div style="margin-top:3px;"><span class="badge badge-blue">电子库存</span></div>' : '') + '</td>' +
+            '<td><div style="display:flex;align-items:center;gap:9px;min-width:0;">' + thumbHtml +
+              '<div style="min-width:0;"><b>' + U.escHtml(r.item_name) + '</b>' +
+                (specLine ? ('<div class="cell-sub-clamp" style="color:#0F766E;font-weight:600;" title="' + U.escHtml(specLine) + '">' + U.escHtml(specLine) + '</div>') : '') +
+                (r.strategy_snapshot ? ('<div class="cell-sub-clamp" title="' + U.escHtml(r.strategy_snapshot) + '">' + U.escHtml(r.strategy_snapshot) + '</div>') : '') +
+                (r.notes ? ('<div class="cell-sub-clamp" title="' + U.escHtml(r.notes) + '">' + U.escHtml(r.notes) + '</div>') : '') +
               '</div>' +
             '</div></td>' +
-            '<td class="num text-right"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b><div style="font-size:11px;color:#64748B;">' + U.escHtml(qtySub) + '</div></td>' +
-            '<td class="num text-right">' + (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '<div style="font-size:10.5px;color:#64748B;">/' + U.unitShortLabel(r.weight_unit) + '</div>') : '<span class="text-muted">议价</span>') + '</td>' +
-            '<td class="num text-right"><b>' + U.fmtMoney(r.amount) + '</b>' +
-              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#047857;">付 ' + U.fmtMoney(r.paid_amount) + '</div>') + '</td>' +
-            '<td><b>' + U.escHtml(r.client_name || '散客') + '</b>' + (r.client_tier === 'vip' ? ' <span class="badge badge-gold">VIP</span>' : '') + '<div style="font-size:11px;color:#64748B;">' + U.escHtml(stName) + ' · ' + U.escHtml(r.salesperson_name || '') + '</div></td>' +
-            '<td><span class="badge ' + stockBadge + '">' + U.escHtml(r.stock_status) + '</span> <span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></td>' +
-            '<td><div class="action-btns">' + actionsHtml + '</div></td>' +
+            '<td class="num text-right" style="white-space:nowrap;"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b><div style="font-size:11px;color:#64748B;">' + U.escHtml(qtySub) + '</div></td>' +
+            '<td class="num text-right" style="white-space:nowrap;">' + (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '<div style="font-size:10.5px;color:#64748B;">/' + U.unitShortLabel(r.weight_unit) + '</div>') : '<span class="text-muted">议价</span>') + '</td>' +
+            '<td class="num text-right" style="white-space:nowrap;"><b>' + U.fmtMoney(r.amount) + '</b>' +
+              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#047857;white-space:nowrap;">付 ' + U.fmtMoney(r.paid_amount) + '</div>') + '</td>' +
+            '<td style="white-space:nowrap;"><b>' + U.escHtml(r.client_name || '散客') + '</b>' + (r.client_tier === 'vip' ? ' <span class="badge badge-gold">VIP</span>' : '') + '<div style="font-size:11px;color:#64748B;">' + U.escHtml(stName) + ' · ' + U.escHtml(r.salesperson_name || '') + '</div></td>' +
+            '<td style="white-space:nowrap;"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
+            '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
           '</tr>';
       }
 
@@ -1086,9 +1193,9 @@
             '<button type="button" class="chip-filter ' + (_filters.settle_status === 'UNPAID_ANY' ? 'active' : '') + '" data-qchip="unpaid">未结欠款</button>' +
             '<button type="button" class="chip-filter ' + (_filters.business_type === 'inventory' ? 'active' : '') + '" data-qchip="inv">电子库存</button>' +
           '</div>' +
-          '<div class="flex-row">' +
+          '<div class="flex-row" style="margin-left:auto;">' +
+            (!isPro ? ('<span class="wb-summary-inline num">共 <b>' + filtered.length + '</b> 笔 · 合计 <b>' + U.fmtMoney(filteredAmt) + '</b></span>') : '') +
             (isPro && boss ? '<button type="button" class="btn btn-xs btn-outline" id="btn-import-legacy">' + U.icon('upload', 13) + ' 导入旧账</button>' : '') +
-            '<button type="button" class="btn btn-gold btn-sm" id="btn-workbench-new-order">' + U.icon('plus', 15) + ' 开收货单</button>' +
           '</div>' +
         '</div>' +
 
@@ -1109,12 +1216,7 @@
             '<button type="button" class="btn btn-xs btn-outline" id="btn-flt-clear">重置筛选</button>' +
             '<span class="text-muted num" style="margin-left:auto;font-size:12px;">当前 ' + filtered.length + ' 笔 · 合计 <b>' + U.fmtMoney(filteredAmt) + '</b></span>' +
           '</div>'
-        ) : (
-          '<div style="padding:8px 16px;background:#FFFFFF;border-bottom:1px solid #EEF2F6;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#64748B;">' +
-            '<span>共筛选出 <b style="color:#0F1E36;">' + filtered.length + '</b> 笔收货记录</span>' +
-            '<span class="num">合计金额 <b style="color:#0F1E36;">' + U.fmtMoney(filteredAmt) + '</b></span>' +
-          '</div>'
-        )) +
+        ) : '') +
 
         '<div class="table-wrap desktop-table-only">' +
           '<table class="data-table">' +

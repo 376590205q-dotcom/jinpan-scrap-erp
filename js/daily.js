@@ -496,8 +496,8 @@
               '</div>' +
               '<div class="daily-row-right">' +
                 '<span class="num daily-amt ' + (isInc ? 'down' : 'up') + '">' + (isInc ? '+' : '-') + U.fmtMoney(it.amount, false) + '</span>' +
-                '<button type="button" class="btn btn-xs btn-outline act-dl-edit" data-id="' + it.id + '">改</button>' +
-                '<button type="button" class="btn btn-xs btn-soft-danger act-dl-del" data-id="' + it.id + '">删</button>' +
+                '<button type="button" class="act-btn act-btn-muted act-dl-edit" data-id="' + it.id + '">改</button>' +
+                '<button type="button" class="act-btn act-btn-danger act-dl-del" data-id="' + it.id + '">删</button>' +
               '</div>' +
             '</div>'
           );
@@ -543,10 +543,12 @@
     root.innerHTML =
       '<div class="flex-between mb-12" style="flex-wrap:wrap;gap:10px;">' +
         '<div class="month-nav">' +
-          '<button type="button" class="btn btn-xs btn-outline" id="dl-prev-m">上月</button>' +
-          '<span class="month-nav-title num">' + monthTitle + '</span>' +
-          '<button type="button" class="btn btn-xs btn-outline" id="dl-next-m">下月</button>' +
-          '<button type="button" class="btn btn-xs btn-outline" id="dl-curr-m">回到本月</button>' +
+          '<div class="month-stepper">' +
+            '<button type="button" class="ms-btn" id="dl-prev-m" title="上个月">‹</button>' +
+            '<span class="month-nav-title num">' + monthTitle + '</span>' +
+            '<button type="button" class="ms-btn" id="dl-next-m" title="下个月">›</button>' +
+          '</div>' +
+          '<button type="button" class="act-btn act-btn-muted" id="dl-curr-m">本月</button>' +
         '</div>' +
         '<div class="flex-row">' +
           '<button type="button" class="btn btn-outline btn-sm" id="dl-manage-cats">' + U.icon('sliders', 14) + ' 管理分类</button>' +

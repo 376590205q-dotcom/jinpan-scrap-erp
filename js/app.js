@@ -174,7 +174,7 @@
           '</div>' +
           (showDemo ? (
           '<div class="demo-box">' +
-            '<div class="demo-box-title">' + U.icon('crown', 14) + ' 免注册快速体验演示账本</div>' +
+            '<div class="demo-box-title">' + U.icon('crown', 14) + ' 免注册 · 本地独立演示沙盒（不串台）</div>' +
             '<button type="button" class="btn btn-gold" data-demo-user="boss" style="width:100%;justify-content:space-between;padding:10px 14px;">' +
               '<span>立即体验 · 老板完整视角</span>' +
               '<span>进入工作台 →</span>' +
@@ -326,22 +326,24 @@
       meta.textContent = compName + ' · ' + u.display_name + '（' + (u.role === 'boss' ? '老板' : '业务员 · ' + storeName) + '）';
     }
 
-    // Subtle Demo Context Bar (ONLY visible in DEMO2026; completely hidden for real customers)
+    // Subtle Demo Sandbox Context Bar (ONLY visible in DEMO2026; completely hidden for real customers)
     var sw = document.getElementById('demo-role-switcher');
     if (sw) {
-      if (State.getActiveTenantCode() === 'DEMO2026') {
+      if (State.isDemoSandbox()) {
         sw.classList.remove('hidden');
         sw.innerHTML =
           '<div class="dcb-left">' +
-            U.icon('shield', 14) +
-            '<span><b>演示体验模式</b> · 切换视角：</span>' +
+            '<span class="dcb-tag">' + U.icon('shield', 12) + ' 本地演示沙盒</span>' +
             '<div class="dcb-actions">' +
               '<button type="button" class="dcb-pill ' + (u.username === 'boss' ? 'active' : '') + '" data-du="boss">老板 · 王总</button>' +
-              '<button type="button" class="dcb-pill ' + (u.username === 'sales1' ? 'active' : '') + '" data-du="sales1">业务员 · 李明(深圳)</button>' +
-              '<button type="button" class="dcb-pill ' + (u.username === 'sales2' ? 'active' : '') + '" data-du="sales2">业务员 · 陈强(东莞)</button>' +
+              '<button type="button" class="dcb-pill ' + (u.username === 'sales1' ? 'active' : '') + '" data-du="sales1">业务员 · 李明</button>' +
+              '<button type="button" class="dcb-pill ' + (u.username === 'sales2' ? 'active' : '') + '" data-du="sales2">业务员 · 陈强</button>' +
             '</div>' +
           '</div>' +
-          '<button type="button" class="dcb-pill" id="btn-demo-go-reg" style="background:#0F1E36;color:#FDE6A4;border-color:#0F1E36;">免费开通自己的账本 →</button>';
+          '<div class="dcb-actions">' +
+            '<button type="button" class="dcb-link" id="btn-demo-reset">' + U.icon('refresh', 12) + ' 重置演示</button>' +
+            '<button type="button" class="dcb-cta" id="btn-demo-go-reg">开通正式账本 →</button>' +
+          '</div>';
 
         sw.querySelectorAll('[data-du]').forEach(function (b) {
           b.onclick = function () {
@@ -354,6 +356,15 @@
             });
           };
         });
+        var btnReset = sw.querySelector('#btn-demo-reset');
+        if (btnReset) {
+          btnReset.onclick = function () {
+            State.resetDemoTenant();
+            U.toast('演示沙盒已恢复初始样板数据', 'success');
+            renderHeaderUser();
+            renderCurrentTab();
+          };
+        }
         var goReg = sw.querySelector('#btn-demo-go-reg');
         if (goReg) {
           goReg.onclick = function () {
@@ -378,7 +389,10 @@
 
     btn.className = 'sync-pill';
     var txt = btn.querySelector('.sync-text');
-    if (!Api.isCloudMode()) {
+    if (State.isDemoSandbox()) {
+      btn.classList.add('local');
+      txt.textContent = '演示沙盒';
+    } else if (!Api.isCloudMode()) {
       btn.classList.add('local');
       txt.textContent = '本地模式';
     } else if (conflicts > 0) {
@@ -419,6 +433,7 @@
                 '<button class="btn btn-sm ' + (u.username === 'boss' ? 'btn-primary' : 'btn-outline') + ' mm-role" data-du="boss">老板视角 · 王总（全部3门店）</button>' +
                 '<button class="btn btn-sm ' + (u.username === 'sales1' ? 'btn-primary' : 'btn-outline') + ' mm-role" data-du="sales1">业务员 · 李明（深圳总店）</button>' +
                 '<button class="btn btn-sm ' + (u.username === 'sales2' ? 'btn-primary' : 'btn-outline') + ' mm-role" data-du="sales2">业务员 · 陈强（东莞分店）</button>' +
+                '<button class="btn btn-sm btn-outline" id="mm-reset-demo">' + U.icon('refresh', 13) + ' 重置演示沙盒数据</button>' +
               '</div>' +
             '</div>'
           ) : '') +
@@ -444,6 +459,14 @@
         var mmLegal = root.querySelector('#mm-legal');
         if (mmLegal) mmLegal.onclick = function () { U.closeModal(); openLegalModal('terms'); };
         root.querySelector('#mm-logout').onclick = function () { U.closeModal(); logout(); };
+        var mmReset = root.querySelector('#mm-reset-demo');
+        if (mmReset) mmReset.onclick = function () {
+          State.resetDemoTenant();
+          U.closeModal();
+          U.toast('演示沙盒已恢复初始样板数据', 'success');
+          renderHeaderUser();
+          renderCurrentTab();
+        };
         root.querySelectorAll('.mm-role').forEach(function (b) {
           b.onclick = function () {
             Api.login('DEMO2026', b.getAttribute('data-du'), '123456').then(function () {
@@ -551,7 +574,7 @@
       bodyHtml:
         '<div class="notice-banner ' + (lic.expired ? 'notice-red' : 'notice-gold') + '">' +
           '<span>' + (lic.is_demo
-            ? '<b>当前处于公共演示环境（DEMO2026）</b>：点击下方「免费注册 7 天试用」即可拥有独立的私有账本与云同步，满意后再输入激活码升级正式版。'
+            ? '<b>当前处于本地独立演示沙盒（DEMO2026）</b>：您可以随意开单、改价、删单体验，所有操作仅存本机、不串台；点击下方「免费注册 7 天试用」即可开通专属云端同步账本。'
             : lic.suspended
               ? '<b>您的企业账号已被暂停使用</b>，请联系客服处理。'
               : lic.expired
@@ -640,6 +663,11 @@
   }
 
   function enterMainApp() {
+    // Automatically migrate any old cloud-mode DEMO2026 session to isolated local sandbox
+    var curSess = State.getSession();
+    if (curSess && curSess.companyCode === 'DEMO2026' && curSess.mode !== 'sandbox') {
+      State.resetDemoTenant();
+    }
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-shell').classList.remove('hidden');
     applyUiMode();
@@ -652,7 +680,7 @@
     if (State.isLicenseLocked()) {
       setTimeout(function () { openLicenseModal(true); }, 350);
     }
-    if (Api.isCloudMode()) {
+    if (!State.isDemoSandbox() && Api.isCloudMode()) {
       var sess = State.getSession();
       if (sess && sess.mode === 'cloud') {
         Api.syncNow(true).then(function () { updateLicenseBadge(); renderCurrentTab(); }).catch(function () {});
@@ -695,7 +723,9 @@
     var btnSync = document.getElementById('sync-status-btn');
     if (btnSync) {
       btnSync.onclick = function () {
-        if (!Api.isCloudMode()) {
+        if (State.isDemoSandbox()) {
+          U.toast('演示沙盒数据仅存在本机，不影响他人；点上方「重置演示」可随时恢复初始数据', 'info');
+        } else if (!Api.isCloudMode()) {
           switchTab('admin', 'sync');
           U.toast('当前为本地模式，可在此配置云同步服务器', 'info');
         } else {

@@ -114,6 +114,31 @@
     var uname = (username || '').trim();
     var pwd = String(password || '');
 
+    // DEMO2026 runs strictly as an isolated Pure Local Sandbox (zero cloud pollution or quota usage)
+    if (code === 'DEMO2026') {
+      return new Promise(function (resolve, reject) {
+        var db = State.getDb();
+        if (!db.tenants.DEMO2026 || db.tenants.DEMO2026._sandbox_v !== 430) {
+          db.tenants.DEMO2026 = State.createDemoTenantData();
+          State.saveDb();
+        }
+        var bucket = db.tenants.DEMO2026;
+        var user = (bucket.users || []).find(function (u) {
+          return u.username === uname && u.status !== 'disabled';
+        });
+        if (!user || user.password !== pwd) {
+          return reject(new Error('演示账号或密码不正确（演示密码均为 123456）'));
+        }
+        State.setSession({
+          companyCode: 'DEMO2026',
+          token: 'sandbox_' + U.genId('TK'),
+          user: U.clone(user),
+          mode: 'sandbox'
+        });
+        resolve({ user: user, tenant: bucket.tenant, stores: bucket.stores, sandbox: true });
+      });
+    }
+
     if (isCloudMode()) {
       return httpJson('POST', '/api/v1/auth/login', {
         company_code: code,
@@ -214,6 +239,7 @@
   }
 
   function syncPull(fullReset) {
+    if (State.isDemoSandbox()) return Promise.resolve({ skipped: true, sandbox: true });
     var sess = State.getSession();
     var bucket = State.getTenantBucket();
     if (!isCloudMode() || !sess || !sess.token || sess.mode !== 'cloud' || !bucket) {
@@ -266,6 +292,7 @@
   }
 
   function syncPush() {
+    if (State.isDemoSandbox()) return Promise.resolve({ skipped: true, sandbox: true });
     var sess = State.getSession();
     var bucket = State.getTenantBucket();
     if (!isCloudMode() || !sess || sess.mode !== 'cloud' || !bucket) {
@@ -301,6 +328,10 @@
 
   function syncNow(silent) {
     if (_syncInFlight) return Promise.resolve();
+    if (State.isDemoSandbox()) {
+      if (!silent) U.toast('当前为本地独立演示沙盒，您的操作仅保存在本机，不会影响其他体验者', 'info');
+      return Promise.resolve({ mode: 'sandbox' });
+    }
     if (!isCloudMode()) {
       if (!silent) U.toast('当前为本地优先模式，数据已实时保存在本地', 'info');
       return Promise.resolve({ mode: 'local' });
