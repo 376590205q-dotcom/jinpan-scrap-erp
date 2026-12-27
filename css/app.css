@@ -702,12 +702,15 @@ table.data-table th {
   font-size: 12px;
 }
 table.data-table td {
-  padding: 10px 10px;
+  padding: 11px 10px;
   border-bottom: 1px solid #EEF2F6;
   vertical-align: middle;
 }
+table.data-table td.num {
+  white-space: nowrap;
+}
 table.data-table tbody tr:hover { background: #F8FAFC; }
-.action-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+.action-btns { display: flex; gap: 5px; flex-wrap: nowrap; white-space: nowrap; }
 
 /* Mobile Card List (auto replaces wide table on <768px) */
 .mobile-cards { display: none; }
