@@ -11,6 +11,20 @@
   var STORAGE_KEY = 'jinpan_pro_v3_db';
   var SESSION_KEY = 'jinpan_pro_v3_session';
   var CONFIG_KEY = 'jinpan_pro_v3_config';
+  var PLATFORM_KEY = 'jinpan_pro_v3_platform';
+
+  var _platformPublic = {
+    default_trial_days: 7,
+    contact_wechat: '请联系软件客服获取激活码',
+    contact_phone: '',
+    pricing_notice: '个体老板版 ¥199/年（1店1人） · 团队多店版 ¥580/年（10店30人） · 旗舰定制版 ¥1980',
+    allow_public_register: true,
+    show_demo_entry: true
+  };
+  try {
+    var savedPub = Bridge.loadData(PLATFORM_KEY);
+    if (savedPub) _platformPublic = Object.assign(_platformPublic, JSON.parse(savedPub));
+  } catch (e) {}
 
   function createDemoTenantData() {
     var today = U.todayStr();
@@ -70,7 +84,9 @@
         { id: 'zn_1', tenant_id: 'ten_demo', name: '下炉料', subtitle: '熔炼入炉', color_index: 0, sort_order: 0, version: 1, updated_at: now, deleted: 0 },
         { id: 'zn_2', tenant_id: 'ten_demo', name: '非下炉料', subtitle: '拆解/分选', color_index: 1, sort_order: 1, version: 1, updated_at: now, deleted: 0 },
         { id: 'zn_3', tenant_id: 'ten_demo', name: '分金料', subtitle: '提纯精炼', color_index: 2, sort_order: 2, version: 1, updated_at: now, deleted: 0 },
-        { id: 'zn_4', tenant_id: 'ten_demo', name: '钯金专线', subtitle: 'MLCC/催化剂', color_index: 4, sort_order: 3, version: 1, updated_at: now, deleted: 0 }
+        { id: 'zn_4', tenant_id: 'ten_demo', name: '钯金专线', subtitle: 'MLCC/催化剂', color_index: 4, sort_order: 3, version: 1, updated_at: now, deleted: 0 },
+        { id: 'zn_5', tenant_id: 'ten_demo', name: 'IC芯片库存', subtitle: '原装/呆滞/拆机IC', color_index: 5, sort_order: 4, version: 1, updated_at: now, deleted: 0 },
+        { id: 'zn_6', tenant_id: 'ten_demo', name: '阻容感尾货', subtitle: '贴片电阻/电容/接插件', color_index: 7, sort_order: 5, version: 1, updated_at: now, deleted: 0 }
       ],
       strategies: [
         {
@@ -103,6 +119,22 @@
           default_grade: 3.5, coeff: 0.88, deduct_per_metal_unit: 8.0, process_fee_per_kg: 25.0,
           vip_bonus_pct: 1.5, floor_price_per_kg: 0, enabled: 1,
           notes: '广期钯主连×0.88扣8元/g，按g/kg含量折算公斤收购价',
+          version: 1, updated_at: now, deleted: 0
+        },
+        {
+          id: 'ps_sn', tenant_id: 'ten_demo', name: '无铅锡渣/锡条 · 沪锡联动策略',
+          metal_symbol: 'SN0', zone_name: '非下炉料', calc_mode: 'grade_linked', grade_unit: 'pct',
+          default_grade: 96.5, coeff: 0.86, deduct_per_metal_unit: 5.0, process_fee_per_kg: 3.0,
+          vip_bonus_pct: 0.8, floor_price_per_kg: 30, enabled: 1,
+          notes: '沪锡主连(元/吨÷1000)×0.86扣5元/kg，按含锡百分比折算',
+          version: 1, updated_at: now, deleted: 0
+        },
+        {
+          id: 'ps_al', tenant_id: 'ten_demo', name: '铝散热片/铝壳 · 沪铝联动策略',
+          metal_symbol: 'AL0', zone_name: '非下炉料', calc_mode: 'grade_linked', grade_unit: 'pct',
+          default_grade: 95.0, coeff: 0.85, deduct_per_metal_unit: 0.5, process_fee_per_kg: 0.3,
+          vip_bonus_pct: 0.5, floor_price_per_kg: 5, enabled: 1,
+          notes: '沪铝主连(元/吨÷1000)×0.85扣0.5元/kg，按含铝百分比折算',
           version: 1, updated_at: now, deleted: 0
         }
       ],
@@ -214,6 +246,42 @@
           client_name: '佛山南海周老板', client_phone: '13825559900', client_tier: 'vip',
           settle_status: '未结算', stock_status: '在库', due_date: future1,
           notes: '高纯度银阳极残板，实测Ag 92%，约定月底统一打款', version: 1, created_at: now, updated_at: now, deleted: 0
+        },
+        {
+          id: 'KC202612260001', tenant_id: 'ten_demo', store_id: 'st_sz', salesperson_id: 'usr_sales1', salesperson_name: '李明',
+          business_type: 'inventory', part_number: 'STM32F103C8T6', brand: 'ST 意法', package_type: 'LQFP-48',
+          date_code: '2324+', condition_grade: '全新原装', warehouse_bin: 'A1-03',
+          receive_date: today, zone: 'IC芯片库存', item_name: 'ST 32位单片机主控IC',
+          weight_value: 2500, weight_unit: 'pcs', weight_kg: 0, shipped_qty: 500, remaining_qty: 2000,
+          strategy_id: '', strategy_snapshot: '', metal_grade: 0,
+          unit_price_per_kg: 4.80, amount: 12000.00, paid_amount: 12000.00, debt_amount: 0,
+          client_name: '华强北鑫源电子', client_phone: '13823118899', client_tier: 'vip',
+          settle_status: '已结清', stock_status: '部分出货', due_date: today,
+          notes: '整盘原装真空包装，已出500pcs给贸易商，剩余2000pcs在A1-03货架', version: 1, created_at: now, updated_at: now, deleted: 0
+        },
+        {
+          id: 'KC202612250002', tenant_id: 'ten_demo', store_id: 'st_sz', salesperson_id: 'usr_sales1', salesperson_name: '李明',
+          business_type: 'inventory', part_number: 'RC0603FR-0710KL', brand: 'YAGEO 国巨', package_type: '0603',
+          date_code: '2408+', condition_grade: '全新原装', warehouse_bin: 'B2-11',
+          receive_date: d1, zone: '阻容感尾货', item_name: '0603 10K 1% 贴片电阻整盘',
+          weight_value: 120, weight_unit: '盘', weight_kg: 0, shipped_qty: 0, remaining_qty: 120,
+          strategy_id: '', strategy_snapshot: '', metal_grade: 0,
+          unit_price_per_kg: 18.50, amount: 2220.00, paid_amount: 1000.00, debt_amount: 1220.00,
+          client_name: '宝安创智SMT代工厂', client_phone: '13714556622', client_tier: 'normal',
+          settle_status: '已付定金', stock_status: '在库', due_date: future1,
+          notes: '每盘5K共600K，工厂产线呆滞尾货，标签完整', version: 1, created_at: now, updated_at: now, deleted: 0
+        },
+        {
+          id: 'KC202612240003', tenant_id: 'ten_demo', store_id: 'st_dg', salesperson_id: 'usr_sales2', salesperson_name: '陈强',
+          business_type: 'inventory', part_number: 'GRM155R71C104KA88D', brand: 'Murata 村田', package_type: '0402',
+          date_code: '2340+', condition_grade: '散新/尾数', warehouse_bin: 'C1-05',
+          receive_date: d2, zone: '阻容感尾货', item_name: '0402 100nF 16V X7R 贴片电容',
+          weight_value: 850, weight_unit: 'K', weight_kg: 0, shipped_qty: 0, remaining_qty: 850,
+          strategy_id: '', strategy_snapshot: '', metal_grade: 0,
+          unit_price_per_kg: 6.20, amount: 5270.00, paid_amount: 5270.00, debt_amount: 0,
+          client_name: '东莞松山湖电子仓', client_phone: '13631229900', client_tier: 'vip',
+          settle_status: '已结清', stock_status: '在库', due_date: d2,
+          notes: '村田原装贴片MLCC电容尾货，防潮袋封装', version: 1, created_at: now, updated_at: now, deleted: 0
         }
       ],
       payments: [
@@ -518,26 +586,55 @@
     });
   }
 
-  function registerLocalTenant(companyName, bossName, username, password, phone, inviteCode) {
+  function registerLocalTenant(companyName, bossName, username, password, phone, inviteCode, industryMode) {
     var code = (inviteCode || '').trim().toUpperCase();
     if (!code) code = 'GS' + String(Math.floor(1000 + Math.random() * 9000));
     if (_db.tenants[code]) {
       throw new Error('企业邀请码 ' + code + ' 已存在，请更换或直接登录');
     }
     var now = U.nowIso();
+    var mode = industryMode || 'both';
+    var trialDays = _platformPublic.default_trial_days || 7;
+    var expiresAt = new Date(Date.now() + trialDays * 86400000).toISOString();
     var tenId = 'ten_' + code.toLowerCase();
     var stId = 'st_' + code.toLowerCase() + '_hq';
     var bossId = 'usr_' + code.toLowerCase() + '_boss';
     var demoSeed = createDemoTenantData();
+    var starterZones = mode === 'inventory'
+      ? [
+          { id: U.genId('zn_'), tenant_id: tenId, name: 'IC芯片库存', subtitle: 'MCU/电源/存储IC', color_index: 5, sort_order: 0, version: 1, updated_at: now, deleted: 0 },
+          { id: U.genId('zn_'), tenant_id: tenId, name: '阻容感尾货', subtitle: '贴片电阻/MLCC/电感', color_index: 7, sort_order: 1, version: 1, updated_at: now, deleted: 0 },
+          { id: U.genId('zn_'), tenant_id: tenId, name: '二三极管/连接器', subtitle: 'MOS管/接插件', color_index: 1, sort_order: 2, version: 1, updated_at: now, deleted: 0 },
+          { id: U.genId('zn_'), tenant_id: tenId, name: '工厂呆滞统货', subtitle: '整批退港/尾货打包', color_index: 0, sort_order: 3, version: 1, updated_at: now, deleted: 0 }
+        ]
+      : mode === 'scrap'
+      ? [
+          { id: U.genId('zn_'), tenant_id: tenId, name: '下炉料', subtitle: '熔炼入炉', color_index: 0, sort_order: 0, version: 1, updated_at: now, deleted: 0 },
+          { id: U.genId('zn_'), tenant_id: tenId, name: '非下炉料', subtitle: '拆解/分选', color_index: 1, sort_order: 1, version: 1, updated_at: now, deleted: 0 },
+          { id: U.genId('zn_'), tenant_id: tenId, name: '分金料', subtitle: '提纯精炼', color_index: 2, sort_order: 2, version: 1, updated_at: now, deleted: 0 }
+        ]
+      : [
+          { id: U.genId('zn_'), tenant_id: tenId, name: '下炉料', subtitle: '熔炼入炉', color_index: 0, sort_order: 0, version: 1, updated_at: now, deleted: 0 },
+          { id: U.genId('zn_'), tenant_id: tenId, name: '非下炉料', subtitle: '拆解/分选', color_index: 1, sort_order: 1, version: 1, updated_at: now, deleted: 0 },
+          { id: U.genId('zn_'), tenant_id: tenId, name: '分金料', subtitle: '提纯精炼', color_index: 2, sort_order: 2, version: 1, updated_at: now, deleted: 0 },
+          { id: U.genId('zn_'), tenant_id: tenId, name: 'IC芯片库存', subtitle: '原装/呆滞/拆机IC', color_index: 5, sort_order: 3, version: 1, updated_at: now, deleted: 0 },
+          { id: U.genId('zn_'), tenant_id: tenId, name: '阻容感尾货', subtitle: '贴片电阻/电容/接插件', color_index: 7, sort_order: 4, version: 1, updated_at: now, deleted: 0 }
+        ];
 
     _db.tenants[code] = {
       tenant: {
         id: tenId,
         company_name: companyName.trim(),
-        receipt_title: '贵金属废料收货入库凭证',
-        receipt_footer: companyName.trim() + '  |  联系电话：' + (phone || '—') + '  |  光谱仪检测 · 诚信收货',
+        receipt_title: mode === 'inventory' ? '电子库存收货入库凭证' : '贵金属废料与电子库存入库凭证',
+        receipt_footer: companyName.trim() + '  |  联系电话：' + (phone || '—') + '  |  专业估价 · 诚信收货',
         contact_phone: phone || '',
         invite_code: code,
+        industry_mode: mode,
+        plan_tier: 'trial',
+        expires_at: expiresAt,
+        max_stores: 2,
+        max_users: 3,
+        status: 'active',
         created_at: now,
         updated_at: now
       },
@@ -553,16 +650,12 @@
           status: 'active', version: 1, updated_at: now
         }
       ],
-      zones: [
-        { id: U.genId('zn_'), tenant_id: tenId, name: '下炉料', subtitle: '熔炼入炉', color_index: 0, sort_order: 0, version: 1, updated_at: now, deleted: 0 },
-        { id: U.genId('zn_'), tenant_id: tenId, name: '非下炉料', subtitle: '拆解/分选', color_index: 1, sort_order: 1, version: 1, updated_at: now, deleted: 0 },
-        { id: U.genId('zn_'), tenant_id: tenId, name: '分金料', subtitle: '提纯精炼', color_index: 2, sort_order: 2, version: 1, updated_at: now, deleted: 0 }
-      ],
+      zones: starterZones,
       strategies: demoSeed.strategies.map(function (s, idx) {
         var copy = U.clone(s);
         copy.id = 'ps_' + code.toLowerCase() + '_' + (idx + 1);
         copy.tenant_id = tenId;
-        if (copy.zone_name === '钯金专线') copy.zone_name = '分金料';
+        copy.zone_name = starterZones[0].name;
         return copy;
       }),
       records: [],
@@ -573,6 +666,82 @@
     };
     saveDb();
     return { code: code, user: _db.tenants[code].users[0], tenant: _db.tenants[code].tenant };
+  }
+
+  function getLicense() {
+    var code = getActiveTenantCode();
+    var isDemo = code === 'DEMO2026';
+    var bucket = getTenantBucket();
+    var t = (bucket && bucket.tenant) || {};
+    var sessLic = (_session && _session.license) || null;
+    if (isDemo) {
+      return {
+        plan_tier: 'enterprise',
+        plan_label: '演示体验版',
+        days_left: 9999,
+        expired: false,
+        suspended: false,
+        is_demo: true,
+        max_stores: 99,
+        max_users: 99,
+        expires_at: '2099-12-31T23:59:59Z',
+        contact_wechat: _platformPublic.contact_wechat,
+        contact_phone: _platformPublic.contact_phone,
+        pricing_notice: _platformPublic.pricing_notice
+      };
+    }
+    var expiresAt = (sessLic && sessLic.expires_at) || t.expires_at || new Date(Date.now() + 7 * 86400000).toISOString();
+    var expMs = Date.parse(expiresAt) || 0;
+    var nowMs = Date.now();
+    var status = (sessLic && sessLic.status) || t.status || 'active';
+    var planTier = (sessLic && sessLic.plan_tier) || t.plan_tier || 'trial';
+    var suspended = status === 'suspended';
+    var expired = suspended || (expMs > 0 && expMs <= nowMs);
+    var daysLeft = Math.max(0, Math.ceil((expMs - nowMs) / 86400000));
+    var labels = { trial: '7天免费试用版', personal: '个体老板版', team: '团队多店版', enterprise: '旗舰定制版' };
+    return {
+      plan_tier: planTier,
+      plan_label: (sessLic && sessLic.plan_label) || labels[planTier] || planTier,
+      expires_at: expiresAt,
+      days_left: daysLeft,
+      expired: expired,
+      suspended: suspended,
+      is_demo: false,
+      max_stores: (sessLic && sessLic.max_stores) || t.max_stores || 2,
+      max_users: (sessLic && sessLic.max_users) || t.max_users || 3,
+      contact_wechat: (sessLic && sessLic.contact_wechat) || _platformPublic.contact_wechat,
+      contact_phone: (sessLic && sessLic.contact_phone) || _platformPublic.contact_phone,
+      pricing_notice: (sessLic && sessLic.pricing_notice) || _platformPublic.pricing_notice
+    };
+  }
+
+  function setLicense(lic) {
+    if (!lic) return;
+    if (_session) {
+      _session.license = lic;
+      saveSession();
+    }
+    var bucket = getTenantBucket();
+    if (bucket && bucket.tenant) {
+      bucket.tenant.plan_tier = lic.plan_tier || bucket.tenant.plan_tier;
+      bucket.tenant.expires_at = lic.expires_at || bucket.tenant.expires_at;
+      bucket.tenant.max_stores = lic.max_stores || bucket.tenant.max_stores;
+      bucket.tenant.max_users = lic.max_users || bucket.tenant.max_users;
+      bucket.tenant.status = lic.status || bucket.tenant.status;
+      saveDb();
+    }
+  }
+
+  function isLicenseLocked() {
+    var lic = getLicense();
+    return !lic.is_demo && (lic.expired || lic.suspended);
+  }
+
+  function getPlatformPublic() { return _platformPublic; }
+  function setPlatformPublic(info) {
+    if (!info) return;
+    _platformPublic = Object.assign({}, _platformPublic, info);
+    try { Bridge.saveData(PLATFORM_KEY, JSON.stringify(_platformPublic)); } catch (e) {}
   }
 
   function resetDemoTenant() {
@@ -629,6 +798,11 @@
     queueOp: queueOp,
     registerLocalTenant: registerLocalTenant,
     resetDemoTenant: resetDemoTenant,
-    createDemoTenantData: createDemoTenantData
+    createDemoTenantData: createDemoTenantData,
+    getLicense: getLicense,
+    setLicense: setLicense,
+    isLicenseLocked: isLicenseLocked,
+    getPlatformPublic: getPlatformPublic,
+    setPlatformPublic: setPlatformPublic
   };
 })(window);

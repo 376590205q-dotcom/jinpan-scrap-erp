@@ -10,9 +10,10 @@
   var Api = JinPan.Api;
   var Bridge = JinPan.Bridge;
 
-  var ALLOWED_SYMBOLS = ['AU0', 'AG0', 'CU0', 'PD0'];
+  var ALLOWED_SYMBOLS = ['AU0', 'AG0', 'CU0', 'PD0', 'PT0', 'SN0', 'AL0', 'NI0', 'ZN0', 'PB0'];
   var _marketData = null;
   var _selectedSymbol = 'AU0';
+  var _catFilter = 'ALL';
   var _pollTimer = null;
 
   function buildFallbackHistory(basePrice, volatility) {
@@ -35,32 +36,74 @@
       source: 'builtin_snapshot',
       quotes: [
         {
-          symbol: 'AU0', name: '沪金主连', metal: 'gold', exchange: '上期所',
+          symbol: 'AU0', name: '沪金主连', short: '沪金', metal: 'gold', category: 'precious', exchange: '上期所',
           price: 787.50, unit: '元/克', per_gram: 787.50, per_kg: 787500.0,
-          prev_settle: 783.96, open: 784.20, high: 789.60, low: 782.10,
-          change: 3.54, change_pct: 0.45, trade_date: today, trade_time: '15:00:00',
+          prev_settle: 783.96, open: 783.00, high: 788.74, low: 781.12,
+          change: 3.54, change_pct: 0.45, trade_date: today, trade_time: '02:30:00',
           history: buildFallbackHistory(787.50, 7.5)
         },
         {
-          symbol: 'AG0', name: '沪银主连', metal: 'silver', exchange: '上期所',
-          price: 8265.00, unit: '元/千克', per_gram: 8.265, per_kg: 8265.0,
-          prev_settle: 8210.00, open: 8220.00, high: 8315.00, low: 8190.00,
-          change: 55.00, change_pct: 0.67, trade_date: today, trade_time: '15:00:00',
-          history: buildFallbackHistory(8265.00, 120)
+          symbol: 'AG0', name: '沪银主连', short: '沪银', metal: 'silver', category: 'precious', exchange: '上期所',
+          price: 10281.00, unit: '元/千克', per_gram: 10.281, per_kg: 10281.0,
+          prev_settle: 10137.00, open: 9971.00, high: 10283.00, low: 9971.00,
+          change: 144.00, change_pct: 1.42, trade_date: today, trade_time: '02:30:00',
+          history: buildFallbackHistory(10281.00, 150)
         },
         {
-          symbol: 'CU0', name: '沪铜主连', metal: 'copper', exchange: '上期所',
-          price: 75240.00, unit: '元/吨', per_gram: 0.07524, per_kg: 75.24,
-          prev_settle: 75520.00, open: 75480.00, high: 75690.00, low: 75010.00,
-          change: -280.00, change_pct: -0.37, trade_date: today, trade_time: '15:00:00',
-          history: buildFallbackHistory(75240.00, 650)
+          symbol: 'CU0', name: '沪铜主连', short: '沪铜', metal: 'copper', category: 'base', exchange: '上期所',
+          price: 93590.00, unit: '元/吨', per_gram: 0.09359, per_kg: 93.59,
+          prev_settle: 92040.00, open: 93000.00, high: 94180.00, low: 92480.00,
+          change: 1550.00, change_pct: 1.68, trade_date: today, trade_time: '01:00:00',
+          history: buildFallbackHistory(93590.00, 900)
         },
         {
-          symbol: 'PD0', name: '广期钯主连', metal: 'palladium', exchange: '广期所',
-          price: 268.80, unit: '元/克', per_gram: 268.80, per_kg: 268800.0,
-          prev_settle: 265.40, open: 266.00, high: 271.20, low: 264.80,
-          change: 3.40, change_pct: 1.28, trade_date: today, trade_time: '15:00:00',
-          history: buildFallbackHistory(268.80, 5.2)
+          symbol: 'PD0', name: '广期钯主连', short: '广期钯', metal: 'palladium', category: 'precious', exchange: '广期所',
+          price: 226.00, unit: '元/克', per_gram: 226.00, per_kg: 226000.0,
+          prev_settle: 224.55, open: 224.50, high: 229.60, low: 223.30,
+          change: 1.45, change_pct: 0.65, trade_date: today, trade_time: '15:01:14',
+          history: buildFallbackHistory(226.00, 4.5)
+        },
+        {
+          symbol: 'PT0', name: '广期铂主连', short: '广期铂', metal: 'platinum', category: 'precious', exchange: '广期所',
+          price: 340.00, unit: '元/克', per_gram: 340.00, per_kg: 340000.0,
+          prev_settle: 336.80, open: 339.90, high: 347.50, low: 337.05,
+          change: 3.20, change_pct: 0.95, trade_date: today, trade_time: '15:01:14',
+          history: buildFallbackHistory(340.00, 6.0)
+        },
+        {
+          symbol: 'SN0', name: '沪锡主连', short: '沪锡', metal: 'tin', category: 'base', exchange: '上期所',
+          price: 316880.00, unit: '元/吨', per_gram: 0.31688, per_kg: 316.88,
+          prev_settle: 320170.00, open: 320050.00, high: 324790.00, low: 315010.00,
+          change: -3290.00, change_pct: -1.03, trade_date: today, trade_time: '01:00:00',
+          history: buildFallbackHistory(316880.00, 4000)
+        },
+        {
+          symbol: 'AL0', name: '沪铝主连', short: '沪铝', metal: 'aluminum', category: 'base', exchange: '上期所',
+          price: 18230.00, unit: '元/吨', per_gram: 0.01823, per_kg: 18.23,
+          prev_settle: 18330.00, open: 18500.00, high: 18560.00, low: 18125.00,
+          change: -100.00, change_pct: -0.55, trade_date: today, trade_time: '01:00:00',
+          history: buildFallbackHistory(18230.00, 220)
+        },
+        {
+          symbol: 'NI0', name: '沪镍主连', short: '沪镍', metal: 'nickel', category: 'base', exchange: '上期所',
+          price: 110810.00, unit: '元/吨', per_gram: 0.11081, per_kg: 110.81,
+          prev_settle: 111880.00, open: 113860.00, high: 113870.00, low: 109840.00,
+          change: -1070.00, change_pct: -0.96, trade_date: today, trade_time: '01:00:00',
+          history: buildFallbackHistory(110810.00, 1800)
+        },
+        {
+          symbol: 'ZN0', name: '沪锌主连', short: '沪锌', metal: 'zinc', category: 'base', exchange: '上期所',
+          price: 24065.00, unit: '元/吨', per_gram: 0.024065, per_kg: 24.07,
+          prev_settle: 24115.00, open: 24055.00, high: 24235.00, low: 24000.00,
+          change: -50.00, change_pct: -0.21, trade_date: today, trade_time: '01:00:00',
+          history: buildFallbackHistory(24065.00, 260)
+        },
+        {
+          symbol: 'PB0', name: '沪铅主连', short: '沪铅', metal: 'lead', category: 'base', exchange: '上期所',
+          price: 15485.00, unit: '元/吨', per_gram: 0.015485, per_kg: 15.49,
+          prev_settle: 15545.00, open: 15570.00, high: 15625.00, low: 15470.00,
+          change: -60.00, change_pct: -0.39, trade_date: today, trade_time: '01:00:00',
+          history: buildFallbackHistory(15485.00, 180)
         }
       ]
     };
@@ -77,17 +120,19 @@
         var perKg = U.num(q.per_kg, 0);
         if (!perGram) {
           if (q.symbol === 'AG0') perGram = price / 1000.0;
-          else if (q.symbol === 'CU0') perGram = price / 1000000.0;
+          else if (U.isBaseMetal(q.symbol)) perGram = price / 1000000.0;
           else perGram = price;
         }
         if (!perKg) {
-          if (q.symbol === 'CU0') perKg = price / 1000.0;
+          if (U.isBaseMetal(q.symbol)) perKg = price / 1000.0;
           else perKg = perGram * 1000.0;
         }
         map[q.symbol] = Object.assign({
           symbol: q.symbol,
           name: meta.name,
+          short: meta.short,
           metal: meta.metal,
+          category: meta.category,
           exchange: meta.exchange,
           unit: meta.unit
         }, q, {
@@ -181,7 +226,7 @@
     var chips = data.quotes.map(function (q) {
       var cls = q.change > 0 ? 'up' : (q.change < 0 ? 'down' : 'flat');
       var sign = q.change > 0 ? '+' : '';
-      var priceStr = q.symbol === 'CU0' || q.symbol === 'AG0' ? U.fmtPrice(q.price, 0) : U.fmtPrice(q.price, 2);
+      var priceStr = (U.isBaseMetal(q.symbol) || q.symbol === 'AG0') ? U.fmtPrice(q.price, 0) : U.fmtPrice(q.price, 2);
       return (
         '<button class="ticker-chip" data-sym="' + q.symbol + '" title="点击查看 ' + U.escHtml(q.name) + ' 走势与估价">' +
           '<span class="ticker-sym">' + U.escHtml(U.METAL_META[q.symbol].short) + ' ' + q.symbol + '</span>' +
@@ -248,7 +293,7 @@
     for (var g = 0; g <= 4; g++) {
       var gy = padT + (g / 4) * plotH;
       var gv = maxV - (g / 4) * range;
-      var lbl = quote.symbol === 'CU0' || quote.symbol === 'AG0' ? gv.toFixed(0) : gv.toFixed(2);
+      var lbl = (U.isBaseMetal(quote.symbol) || quote.symbol === 'AG0') ? gv.toFixed(0) : gv.toFixed(2);
       gridLines += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="#E2E8F0" stroke-dasharray="3,3"/>';
       gridLines += '<text x="' + (padL - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="#64748B" font-size="11">' + lbl + '</text>';
     }
@@ -288,17 +333,23 @@
     var root = document.getElementById('view-market');
     if (!root) return;
     var data = _marketData || getFallbackQuotes();
-    var selected = data.quotes.find(function (q) { return q.symbol === _selectedSymbol; }) || data.quotes[0];
+    var visibleQuotes = data.quotes.filter(function (q) {
+      if (_catFilter === 'ALL') return true;
+      var meta = U.METAL_META[q.symbol] || {};
+      return (q.category || meta.category) === _catFilter;
+    });
+    var selected = visibleQuotes.find(function (q) { return q.symbol === _selectedSymbol; }) || data.quotes.find(function (q) { return q.symbol === _selectedSymbol; }) || visibleQuotes[0] || data.quotes[0];
     var strategies = State.getStrategies(false);
     var defaultStrat = strategies.find(function (s) { return s.metal_symbol === selected.symbol; }) || strategies[0];
 
-    var cardsHtml = data.quotes.map(function (q) {
+    var cardsHtml = visibleQuotes.map(function (q) {
       var cls = q.change > 0 ? 'up' : (q.change < 0 ? 'down' : 'flat');
       var sign = q.change > 0 ? '+' : '';
       var isSel = q.symbol === selected.symbol;
+      var isInt = U.isBaseMetal(q.symbol) || q.symbol === 'AG0';
       var extraUnit = '';
       if (q.symbol === 'AG0') extraUnit = '折合 ¥' + U.fmtPrice(q.per_gram, 3) + ' / 克';
-      else if (q.symbol === 'CU0') extraUnit = '折合 ¥' + U.fmtPrice(q.per_kg, 2) + ' / 公斤';
+      else if (U.isBaseMetal(q.symbol)) extraUnit = '折合 ¥' + U.fmtPrice(q.per_kg, 2) + ' / 公斤';
       else extraUnit = '折合 ¥' + U.fmtPrice(q.per_kg, 0) + ' / 公斤';
 
       return (
@@ -309,16 +360,16 @@
               '<div class="quote-ex">' + U.escHtml(q.exchange) + ' · ' + U.escHtml(q.unit) + '</div>' +
             '</div>' +
             '<span class="badge ' + (q.change > 0 ? 'badge-red' : (q.change < 0 ? 'badge-green' : 'badge-gray')) + ' num">' +
-              sign + q.change.toFixed(2) + ' (' + sign + q.change_pct.toFixed(2) + '%)' +
+              sign + (isInt ? Math.round(q.change) : q.change.toFixed(2)) + ' (' + sign + q.change_pct.toFixed(2) + '%)' +
             '</span>' +
           '</div>' +
-          '<div class="quote-main-price num ' + cls + '">' + U.fmtPrice(q.price, q.symbol === 'CU0' ? 0 : 2) + '</div>' +
+          '<div class="quote-main-price num ' + cls + '">' + U.fmtPrice(q.price, isInt ? 0 : 2) + '</div>' +
           '<div class="quote-sub-unit">' + extraUnit + '</div>' +
           '<div class="quote-ohlc">' +
-            '<span>今开 <b>' + U.fmtPrice(q.open, 2) + '</b></span>' +
-            '<span>昨结 <b>' + U.fmtPrice(q.prev_settle, 2) + '</b></span>' +
-            '<span>最高 <b class="up">' + U.fmtPrice(q.high, 2) + '</b></span>' +
-            '<span>最低 <b class="down">' + U.fmtPrice(q.low, 2) + '</b></span>' +
+            '<span>今开 <b>' + U.fmtPrice(q.open, isInt ? 0 : 2) + '</b></span>' +
+            '<span>昨结 <b>' + U.fmtPrice(q.prev_settle, isInt ? 0 : 2) + '</b></span>' +
+            '<span>最高 <b class="up">' + U.fmtPrice(q.high, isInt ? 0 : 2) + '</b></span>' +
+            '<span>最低 <b class="down">' + U.fmtPrice(q.low, isInt ? 0 : 2) + '</b></span>' +
           '</div>' +
         '</div>'
       );
@@ -332,10 +383,15 @@
     }).join('');
 
     root.innerHTML =
-      '<div class="flex-between mb-12">' +
-        '<div>' +
-          '<span class="badge badge-navy">国内期货主连 · 仅金/银/铜/钯</span> ' +
-          '<span class="text-muted" style="font-size:12px;">数据源：' + U.escHtml(getSourceLabel(data.source)) + ' · 更新于 ' + U.escHtml((data.updated_at || '').replace('T', ' ').slice(0, 19)) + '（30秒自动轮询）</span>' +
+      '<div class="flex-between mb-12" style="flex-wrap:wrap;gap:8px;">' +
+        '<div class="flex-row" style="flex-wrap:wrap;">' +
+          '<span class="badge badge-navy">国内期货主连 · 10 大沪/广金属</span>' +
+          '<div class="demo-role-switcher" id="mk-cat-tabs">' +
+            '<button class="demo-role-btn ' + (_catFilter === 'ALL' ? 'active' : '') + '" data-cat="ALL">全部(10)</button>' +
+            '<button class="demo-role-btn ' + (_catFilter === 'precious' ? 'active' : '') + '" data-cat="precious">贵金属(金银铂钯)</button>' +
+            '<button class="demo-role-btn ' + (_catFilter === 'base' ? 'active' : '') + '" data-cat="base">沪有色(铜锡铝镍锌铅)</button>' +
+          '</div>' +
+          '<span class="text-muted" style="font-size:12px;">' + U.escHtml(getSourceLabel(data.source)) + ' · ' + U.escHtml((data.updated_at || '').replace('T', ' ').slice(0, 19)) + '</span>' +
         '</div>' +
         '<button class="btn btn-primary btn-sm" id="btn-market-refresh-page">↻ 立即刷新行情</button>' +
       '</div>' +
@@ -405,7 +461,13 @@
         '</div>' +
       '</div>';
 
-    // Bind quote card clicks
+    // Bind category filter tabs & quote card clicks
+    root.querySelectorAll('#mk-cat-tabs .demo-role-btn').forEach(function (btn) {
+      btn.onclick = function () {
+        _catFilter = btn.getAttribute('data-cat');
+        renderView();
+      };
+    });
     root.querySelectorAll('.quote-card').forEach(function (card) {
       card.onclick = function () {
         _selectedSymbol = card.getAttribute('data-sym');

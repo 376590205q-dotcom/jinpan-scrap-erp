@@ -19,11 +19,21 @@
   ];
 
   var METAL_META = {
-    AU0: { symbol: 'AU0', name: '沪金主连', short: '沪金', metal: 'gold', exchange: '上期所', unit: '元/克' },
-    AG0: { symbol: 'AG0', name: '沪银主连', short: '沪银', metal: 'silver', exchange: '上期所', unit: '元/千克' },
-    CU0: { symbol: 'CU0', name: '沪铜主连', short: '沪铜', metal: 'copper', exchange: '上期所', unit: '元/吨' },
-    PD0: { symbol: 'PD0', name: '广期钯主连', short: '广期钯', metal: 'palladium', exchange: '广期所', unit: '元/克' }
+    AU0: { symbol: 'AU0', name: '沪金主连', short: '沪金', metal: 'gold', category: 'precious', exchange: '上期所', unit: '元/克' },
+    AG0: { symbol: 'AG0', name: '沪银主连', short: '沪银', metal: 'silver', category: 'precious', exchange: '上期所', unit: '元/千克' },
+    CU0: { symbol: 'CU0', name: '沪铜主连', short: '沪铜', metal: 'copper', category: 'base', exchange: '上期所', unit: '元/吨' },
+    PD0: { symbol: 'PD0', name: '广期钯主连', short: '广期钯', metal: 'palladium', category: 'precious', exchange: '广期所', unit: '元/克' },
+    PT0: { symbol: 'PT0', name: '广期铂主连', short: '广期铂', metal: 'platinum', category: 'precious', exchange: '广期所', unit: '元/克' },
+    SN0: { symbol: 'SN0', name: '沪锡主连', short: '沪锡', metal: 'tin', category: 'base', exchange: '上期所', unit: '元/吨' },
+    AL0: { symbol: 'AL0', name: '沪铝主连', short: '沪铝', metal: 'aluminum', category: 'base', exchange: '上期所', unit: '元/吨' },
+    NI0: { symbol: 'NI0', name: '沪镍主连', short: '沪镍', metal: 'nickel', category: 'base', exchange: '上期所', unit: '元/吨' },
+    ZN0: { symbol: 'ZN0', name: '沪锌主连', short: '沪锌', metal: 'zinc', category: 'base', exchange: '上期所', unit: '元/吨' },
+    PB0: { symbol: 'PB0', name: '沪铅主连', short: '沪铅', metal: 'lead', category: 'base', exchange: '上期所', unit: '元/吨' }
   };
+
+  var BASE_METALS = { CU0: 1, SN0: 1, AL0: 1, NI0: 1, ZN0: 1, PB0: 1 };
+  function isBaseMetal(sym) { return !!BASE_METALS[String(sym || '').toUpperCase()]; }
+  function isWeightUnit(unit) { return unit === 'kg' || unit === 'g' || unit === 't'; }
 
   function getZoneTheme(idx) {
     var n = parseInt(idx, 10);
@@ -53,7 +63,18 @@
     var v = num(weightVal, 0);
     if (unit === 'g') return round3(v / 1000.0);
     if (unit === 't') return round3(v * 1000.0);
-    return round3(v);
+    if (unit === 'kg') return round3(v);
+    return 0;
+  }
+
+  function calcQtyForAmount(qtyVal, unit) {
+    return isWeightUnit(unit) ? toKg(qtyVal, unit) : num(qtyVal, 0);
+  }
+
+  function unitPriceLabel(unit) {
+    if (isWeightUnit(unit)) return '元 / 公斤';
+    if (unit === '批') return '元 / 整批';
+    return '元 / ' + (unit || 'pcs');
   }
 
   function fmtMoney(v, withSymbol) {
@@ -149,7 +170,7 @@
     }
     var sym = strategy.metal_symbol || 'AU0';
     var mode = strategy.calc_mode || 'grade_linked';
-    var gradeUnit = strategy.grade_unit || (sym === 'CU0' ? 'pct' : 'g_per_kg');
+    var gradeUnit = strategy.grade_unit || (isBaseMetal(sym) ? 'pct' : 'g_per_kg');
     var grade = (gradeInput !== undefined && gradeInput !== null && gradeInput !== '')
       ? num(gradeInput, num(strategy.default_grade, 0))
       : num(strategy.default_grade, 0);
@@ -163,11 +184,11 @@
     var perKg = num(quote.per_kg, 0);
     if (!perGram) {
       if (sym === 'AG0') perGram = num(quote.price, 0) / 1000.0;
-      else if (sym === 'CU0') perGram = num(quote.price, 0) / 1000000.0;
+      else if (isBaseMetal(sym)) perGram = num(quote.price, 0) / 1000000.0;
       else perGram = num(quote.price, 0);
     }
     if (!perKg) {
-      if (sym === 'CU0') perKg = num(quote.price, 0) / 1000.0;
+      if (isBaseMetal(sym)) perKg = num(quote.price, 0) / 1000.0;
       else perKg = perGram * 1000.0;
     }
 
@@ -179,12 +200,12 @@
       unitPrice = Math.max(floor, perKg * coeff - fee);
     } else {
       // grade_linked
-      if (sym === 'CU0') {
-        var cuPerKg = num(quote.price, 0) / 1000.0;
-        var effCu = Math.max(0, cuPerKg * coeff - deduct);
-        effMetalPrice = effCu;
+      if (isBaseMetal(sym)) {
+        var basePerKg = num(quote.price, 0) / 1000.0;
+        var effBase = Math.max(0, basePerKg * coeff - deduct);
+        effMetalPrice = effBase;
         var gradePct = gradeUnit === 'g_per_kg' ? (grade / 10.0) : grade;
-        unitPrice = Math.max(floor, (gradePct / 100.0) * effCu - fee);
+        unitPrice = Math.max(floor, (gradePct / 100.0) * effBase - fee);
       } else {
         var effG = Math.max(0, perGram * coeff - deduct);
         effMetalPrice = effG;
@@ -487,15 +508,28 @@
       W / 2, 235
     );
 
-    // Detail Table Rows
+    // Detail Table Rows (Auto-adapts to Scrap Metal vs Electronic Component Inventory)
+    var isInv = record.business_type === 'inventory' || !isWeightUnit(record.weight_unit);
+    var invSpecParts = [];
+    if (record.part_number) invSpecParts.push('料号:' + record.part_number);
+    if (record.brand) invSpecParts.push('品牌:' + record.brand);
+    if (record.package_type) invSpecParts.push('封装:' + record.package_type);
+    if (record.date_code) invSpecParts.push('DC:' + record.date_code);
+    if (record.condition_grade) invSpecParts.push(record.condition_grade);
+    if (record.warehouse_bin) invSpecParts.push('仓位:' + record.warehouse_bin);
+
+    var qtyText = isWeightUnit(record.weight_unit)
+      ? (record.weight_value + ' ' + record.weight_unit + '   （折合 ' + fmtPrice(record.weight_kg, 3) + ' kg）')
+      : (record.weight_value + ' ' + record.weight_unit + (record.remaining_qty !== undefined ? ('   （当前在库余 ' + record.remaining_qty + ' ' + record.weight_unit + '）') : ''));
+
     var rows = [
       ['收货方（客户）', (record.client_name || '—') + (record.client_tier === 'vip' ? '  [VIP]' : '') + (record.client_phone ? ('  ' + record.client_phone) : ''), false],
-      ['货品名称', record.item_name || '—', true],
-      ['实收重量', record.weight_value + ' ' + record.weight_unit + '   （折合 ' + fmtPrice(record.weight_kg, 3) + ' kg）', true, true],
-      ['货物单价', record.unit_price_per_kg > 0 ? ('¥ ' + fmtPrice(record.unit_price_per_kg, 2) + ' 元 / 公斤') : '待化验 / 议价', false],
+      [isInv ? '元器件 / 料号' : '货品名称', (record.item_name || '—') + (isInv && record.part_number ? ('  [' + record.part_number + ']') : ''), true],
+      [isInv ? '入库数量' : '实收重量', qtyText, true, true],
+      ['货物单价', record.unit_price_per_kg > 0 ? ('¥ ' + fmtPrice(record.unit_price_per_kg, 2) + ' ' + unitPriceLabel(record.weight_unit)) : '待化验 / 议价', false],
       ['货款总金额', record.amount > 0 ? ('¥ ' + fmtPrice(record.amount, 2) + ' 元') : '待化验 / 待点价核算', true, true],
       ['已付 / 未结欠款', '已付 ¥ ' + fmtPrice(record.paid_amount, 2) + ' 元    |    未结欠款 ¥ ' + fmtPrice(record.debt_amount, 2) + ' 元', false, record.debt_amount > 0],
-      ['策略 / 含量备注', (record.strategy_snapshot ? ('[' + record.strategy_snapshot + '] ') : '') + (record.notes || '无'), false]
+      [isInv ? '规格 / 仓位备注' : '策略 / 含量备注', (invSpecParts.length ? (invSpecParts.join(' · ') + ' | ') : '') + (record.strategy_snapshot ? ('[' + record.strategy_snapshot + '] ') : '') + (record.notes || '无'), false]
     ];
 
     var y = 286;
@@ -666,18 +700,26 @@
   /* ---------- Multi-Sheet Excel (.xls SpreadsheetML) & CSV Exporters ---------- */
   function buildCsvContent(records, storeMap) {
     var lines = [];
-    lines.push('单号,收货日期,门店,经手业务员,货区分类,货品名称,重量数值,单位,折合公斤(kg),单价(元/kg),货款总金额(元),已付金额(元),未结欠款(元),客户名称,客户等级,库存状态,结算状态,价格策略快照,备注');
+    lines.push('单号,收货日期,业务类型,门店,经手业务员,货区分类,货品名称,料号/型号,品牌,封装规格,批次(DC),成色品质,仓位货架,实收数量/重量,单位,当前剩余库存,折合公斤(kg),单价(元),货款总金额(元),已付金额(元),未结欠款(元),客户名称,客户等级,库存状态,结算状态,价格策略快照,备注');
     records.forEach(function (r) {
       var stName = (storeMap && storeMap[r.store_id]) ? storeMap[r.store_id].name : (r.store_id || '');
       lines.push([
         csvEscape(r.id),
         csvEscape(r.receive_date),
+        csvEscape(r.business_type === 'inventory' ? '电子库存' : '贵金属废料'),
         csvEscape(stName),
         csvEscape(r.salesperson_name),
         csvEscape(r.zone),
         csvEscape(r.item_name),
+        csvEscape(r.part_number || ''),
+        csvEscape(r.brand || ''),
+        csvEscape(r.package_type || ''),
+        csvEscape(r.date_code || ''),
+        csvEscape(r.condition_grade || ''),
+        csvEscape(r.warehouse_bin || ''),
         r.weight_value,
         csvEscape(r.weight_unit),
+        r.remaining_qty !== undefined ? r.remaining_qty : (r.stock_status === '已出货' ? 0 : r.weight_value),
         r.weight_kg,
         r.unit_price_per_kg,
         round2(r.amount).toFixed(2),
@@ -769,6 +811,10 @@
   JinPan.Utils = {
     ZONE_THEMES: ZONE_THEMES,
     METAL_META: METAL_META,
+    isBaseMetal: isBaseMetal,
+    isWeightUnit: isWeightUnit,
+    calcQtyForAmount: calcQtyForAmount,
+    unitPriceLabel: unitPriceLabel,
     getZoneTheme: getZoneTheme,
     round2: round2,
     round3: round3,

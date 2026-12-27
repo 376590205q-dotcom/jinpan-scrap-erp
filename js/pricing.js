@@ -39,12 +39,12 @@
       bodyHtml:
         '<div class="form-grid-2">' +
           '<div class="field form-span-full"><label>策略名称 *</label><input type="text" id="st-name" value="' + U.escHtml(st.name) + '" placeholder="如：镀金芯片 · 沪金主连94折策略"></div>' +
-          '<div class="field"><label>挂钩国内期货主连 *</label>' +
+          '<div class="field"><label>挂钩国内期货主连 (10大沪/广金属) *</label>' +
             '<select id="st-metal">' +
-              '<option value="AU0" ' + (st.metal_symbol === 'AU0' ? 'selected' : '') + '>AU0 沪金主连 (上期所 元/克)</option>' +
-              '<option value="AG0" ' + (st.metal_symbol === 'AG0' ? 'selected' : '') + '>AG0 沪银主连 (上期所 元/千克)</option>' +
-              '<option value="CU0" ' + (st.metal_symbol === 'CU0' ? 'selected' : '') + '>CU0 沪铜主连 (上期所 元/吨)</option>' +
-              '<option value="PD0" ' + (st.metal_symbol === 'PD0' ? 'selected' : '') + '>PD0 广期钯主连 (广期所 元/克)</option>' +
+              Object.keys(U.METAL_META).map(function (sym) {
+                var m = U.METAL_META[sym];
+                return '<option value="' + sym + '" ' + (st.metal_symbol === sym ? 'selected' : '') + '>' + sym + ' ' + m.name + ' (' + m.exchange + ' ' + m.unit + ')</option>';
+              }).join('') +
             '</select>' +
           '</div>' +
           '<div class="field"><label>关联默认货区</label>' +
@@ -141,10 +141,11 @@
       '<div class="kpi-grid">' +
         quotes.map(function (q) {
           var cls = q.change > 0 ? 'up' : (q.change < 0 ? 'down' : 'flat');
+          var isBase = U.isBaseMetal(q.symbol);
           return '<div class="kpi-card" style="--kpi-accent:#D4A648;">' +
             '<div class="kpi-label"><span>' + U.escHtml(q.name) + ' (' + q.symbol + ')</span><span class="' + cls + '">' + (q.change >= 0 ? '+' : '') + q.change_pct.toFixed(2) + '%</span></div>' +
-            '<div class="kpi-value ' + cls + '">' + U.fmtPrice(q.price, q.symbol === 'CU0' ? 0 : 2) + ' <span style="font-size:12px;font-weight:500;color:#64748B;">' + q.unit + '</span></div>' +
-            '<div class="kpi-sub">折合 ' + (q.symbol === 'CU0' ? (U.fmtMoney(q.per_kg) + '/kg') : (U.fmtMoney(q.per_gram) + '/g')) + '</div>' +
+            '<div class="kpi-value ' + cls + '">' + U.fmtPrice(q.price, (isBase || q.symbol === 'AG0') ? 0 : 2) + ' <span style="font-size:12px;font-weight:500;color:#64748B;">' + q.unit + '</span></div>' +
+            '<div class="kpi-sub">折合 ' + (isBase ? (U.fmtMoney(q.per_kg) + '/kg') : (U.fmtMoney(q.per_gram) + '/g')) + '</div>' +
           '</div>';
         }).join('') +
       '</div>';

@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="金算盘Pro">
-  <meta name="description" content="金算盘 · 贵金属废料收货云台账 Pro — 国内金银铜钯主连实时盯盘、动态价格策略、多门店多业务员收货台账、客户欠款收付款与云同步系统">
-  <title>金算盘 · 贵金属废料收货云台账 Pro</title>
+  <meta name="description" content="金算盘 · 贵金属废料与电子库存云台账 Pro — 10大国内沪/广金属主连实时行情、二手电子元器件(IC/电阻/电容)库存出入库、动态价格策略、多门店多业务员权限与云同步">
+  <title>金算盘 · 贵金属废料与电子库存云台账 Pro</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icons/favicon.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -26,7 +26,7 @@
         <img src="./icons/icon-192.png" alt="金算盘" class="brand-logo">
         <div class="brand-text">
           <div class="brand-title" id="sidebar-company-name">金算盘 Pro</div>
-          <div class="brand-sub">贵金属废料收货云台账</div>
+          <div class="brand-sub">贵金属废料 &amp; 电子库存云台账</div>
         </div>
       </div>
 
@@ -81,6 +81,11 @@
           </div>
 
           <div class="topbar-right">
+            <!-- License / Trial Status & Activation Pill -->
+            <button id="license-status-btn" class="sync-pill hidden" title="查看套餐有效期或输入激活码续期">
+              <span class="lic-text">⏳ 试用期</span>
+            </button>
+
             <!-- Demo Role Quick Switcher (only visible in DEMO2026) -->
             <div id="demo-role-switcher" class="demo-role-switcher hidden"></div>
 
@@ -95,9 +100,9 @@
           </div>
         </div>
 
-        <!-- Global Domestic Futures Ticker Strip (AU0 / AG0 / CU0 / PD0) -->
+        <!-- Global Domestic Futures Ticker Strip (10 SHFE/GFEX Metals) -->
         <div class="ticker-strip" id="global-ticker-strip">
-          <div class="ticker-loading">正在加载国内主连行情 (AU0 / AG0 / CU0 / PD0)...</div>
+          <div class="ticker-loading">正在加载国内 10 大金属期货主连行情 (沪金/沪银/沪铜/广期钯铂/沪锡/沪铝/沪镍/沪锌/沪铅)...</div>
         </div>
       </header>
 

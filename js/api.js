@@ -52,6 +52,11 @@
           var err = new Error(data.error || data.message || ('HTTP ' + res.status));
           err.status = res.status;
           err.data = data;
+          if (res.status === 402 && data.license) {
+            State.setLicense(data.license);
+            if (JinPan.App && JinPan.App.updateLicenseBadge) JinPan.App.updateLicenseBadge();
+            if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+          }
           throw err;
         }
         return data;
@@ -122,8 +127,10 @@
           companyCode: invCode,
           token: res.token,
           user: res.user,
+          license: res.license || null,
           mode: 'cloud'
         });
+        if (res.license) State.setLicense(res.license);
         return syncPull(true).then(function () { return res; }).catch(function () { return res; });
       });
     }
@@ -160,8 +167,10 @@
           companyCode: code,
           token: res.token,
           user: res.user,
+          license: res.license || null,
           mode: 'cloud'
         });
+        if (res.license) State.setLicense(res.license);
         return syncPull(true).then(function () { return res; }).catch(function () { return res; });
       });
     }
@@ -174,7 +183,8 @@
           payload.username,
           payload.password,
           payload.phone,
-          payload.invite_code
+          payload.invite_code,
+          payload.industry_mode
         );
         State.setSession({
           companyCode: res.code,
@@ -206,6 +216,10 @@
     var since = fullReset ? 0 : (bucket.server_version || 0);
     return httpJson('GET', '/api/v1/sync/pull?since_version=' + since).then(function (data) {
       if (data.tenant) bucket.tenant = data.tenant;
+      if (data.license) {
+        State.setLicense(data.license);
+        if (JinPan.App && JinPan.App.updateLicenseBadge) JinPan.App.updateLicenseBadge();
+      }
       if (fullReset) {
         if (Array.isArray(data.stores)) bucket.stores = data.stores;
         if (Array.isArray(data.zones)) bucket.zones = data.zones;
@@ -310,7 +324,10 @@
         return req.then(function (res) {
           if (JinPan.App) JinPan.App.updateSyncBadge();
           return res;
-        }).catch(function () {
+        }).catch(function (err) {
+          if (err && (err.status === 402 || err.status === 403 || err.status === 400 || err.status === 409)) {
+            throw err;
+          }
           State.queueOp(entity, action, item);
           State.saveDb();
           if (JinPan.App) JinPan.App.updateSyncBadge();
@@ -324,14 +341,108 @@
     return Promise.resolve({ local: true });
   }
 
+  function fetchPlatformPublic() {
+    var base = getApiBase() || DEFAULT_CLOUD_API_BASE;
+    return httpJson('GET', '/api/v1/platform/public', null, { baseUrl: base, timeoutMs: 4000 }).then(function (info) {
+      if (info) State.setPlatformPublic(info);
+      return info;
+    }).catch(function () { return State.getPlatformPublic(); });
+  }
+
+  function redeemActivationCode(code) {
+    var clean = String(code || '').trim().toUpperCase();
+    if (!clean) return Promise.reject(new Error('请输入激活码'));
+    if (!isCloudMode()) {
+      return detectCloudServer(DEFAULT_CLOUD_API_BASE).then(function (d) {
+        if (!d.ok) throw new Error('激活码核销需要联网验证，请检查网络后重试');
+        return httpJson('POST', '/api/v1/license/redeem', { code: clean });
+      }).then(function (res) {
+        if (res.license) State.setLicense(res.license);
+        if (JinPan.App && JinPan.App.updateLicenseBadge) JinPan.App.updateLicenseBadge();
+        return res;
+      });
+    }
+    return httpJson('POST', '/api/v1/license/redeem', { code: clean }).then(function (res) {
+      if (res.license) State.setLicense(res.license);
+      if (JinPan.App && JinPan.App.updateLicenseBadge) JinPan.App.updateLicenseBadge();
+      return res;
+    });
+  }
+
+  function outboundRecord(recordId, payload) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return Promise.reject(new Error('试用或套餐已到期，请先输入激活码解锁'));
+    }
+    var bucket = State.getTenantBucket();
+    var u = State.getCurrentUser();
+    var rec = bucket.records.find(function (r) { return r.id === recordId; });
+    if (!rec) return Promise.reject(new Error('单据不存在'));
+    var outQty = U.num(payload.outbound_qty, 0);
+    if (outQty <= 0) return Promise.reject(new Error('出库数量必须大于 0'));
+    var totalQty = U.num(rec.weight_value, 0);
+    var curRem = rec.remaining_qty !== undefined ? U.num(rec.remaining_qty, 0) : (rec.stock_status === '已出货' ? 0 : totalQty);
+    rec.shipped_qty = U.round3(Math.min(totalQty, U.num(rec.shipped_qty, 0) + outQty));
+    rec.remaining_qty = U.round3(Math.max(0, curRem - outQty));
+    rec.stock_status = rec.remaining_qty <= 0.0001 ? '已出货' : (rec.shipped_qty > 0 ? '部分出货' : '在库');
+    rec.version = (rec.version || 1) + 1;
+    rec.updated_at = U.nowIso();
+
+    var saleAmt = U.round2(payload.sale_amount || 0);
+    if (saleAmt > 0) {
+      var now = U.nowIso();
+      bucket.payments.unshift({
+        id: U.genId('PAY'),
+        tenant_id: bucket.tenant.id,
+        store_id: rec.store_id,
+        record_id: rec.id,
+        client_name: payload.buyer_name || rec.client_name || '出货买家',
+        direction: 'receivable_in',
+        pay_type: 'collection',
+        amount: saleAmt,
+        pay_method: payload.pay_method || '微信转账',
+        pay_date: payload.outbound_date || U.todayStr(),
+        operator_id: u.id,
+        operator_name: u.display_name,
+        notes: '分批出库 ' + outQty + ' ' + rec.weight_unit + '（' + (rec.part_number || rec.item_name) + '）' + (payload.notes ? (' · ' + payload.notes) : ''),
+        version: 1,
+        created_at: now,
+        updated_at: now,
+        deleted: 0
+      });
+    }
+    State.saveDb();
+    var sess = State.getSession();
+    if (isCloudMode() && sess && sess.mode === 'cloud') {
+      return httpJson('POST', '/api/v1/records/' + encodeURIComponent(recordId) + '/outbound', payload).then(function (res) {
+        if (res && res.record) Object.assign(rec, res.record);
+        State.saveDb();
+        return res;
+      }).catch(function (err) {
+        if (err && err.status === 402) throw err;
+        State.queueOp('records', 'update', rec);
+        State.saveDb();
+        return { record: rec, queued: true };
+      });
+    }
+    return Promise.resolve({ record: rec });
+  }
+
   function saveRecord(rec, isNew, initialPayment) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return Promise.reject(new Error('试用或套餐已到期，请先输入激活码解锁'));
+    }
     var bucket = State.getTenantBucket();
     var u = State.getCurrentUser();
     var now = U.nowIso();
     rec.tenant_id = bucket.tenant.id;
-    rec.weight_kg = U.toKg(rec.weight_value, rec.weight_unit);
+    rec.business_type = rec.business_type === 'inventory' ? 'inventory' : 'scrap';
+    rec.weight_kg = U.isWeightUnit(rec.weight_unit) ? U.toKg(rec.weight_value, rec.weight_unit) : 0;
     rec.amount = U.round2(rec.amount);
     rec.unit_price_per_kg = U.round2(rec.unit_price_per_kg);
+    if (rec.shipped_qty === undefined) rec.shipped_qty = rec.stock_status === '已出货' ? U.num(rec.weight_value, 0) : 0;
+    if (rec.remaining_qty === undefined) rec.remaining_qty = U.round3(Math.max(0, U.num(rec.weight_value, 0) - U.num(rec.shipped_qty, 0)));
     rec.updated_at = now;
     rec.version = (rec.version || 0) + 1;
 
@@ -391,7 +502,17 @@
     }
   }
 
+  function checkWriteLicense() {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return Promise.reject(new Error('试用或套餐已到期，请先输入激活码解锁'));
+    }
+    return null;
+  }
+
   function deleteRecord(recordId) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板有权删除历史单据'));
     var bucket = State.getTenantBucket();
     var rec = bucket.records.find(function (r) { return r.id === recordId; });
@@ -405,6 +526,8 @@
   }
 
   function addPayment(pay) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     var bucket = State.getTenantBucket();
     var u = State.getCurrentUser();
     var now = U.nowIso();
@@ -454,6 +577,8 @@
   }
 
   function saveStrategy(st, isNew) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板可配置价格策略'));
     var bucket = State.getTenantBucket();
     var now = U.nowIso();
@@ -490,6 +615,8 @@
   }
 
   function saveZone(zone, isNew, oldName) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板可管理货区'));
     var bucket = State.getTenantBucket();
     var now = U.nowIso();
@@ -544,6 +671,8 @@
   }
 
   function saveStore(store, isNew) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板可管理门店'));
     var bucket = State.getTenantBucket();
     var now = U.nowIso();
@@ -567,6 +696,8 @@
   }
 
   function saveUser(user, isNew) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板可管理员工账号'));
     var bucket = State.getTenantBucket();
     var now = U.nowIso();
@@ -592,6 +723,8 @@
   }
 
   function updateTenant(patch) {
+    var blocked = checkWriteLicense();
+    if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板可修改企业品牌配置'));
     var bucket = State.getTenantBucket();
     Object.assign(bucket.tenant, patch, { updated_at: U.nowIso() });
@@ -701,7 +834,10 @@
     syncPush: syncPush,
     syncNow: syncNow,
     saveRecord: saveRecord,
+    outboundRecord: outboundRecord,
     deleteRecord: deleteRecord,
+    fetchPlatformPublic: fetchPlatformPublic,
+    redeemActivationCode: redeemActivationCode,
     addPayment: addPayment,
     deletePayment: deletePayment,
     saveStrategy: saveStrategy,

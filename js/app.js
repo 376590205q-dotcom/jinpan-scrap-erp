@@ -13,9 +13,9 @@
   var _deferredPwaPrompt = null;
 
   var TAB_TITLES = {
-    receiving: '收货台账 & 动态货区',
+    receiving: '收货与库存台账 (废料 / 电子元器件)',
     finance: '收款与客户欠款管理',
-    market: '国内期货主连行情 (金银铜钯)',
+    market: '国内 10 大金属期货主连行情',
     pricing: '价格策略与报价测算',
     reports: '经营报表与 Excel 导出',
     admin: '系统管理与云同步设置'
@@ -86,26 +86,32 @@
       ? '<span class="badge badge-green">☁️ 已连接 Supabase 云端实时同步（多端互通）</span>'
       : '<span class="badge badge-gold">⚡ 离线本地优先模式（联网自动恢复云同步）</span>';
 
+    var pub = State.getPlatformPublic();
+    var trialDays = pub.default_trial_days || 7;
+    var showDemo = pub.show_demo_entry !== false;
+    var allowReg = pub.allow_public_register !== false;
+
     authEl.innerHTML =
       '<div class="auth-container">' +
         '<div class="auth-hero">' +
           '<div>' +
             '<div class="auth-brand-row">' +
               '<img src="./icons/icon-192.png" alt="金算盘">' +
-              '<div><h1>金算盘 · 收货云台账 Pro</h1><div class="sub">贵金属废料回收多门店多业务员管理系统 v3.0</div></div>' +
+              '<div><h1>金算盘 · 回收与库存云台账 Pro</h1><div class="sub">贵金属废料回收 + 二手电子元器件库存双场景系统 v3.5</div></div>' +
             '</div>' +
             '<ul class="auth-features">' +
-              '<li><span class="feat-dot">📈</span><span><b>金/银/铜/钯国内主连盯盘</b>：沪金 AU0、沪银 AG0、沪铜 CU0、广期钯 PD0 实时价与30日走势</span></li>' +
-              '<li><span class="feat-dot">⚖️</span><span><b>老板动态价格策略</b>：挂钩主连按品位自动算单价，业务员保密报价不可见底价</span></li>' +
-              '<li><span class="feat-dot">👥</span><span><b>多门店多业务员隔离</b>：老板统筹全局、业务员仅看本人单据，欠款收付款与高清凭证 PNG 一键直发</span></li>' +
-              '<li><span class="feat-dot">☁️</span><span><b>离线优先 + 云端实时同步</b>：断网照常收货开单，联网自动增量同步，支持导入旧版桌面账本</span></li>' +
+              '<li><span class="feat-dot">📈</span><span><b>10 大沪/广国内金属主连</b>：沪金/沪银/沪铜/广期钯铂 + 沪锡/沪铝/沪镍/沪锌/沪铅实时行情与30日走势</span></li>' +
+              '<li><span class="feat-dot">🧩</span><span><b>二手电子库存全适配</b>：IC芯片/电阻/MLCC电容支持料号、品牌、封装、DC批次、成色、仓位与分批出库</span></li>' +
+              '<li><span class="feat-dot">👥</span><span><b>老板控底价 · 多店多业务员</b>：底价系数保密隐藏，客户定金欠款对账、高清凭证 PNG 微信一键直发</span></li>' +
+              '<li><span class="feat-dot">🔑</span><span><b>新客免费试用 ' + trialDays + ' 天</b>：到期数据永久保留，输入激活码（卡密）秒解锁续期，手机电脑实时云同步</span></li>' +
             '</ul>' +
           '</div>' +
+          (showDemo ? (
           '<div class="demo-box">' +
             '<div class="demo-box-title">🚀 3秒免注册一键切换演示体验（租户 DEMO2026）</div>' +
             '<div class="demo-btn-list">' +
               '<button type="button" class="demo-launch-btn" data-demo-user="boss">' +
-                '<div><div class="role-name">👑 老板视角 · 王总 (boss)</div><div class="role-desc">全部3门店 · 底价策略可配 · 员工管理 · Excel全量导出</div></div>' +
+                '<div><div class="role-name">👑 老板视角 · 王总 (boss)</div><div class="role-desc">废料+电子库存双场景 · 全部3门店 · 底价策略可配 · Excel全量导出</div></div>' +
                 '<span class="badge badge-gold">立即进入 →</span>' +
               '</button>' +
               '<button type="button" class="demo-launch-btn" data-demo-user="sales1">' +
@@ -117,26 +123,34 @@
                 '<span class="badge badge-blue">立即进入 →</span>' +
               '</button>' +
             '</div>' +
-          '</div>' +
+          '</div>'
+          ) : '') +
         '</div>' +
 
         '<div class="auth-form-pane">' +
           '<div class="mb-12">' + cloudBadge + '</div>' +
           '<div class="auth-tabs">' +
             '<button class="auth-tab ' + (mode === 'login' ? 'active' : '') + '" data-mode="login">账号密码登录</button>' +
-            '<button class="auth-tab ' + (mode === 'register' ? 'active' : '') + '" data-mode="register">新企业注册开户</button>' +
+            (allowReg ? ('<button class="auth-tab ' + (mode === 'register' ? 'active' : '') + '" data-mode="register">新企业注册 (免费试' + trialDays + '天)</button>') : '') +
           '</div>' +
 
           (mode === 'login' ? (
             '<form id="login-form">' +
-              '<div class="field mb-12"><label>企业邀请码 (演示填 DEMO2026)</label><input type="text" id="lg-code" value="DEMO2026" required></div>' +
-              '<div class="field mb-12"><label>登录账号</label><input type="text" id="lg-user" value="boss" placeholder="boss / sales1 / sales2" required></div>' +
-              '<div class="field mb-12"><label>密码</label><input type="password" id="lg-pwd" value="123456" placeholder="演示密码 123456" required></div>' +
+              '<div class="field mb-12"><label>企业邀请码' + (showDemo ? ' (演示填 DEMO2026)' : '') + '</label><input type="text" id="lg-code" value="' + (showDemo ? 'DEMO2026' : '') + '" required></div>' +
+              '<div class="field mb-12"><label>登录账号</label><input type="text" id="lg-user" value="' + (showDemo ? 'boss' : '') + '" placeholder="输入登录账号" required></div>' +
+              '<div class="field mb-12"><label>密码</label><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required></div>' +
               '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">登录进入工作台</button>' +
             '</form>'
           ) : (
             '<form id="register-form">' +
-              '<div class="field mb-12"><label>企业 / 门店名称 *</label><input type="text" id="rg-company" placeholder="如：鑫源贵金属回收有限公司" required></div>' +
+              '<div class="field mb-12"><label>企业 / 档口名称 *</label><input type="text" id="rg-company" placeholder="如：华强北鑫源电子库存 / 贵金属回收" required></div>' +
+              '<div class="field mb-12"><label>主营业务模式 *</label>' +
+                '<select id="rg-industry">' +
+                  '<option value="both" selected>🔥 双模式全开（贵金属废料 + 电子元器件库存）</option>' +
+                  '<option value="inventory">🧩 专注电子库存回收（IC芯片/电阻/MLCC/呆滞料）</option>' +
+                  '<option value="scrap">🔩 专注贵金属/有色废料回收（金银铜钯锡铝）</option>' +
+                '</select>' +
+              '</div>' +
               '<div class="form-grid-2 mb-12">' +
                 '<div class="field"><label>自定义企业邀请码</label><input type="text" id="rg-code" placeholder="留空自动生成，如 XY888"></div>' +
                 '<div class="field"><label>老板称呼 *</label><input type="text" id="rg-name" placeholder="如：张总" required></div>' +
@@ -145,14 +159,14 @@
                 '<div class="field"><label>老板登录账号 *</label><input type="text" id="rg-user" value="boss" required></div>' +
                 '<div class="field"><label>登录密码 *</label><input type="password" id="rg-pwd" placeholder="至少6位" required></div>' +
               '</div>' +
-              '<div class="field mb-12"><label>联系电话（印在凭证落款）</label><input type="text" id="rg-phone" placeholder="手机号"></div>' +
-              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">免费创建独立企业账套</button>' +
+              '<div class="field mb-12"><label>联系电话（印在入库凭证落款）</label><input type="text" id="rg-phone" placeholder="手机号"></div>' +
+              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">立即开通（免费试用 ' + trialDays + ' 天）</button>' +
             '</form>'
           )) +
 
           '<div class="auth-footer-links">' +
             '<a href="./intro.html" target="_blank" rel="noopener">🌐 查看同行产品介绍页</a>' +
-            '<span>默认演示密码：123456</span>' +
+            '<span>' + (showDemo ? '演示密码：123456' : ('客服微信：' + U.escHtml(pub.contact_wechat || '请咨询客服'))) + '</span>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -198,7 +212,8 @@
           display_name: authEl.querySelector('#rg-name').value.trim(),
           username: authEl.querySelector('#rg-user').value.trim(),
           password: pwd,
-          phone: authEl.querySelector('#rg-phone').value.trim()
+          phone: authEl.querySelector('#rg-phone').value.trim(),
+          industry_mode: authEl.querySelector('#rg-industry') ? authEl.querySelector('#rg-industry').value : 'both'
         }).then(function (res) {
           U.toast('企业账套创建成功！您的企业邀请码为：' + (res.code || (res.tenant && res.tenant.invite_code)), 'success');
           enterMainApp();
@@ -366,18 +381,99 @@
     global.scrollTo({ top: 0 });
   }
 
+  function updateLicenseBadge() {
+    var btn = document.getElementById('license-status-btn');
+    if (!btn) return;
+    var lic = State.getLicense();
+    if (!lic || lic.is_demo) {
+      btn.classList.add('hidden');
+      return;
+    }
+    btn.classList.remove('hidden');
+    btn.className = 'sync-pill';
+    var txt = btn.querySelector('.lic-text');
+    if (lic.suspended) {
+      btn.classList.add('conflict');
+      txt.textContent = '🔒 账号已停用 · 联系客服';
+    } else if (lic.expired) {
+      btn.classList.add('conflict');
+      txt.textContent = '🔒 已到期 · 输入激活码';
+    } else if (lic.plan_tier === 'trial') {
+      btn.classList.add('pending');
+      txt.textContent = '⏳ 试用剩 ' + lic.days_left + ' 天 · 激活';
+    } else {
+      btn.classList.add('synced');
+      txt.textContent = '💎 ' + lic.plan_label + ' · 剩' + (lic.days_left > 3650 ? '永久' : (lic.days_left + '天'));
+    }
+  }
+
+  function openLicenseModal(isExpiredPrompt) {
+    var lic = State.getLicense();
+    var code = State.getActiveTenantCode();
+    var expStr = (lic.expires_at || '').slice(0, 10) || '—';
+    U.openModal({
+      title: isExpiredPrompt ? '🔒 试用 / 套餐已到期 — 请输入激活码解锁' : '💎 套餐授权与激活码续期',
+      bodyHtml:
+        '<div class="notice-banner ' + (lic.expired ? 'notice-red' : 'notice-gold') + '">' +
+          '<span>' + (lic.suspended
+            ? '<b>您的企业账号已被平台暂停使用</b>，请联系软件客服处理。'
+            : lic.expired
+              ? '<b>您的 ' + U.escHtml(lic.plan_label) + ' 已到期</b>：历史收货单与账本数据已 100% 安全保留（可继续查看），输入激活码即可 1 秒解锁新开单与云同步！'
+              : '当前套餐：<b>' + U.escHtml(lic.plan_label) + '</b> · 到期日 <b>' + U.escHtml(expStr) + '</b>（剩余 ' + lic.days_left + ' 天） · 配额：' + lic.max_stores + ' 门店 / ' + lic.max_users + ' 账号') +
+          '</span>' +
+        '</div>' +
+        '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.75;color:#334155;">' +
+          '<div><b>您的企业邀请码：</b><code style="background:#0F1E36;color:#FDE6A4;padding:2px 8px;border-radius:4px;font-weight:700;">' + U.escHtml(code) + '</code></div>' +
+          '<div><b>套餐说明：</b>' + U.escHtml(lic.pricing_notice || '个体老板版 ¥199/年 · 团队多店版 ¥580/年') + '</div>' +
+          '<div><b>开通 / 续费联系微信：</b><b style="color:#B45309;">' + U.escHtml(lic.contact_wechat || '请联系软件制作者') + '</b>' + (lic.contact_phone ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(lic.contact_phone) + '</b>') : '') + '</div>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label>输入 16 位激活码（卡密，如 JP365-XXXX-XXXX）*</label>' +
+          '<input type="text" id="lic-redeem-input" placeholder="粘贴激活码，不区分大小写" style="font-family:Consolas,monospace;font-size:15px;letter-spacing:1px;text-transform:uppercase;">' +
+        '</div>',
+      footerHtml:
+        '<button class="btn btn-outline" id="lic-close">稍后再说</button>' +
+        '<button class="btn btn-gold" id="lic-submit">🔑 立即激活解锁</button>',
+      onMount: function (root) {
+        root.querySelector('#lic-close').onclick = U.closeModal;
+        root.querySelector('#lic-submit').onclick = function () {
+          var inp = root.querySelector('#lic-redeem-input');
+          var val = (inp.value || '').trim();
+          if (!val) { U.toast('请先粘贴激活码', 'warn'); return; }
+          var btn = root.querySelector('#lic-submit');
+          btn.disabled = true;
+          btn.textContent = '验证激活中...';
+          Api.redeemActivationCode(val).then(function (res) {
+            U.closeModal();
+            U.toast(res.message || '激活成功！', 'success');
+            updateLicenseBadge();
+            renderCurrentTab();
+          }).catch(function (err) {
+            btn.disabled = false;
+            btn.textContent = '🔑 立即激活解锁';
+            U.toast(err.message || '激活失败', 'error');
+          });
+        };
+      }
+    });
+  }
+
   function enterMainApp() {
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-shell').classList.remove('hidden');
     renderHeaderUser();
     updateSyncBadge();
+    updateLicenseBadge();
     Market.fetchQuotes(false);
     Market.startPolling();
     switchTab('receiving');
+    if (State.isLicenseLocked()) {
+      setTimeout(function () { openLicenseModal(true); }, 350);
+    }
     if (Api.isCloudMode()) {
       var sess = State.getSession();
       if (sess && sess.mode === 'cloud') {
-        Api.syncNow(true).then(function () { renderCurrentTab(); }).catch(function () {});
+        Api.syncNow(true).then(function () { updateLicenseBadge(); renderCurrentTab(); }).catch(function () {});
       }
     }
   }
@@ -410,6 +506,8 @@
         }
       };
     }
+    var btnLic = document.getElementById('license-status-btn');
+    if (btnLic) btnLic.onclick = function () { openLicenseModal(false); };
     var btnMobUser = document.getElementById('mobile-user-btn');
     if (btnMobUser) btnMobUser.onclick = openMobileMoreSheet;
   }
@@ -424,7 +522,10 @@
     bindGlobalShellEvents();
     registerServiceWorker();
 
-    Api.detectCloudServer().then(function () {
+    Promise.all([
+      Api.detectCloudServer().catch(function () {}),
+      Api.fetchPlatformPublic().catch(function () {})
+    ]).then(function () {
       var sess = State.getSession();
       if (sess && State.getCurrentUser()) {
         enterMainApp();
@@ -440,6 +541,8 @@
     getCurrentTab: function () { return _currentTab; },
     renderHeaderUser: renderHeaderUser,
     updateSyncBadge: updateSyncBadge,
+    updateLicenseBadge: updateLicenseBadge,
+    openLicenseModal: openLicenseModal,
     promptPwaInstall: promptPwaInstall,
     logout: logout
   };
