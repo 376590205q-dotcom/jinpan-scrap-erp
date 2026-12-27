@@ -534,6 +534,61 @@
     });
   }
 
+  var DEFAULT_DAILY_CATS = {
+    expense: [
+      { name: '餐饮', color: '#EA580C' },
+      { name: '油费/交通', color: '#2563EB' },
+      { name: '房租/水电', color: '#7C3AED' },
+      { name: '日用采购', color: '#0D9488' },
+      { name: '物流/快递', color: '#D97706' },
+      { name: '货款杂费', color: '#B45309' },
+      { name: '人情往来', color: '#E11D48' },
+      { name: '其他支出', color: '#64748B' }
+    ],
+    income: [
+      { name: '生意零收', color: '#059669' },
+      { name: '货款尾款', color: '#047857' },
+      { name: '工资/分红', color: '#0284C7' },
+      { name: '退款/返现', color: '#0D9488' },
+      { name: '其他收入', color: '#475569' }
+    ]
+  };
+
+  function getDailyCategories() {
+    var bucket = getTenantBucket();
+    if (!bucket) return U.clone(DEFAULT_DAILY_CATS);
+    if (!bucket.daily_categories || !Array.isArray(bucket.daily_categories.expense) || !Array.isArray(bucket.daily_categories.income)) {
+      bucket.daily_categories = U.clone(DEFAULT_DAILY_CATS);
+    }
+    // Auto-discover any custom category names synced from cloud entries on other devices
+    var palette = ['#EA580C', '#2563EB', '#7C3AED', '#0D9488', '#D97706', '#059669', '#E11D48', '#4F46E5'];
+    var changed = false;
+    getDailyLedger().forEach(function (d) {
+      var t = d.entry_type === 'income' ? 'income' : 'expense';
+      var list = bucket.daily_categories[t];
+      if (d.category && !list.some(function (c) { return c.name === d.category; })) {
+        list.push({ name: d.category, color: palette[list.length % palette.length], custom: true });
+        changed = true;
+      }
+    });
+    if (changed) saveDb();
+    return bucket.daily_categories;
+  }
+
+  function saveDailyCategories(cats) {
+    var bucket = getTenantBucket();
+    if (!bucket) return;
+    bucket.daily_categories = cats;
+    saveDb();
+  }
+
+  function resetDailyCategories() {
+    var bucket = getTenantBucket();
+    if (!bucket) return;
+    bucket.daily_categories = U.clone(DEFAULT_DAILY_CATS);
+    saveDb();
+  }
+
   function recalcRecordFinancials(recordId) {
     var bucket = getTenantBucket();
     if (!bucket || !recordId) return;
@@ -834,6 +889,9 @@
     getVisiblePayments: getVisiblePayments,
     getStrategies: getStrategies,
     getDailyLedger: getDailyLedger,
+    getDailyCategories: getDailyCategories,
+    saveDailyCategories: saveDailyCategories,
+    resetDailyCategories: resetDailyCategories,
     recalcRecordFinancials: recalcRecordFinancials,
     getCustomerDebtSummaries: getCustomerDebtSummaries,
     queueOp: queueOp,

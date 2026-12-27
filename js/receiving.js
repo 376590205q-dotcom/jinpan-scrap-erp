@@ -996,11 +996,13 @@
 
     // Compute Executive KPI Metrics
     var today = U.todayStr();
-    var todayCount = 0, todayAmt = 0, stockAmt = 0, stockCnt = 0, stockWt = 0, unpaidAmt = 0, unpaidCnt = 0;
+    var currMonth = today.slice(0, 7);
+    var todayCount = 0, todayAmt = 0, monthAmt = 0, stockAmt = 0, stockCnt = 0, stockWt = 0, unpaidAmt = 0, unpaidCnt = 0;
     var zoneStats = {};
     zones.forEach(function (z) { zoneStats[z.name] = { count: 0, amt: 0 }; });
     allVisible.forEach(function (r) {
       if (r.receive_date === today) { todayCount++; todayAmt += U.num(r.amount, 0); }
+      if ((r.receive_date || '').slice(0, 7) === currMonth) { monthAmt += U.num(r.amount, 0); }
       if (r.stock_status !== '已出货') { stockCnt++; stockAmt += U.num(r.amount, 0); stockWt += U.num(r.weight_kg, 0); }
       if (U.num(r.debt_amount, 0) > 0) { unpaidCnt++; unpaidAmt += U.num(r.debt_amount, 0); }
       if (!zoneStats[r.zone]) zoneStats[r.zone] = { count: 0, amt: 0 };
@@ -1046,7 +1048,7 @@
           '<div>' +
             '<div class="ek-label">今日收货额</div>' +
             '<div class="ek-val">' + U.fmtMoney(todayAmt) + '</div>' +
-            '<div class="ek-sub">今日共开单 ' + todayCount + ' 笔</div>' +
+            '<div class="ek-sub">今日 ' + todayCount + ' 笔 · 本月累计 ' + U.fmtMoney(monthAmt) + '</div>' +
           '</div>' +
           '<div class="ek-icon gold">' + U.icon('package', 20) + '</div>' +
         '</div>' +

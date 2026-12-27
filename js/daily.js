@@ -1,7 +1,7 @@
 /* ==========================================================================
-   金算盘 Pro v4.1 — Pure Daily Life & Petty Cash Bookkeeping
+   金算盘 Pro v4.2 — Pure Daily Life & Petty Cash Bookkeeping
    Clean, fast, distraction-free personal & shop daily expense/income ledger.
-   100% original JinPan Pro visual language, cloud-synced per user.
+   Supports custom user-created categories, monthly CSV export & cloud sync.
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -11,25 +11,7 @@
   var Api = JinPan.Api;
   var Bridge = JinPan.Bridge;
 
-  var EXPENSE_CATS = [
-    { name: '餐饮', color: '#EA580C' },
-    { name: '油费/交通', color: '#2563EB' },
-    { name: '房租/水电', color: '#7C3AED' },
-    { name: '日用采购', color: '#0D9488' },
-    { name: '物流/快递', color: '#D97706' },
-    { name: '货款杂费', color: '#B45309' },
-    { name: '人情往来', color: '#E11D48' },
-    { name: '其他支出', color: '#64748B' }
-  ];
-
-  var INCOME_CATS = [
-    { name: '生意零收', color: '#059669' },
-    { name: '货款尾款', color: '#047857' },
-    { name: '工资/分红', color: '#0284C7' },
-    { name: '退款/返现', color: '#0D9488' },
-    { name: '其他收入', color: '#475569' }
-  ];
-
+  var COLOR_SWATCHES = ['#EA580C', '#2563EB', '#7C3AED', '#0D9488', '#D97706', '#059669', '#E11D48', '#4F46E5'];
   var ACCOUNTS = ['微信', '支付宝', '现金', '银行卡'];
 
   var _monthStr = U.todayStr().slice(0, 7); // YYYY-MM
@@ -44,12 +26,156 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   }
 
+  function getCats(type) {
+    var all = State.getDailyCategories();
+    return (type === 'income' ? all.income : all.expense) || [];
+  }
+
   function catColor(type, name) {
-    var arr = type === 'income' ? INCOME_CATS : EXPENSE_CATS;
+    var arr = getCats(type);
     var found = arr.find(function (c) { return c.name === name; });
     return found ? found.color : (type === 'income' ? '#059669' : '#64748B');
   }
 
+  function addCustomCategory(type, name, color) {
+    var clean = String(name || '').trim().slice(0, 12);
+    if (!clean) return { error: '请输入分类名称' };
+    var all = U.clone(State.getDailyCategories());
+    var list = type === 'income' ? all.income : all.expense;
+    if (list.some(function (c) { return c.name === clean; })) {
+      return { error: '分类「' + clean + '」已存在' };
+    }
+    var item = { name: clean, color: color || COLOR_SWATCHES[list.length % COLOR_SWATCHES.length], custom: true };
+    list.push(item);
+    State.saveDailyCategories(all);
+    return { item: item };
+  }
+
+  function removeCategory(type, name) {
+    var all = U.clone(State.getDailyCategories());
+    var list = type === 'income' ? all.income : all.expense;
+    if (list.length <= 1) {
+      return { error: '至少保留 1 个分类' };
+    }
+    var next = list.filter(function (c) { return c.name !== name; });
+    if (type === 'income') all.income = next;
+    else all.expense = next;
+    State.saveDailyCategories(all);
+    return { ok: true };
+  }
+
+  /* ---------- Category Manager Modal ---------- */
+  function openCategoryManagerModal(initialType) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
+    var activeType = initialType === 'income' ? 'income' : 'expense';
+    var pickedColor = COLOR_SWATCHES[0];
+
+    function buildContent() {
+      var list = getCats(activeType);
+      return (
+        '<div class="flex-between mb-12">' +
+          '<div class="seg-control" id="cm-type-seg">' +
+            '<button type="button" class="seg-btn ' + (activeType === 'expense' ? 'active' : '') + '" data-ct="expense">支出分类 (' + getCats('expense').length + ')</button>' +
+            '<button type="button" class="seg-btn ' + (activeType === 'income' ? 'active' : '') + '" data-ct="income">收入分类 (' + getCats('income').length + ')</button>' +
+          '</div>' +
+          '<button type="button" class="btn btn-xs btn-outline" id="cm-reset">恢复默认分类</button>' +
+        '</div>' +
+
+        '<div style="background:#F8FAFC;border:1px solid #E6EBF2;border-radius:10px;padding:12px;margin-bottom:14px;">' +
+          '<div style="font-size:12.5px;font-weight:700;color:#0F1E36;margin-bottom:8px;">新建' + (activeType === 'income' ? '收入' : '支出') + '分类</div>' +
+          '<div style="display:flex;gap:8px;margin-bottom:9px;">' +
+            '<input type="text" id="cm-new-name" maxlength="12" placeholder="如：烟酒茶水、员工伙食、档口维修..." style="flex:1;padding:8px 10px;border:1px solid #CBD5E1;border-radius:8px;font-size:13px;">' +
+            '<button type="button" class="btn btn-gold btn-sm" id="cm-add-btn">' + U.icon('plus', 14) + ' 添加</button>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
+            '<span style="font-size:11.5px;color:#64748B;">标签色：</span>' +
+            COLOR_SWATCHES.map(function (clr) {
+              return '<button type="button" class="cm-color-dot ' + (pickedColor === clr ? 'active' : '') + '" data-clr="' + clr + '" style="background:' + clr + ';"></button>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="cm-list">' +
+          list.map(function (c) {
+            return '<div class="cm-row">' +
+              '<span style="display:inline-flex;align-items:center;gap:8px;font-weight:600;color:#0F1E36;font-size:13.5px;">' +
+                '<span class="zf-dot" style="background:' + c.color + ';width:10px;height:10px;"></span>' +
+                U.escHtml(c.name) +
+                (c.custom ? '<span class="badge badge-gold" style="font-size:10.5px;">自定义</span>' : '') +
+              '</span>' +
+              (list.length > 1
+                ? ('<button type="button" class="btn btn-xs btn-soft-danger cm-del-btn" data-name="' + U.escHtml(c.name) + '">移除</button>')
+                : '<span class="text-muted" style="font-size:11.5px;">保留</span>') +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        '<div class="text-muted mt-8" style="font-size:11.5px;">提示：移除分类不影响已记的历史账单；新建的分类记账后会自动随云端同步到其他设备。</div>'
+      );
+    }
+
+    U.openModal({
+      title: '管理日常记账分类',
+      bodyHtml: '<div id="cm-slot">' + buildContent() + '</div>',
+      footerHtml: '<button type="button" class="btn btn-primary" id="cm-done">完成</button>',
+      onMount: function (root) {
+        var slot = root.querySelector('#cm-slot');
+        function rebind() {
+          slot.querySelectorAll('#cm-type-seg .seg-btn').forEach(function (b) {
+            b.onclick = function () {
+              activeType = b.getAttribute('data-ct');
+              slot.innerHTML = buildContent();
+              rebind();
+            };
+          });
+          slot.querySelectorAll('.cm-color-dot').forEach(function (b) {
+            b.onclick = function () {
+              pickedColor = b.getAttribute('data-clr');
+              slot.querySelectorAll('.cm-color-dot').forEach(function (x) {
+                x.classList.toggle('active', x === b);
+              });
+            };
+          });
+          var inp = slot.querySelector('#cm-new-name');
+          var doAdd = function () {
+            var res = addCustomCategory(activeType, inp.value, pickedColor);
+            if (res.error) { U.toast(res.error, 'warn'); return; }
+            U.toast('已添加分类「' + res.item.name + '」', 'success');
+            slot.innerHTML = buildContent();
+            rebind();
+            renderView();
+          };
+          slot.querySelector('#cm-add-btn').onclick = doAdd;
+          inp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); doAdd(); } };
+          slot.querySelectorAll('.cm-del-btn').forEach(function (b) {
+            b.onclick = function () {
+              var nm = b.getAttribute('data-name');
+              var res = removeCategory(activeType, nm);
+              if (res.error) { U.toast(res.error, 'warn'); return; }
+              U.toast('已移除分类「' + nm + '」', 'info');
+              slot.innerHTML = buildContent();
+              rebind();
+              renderView();
+            };
+          });
+          slot.querySelector('#cm-reset').onclick = function () {
+            if (!global.confirm('确定恢复系统默认的支出与收入分类吗？')) return;
+            State.resetDailyCategories();
+            U.toast('已恢复默认分类', 'info');
+            slot.innerHTML = buildContent();
+            rebind();
+            renderView();
+          };
+        }
+        rebind();
+        root.querySelector('#cm-done').onclick = U.closeModal;
+      }
+    });
+  }
+
+  /* ---------- Slide-Over Daily Bookkeeping Drawer ---------- */
   function openDailyDrawer(existing) {
     if (State.isLicenseLocked()) {
       if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
@@ -57,21 +183,27 @@
     }
 
     var edit = existing ? U.clone(existing) : null;
+    var initType = edit ? (edit.entry_type === 'income' ? 'income' : 'expense') : 'expense';
+    var initList = getCats(initType);
     var state = {
-      type: edit ? (edit.entry_type === 'income' ? 'income' : 'expense') : 'expense',
-      category: edit ? edit.category : EXPENSE_CATS[0].name,
-      account: edit ? (edit.account || '微信') : '微信'
+      type: initType,
+      category: edit ? edit.category : (initList[0] ? initList[0].name : '其他支出'),
+      account: edit ? (edit.account || '微信') : '微信',
+      newCatColor: COLOR_SWATCHES[0]
     };
 
     function renderCatChips(type, selectedName) {
-      var list = type === 'income' ? INCOME_CATS : EXPENSE_CATS;
+      var list = getCats(type);
       return list.map(function (c) {
         var active = c.name === selectedName;
         return '<button type="button" class="cat-chip ' + (active ? 'active' : '') + '" data-cat="' + U.escHtml(c.name) + '">' +
           '<span class="zf-dot" style="background:' + c.color + ';"></span>' +
           '<span>' + U.escHtml(c.name) + '</span>' +
         '</button>';
-      }).join('');
+      }).join('') +
+      '<button type="button" class="cat-chip cat-chip-add" id="dl-btn-show-add-cat">' +
+        U.icon('plus', 13) + '<span>自定义</span>' +
+      '</button>';
     }
 
     var bodyHtml =
@@ -93,8 +225,21 @@
         '</div>' +
 
         '<div class="field mb-12">' +
-          '<label>选择分类</label>' +
+          '<label><span>选择分类</span><span style="font-size:11.5px;color:#64748B;font-weight:500;">可点「+ 自定义」随手新建分类</span></label>' +
           '<div class="cat-grid" id="dl-cat-grid">' + renderCatChips(state.type, state.category) + '</div>' +
+          '<div id="dl-inline-add-cat" class="hidden" style="margin-top:8px;padding:10px;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:9px;">' +
+            '<div style="display:flex;gap:6px;margin-bottom:7px;">' +
+              '<input type="text" id="dl-new-cat-inp" maxlength="12" placeholder="输入新分类名，如：员工伙食、烟酒茶水" style="flex:1;padding:6px 9px;font-size:12.5px;">' +
+              '<button type="button" class="btn btn-gold btn-xs" id="dl-new-cat-ok">确定添加</button>' +
+              '<button type="button" class="btn btn-outline btn-xs" id="dl-new-cat-cancel">取消</button>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;">' +
+              '<span style="font-size:11px;color:#64748B;">选色：</span>' +
+              COLOR_SWATCHES.map(function (clr) {
+                return '<button type="button" class="cm-color-dot ' + (state.newCatColor === clr ? 'active' : '') + '" data-iclr="' + clr + '" style="background:' + clr + ';"></button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
         '</div>' +
 
         '<div class="field mb-12">' +
@@ -131,31 +276,67 @@
         var liveAmt = root.querySelector('#dl-live-amt');
         var bannerLbl = root.querySelector('#dl-banner-lbl');
         var catGrid = root.querySelector('#dl-cat-grid');
+        var addBox = root.querySelector('#dl-inline-add-cat');
+        var newCatInp = root.querySelector('#dl-new-cat-inp');
         var inpDate = root.querySelector('#dl-date');
         var inpNote = root.querySelector('#dl-note');
 
         function bindCatClicks() {
-          catGrid.querySelectorAll('.cat-chip').forEach(function (btn) {
+          catGrid.querySelectorAll('.cat-chip[data-cat]').forEach(function (btn) {
             btn.onclick = function () {
               state.category = btn.getAttribute('data-cat');
-              catGrid.querySelectorAll('.cat-chip').forEach(function (x) {
+              catGrid.querySelectorAll('.cat-chip[data-cat]').forEach(function (x) {
                 x.classList.toggle('active', x === btn);
               });
             };
           });
+          var btnAdd = catGrid.querySelector('#dl-btn-show-add-cat');
+          if (btnAdd) {
+            btnAdd.onclick = function () {
+              addBox.classList.toggle('hidden');
+              if (!addBox.classList.contains('hidden')) {
+                newCatInp.value = '';
+                newCatInp.focus();
+              }
+            };
+          }
         }
         bindCatClicks();
+
+        root.querySelectorAll('[data-iclr]').forEach(function (b) {
+          b.onclick = function () {
+            state.newCatColor = b.getAttribute('data-iclr');
+            root.querySelectorAll('[data-iclr]').forEach(function (x) {
+              x.classList.toggle('active', x === b);
+            });
+          };
+        });
+
+        function confirmAddInlineCat() {
+          var res = addCustomCategory(state.type, newCatInp.value, state.newCatColor);
+          if (res.error) { U.toast(res.error, 'warn'); return; }
+          state.category = res.item.name;
+          addBox.classList.add('hidden');
+          catGrid.innerHTML = renderCatChips(state.type, state.category);
+          bindCatClicks();
+          U.toast('已添加并选中分类「' + res.item.name + '」', 'success');
+        }
+        root.querySelector('#dl-new-cat-ok').onclick = confirmAddInlineCat;
+        root.querySelector('#dl-new-cat-cancel').onclick = function () { addBox.classList.add('hidden'); };
+        newCatInp.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); confirmAddInlineCat(); } };
 
         root.querySelectorAll('#dl-type-seg .seg-btn').forEach(function (b) {
           b.onclick = function () {
             var nextT = b.getAttribute('data-etype');
             if (nextT === state.type) return;
             state.type = nextT;
-            state.category = (nextT === 'income' ? INCOME_CATS[0] : EXPENSE_CATS[0]).name;
+            var nextList = getCats(nextT);
+            state.category = nextList[0] ? nextList[0].name : (nextT === 'income' ? '其他收入' : '其他支出');
             root.querySelectorAll('#dl-type-seg .seg-btn').forEach(function (x) {
               x.classList.toggle('active', x === b);
             });
             bannerLbl.textContent = nextT === 'income' ? '本笔收入金额' : '本笔支出金额';
+            addBox.classList.add('hidden');
             catGrid.innerHTML = renderCatChips(state.type, state.category);
             bindCatClicks();
           };
@@ -222,6 +403,26 @@
     });
   }
 
+  function exportMonthCsv(entries) {
+    if (!entries.length) {
+      U.toast('本月暂无可导出的日常记录', 'info');
+      return;
+    }
+    var lines = ['日期,类型,分类,金额(元),账户,备注'];
+    entries.forEach(function (d) {
+      lines.push([
+        U.csvEscape(d.entry_date),
+        U.csvEscape(d.entry_type === 'income' ? '收入' : '支出'),
+        U.csvEscape(d.category),
+        U.round2(d.amount).toFixed(2),
+        U.csvEscape(d.account || '微信'),
+        U.csvEscape(d.note || '')
+      ].join(','));
+    });
+    var csv = '\uFEFF' + lines.join('\r\n');
+    Bridge.saveTextFile(csv, U.sanitizeFileName('日常记账_' + _monthStr) + '.csv', 'text/csv;charset=utf-8');
+  }
+
   function renderView() {
     var root = document.getElementById('view-daily');
     if (!root) return;
@@ -273,7 +474,7 @@
         '<div style="padding:36px 16px;text-align:center;">' +
           '<div style="color:#94A3B8;margin-bottom:8px;">' + U.icon('receipt', 32) + '</div>' +
           '<div style="font-size:14px;font-weight:700;color:#475569;margin-bottom:4px;">本月暂无日常收支记录</div>' +
-          '<div style="font-size:12.5px;color:#94A3B8;margin-bottom:14px;">吃饭、加油、水电、寄快递或零星收入，2 秒随手记一笔</div>' +
+          '<div style="font-size:12.5px;color:#94A3B8;margin-bottom:14px;">吃饭、加油、水电、寄快递或自定义分类，2 秒随手记一笔</div>' +
           '<button type="button" class="btn btn-gold btn-sm act-dl-new">' + U.icon('plus', 14) + ' 记一笔日常账</button>' +
         '</div>';
     } else {
@@ -318,7 +519,7 @@
       }).join('');
     }
 
-    // Category breakdown (clean top expense categories)
+    // Category breakdown
     var catList = Object.keys(expByCat).map(function (k) {
       return { name: k, value: U.round2(expByCat[k]), color: catColor('expense', k) };
     }).sort(function (a, b) { return b.value - a.value; });
@@ -340,7 +541,6 @@
     var monthTitle = ymParts[0] + ' 年 ' + parseInt(ymParts[1], 10) + ' 月';
 
     root.innerHTML =
-      // Clean Month Navigation Bar
       '<div class="flex-between mb-12" style="flex-wrap:wrap;gap:10px;">' +
         '<div class="month-nav">' +
           '<button type="button" class="btn btn-xs btn-outline" id="dl-prev-m">上月</button>' +
@@ -348,16 +548,19 @@
           '<button type="button" class="btn btn-xs btn-outline" id="dl-next-m">下月</button>' +
           '<button type="button" class="btn btn-xs btn-outline" id="dl-curr-m">回到本月</button>' +
         '</div>' +
-        '<button type="button" class="btn btn-gold btn-sm act-dl-new">' + U.icon('plus', 15) + ' 记一笔日常账</button>' +
+        '<div class="flex-row">' +
+          '<button type="button" class="btn btn-outline btn-sm" id="dl-manage-cats">' + U.icon('sliders', 14) + ' 管理分类</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" id="dl-export-csv">' + U.icon('download', 14) + ' 导出本月</button>' +
+          '<button type="button" class="btn btn-gold btn-sm act-dl-new">' + U.icon('plus', 15) + ' 记一笔日常账</button>' +
+        '</div>' +
       '</div>' +
 
-      // 3 Executive Metric Cards
       '<div class="exec-kpi-grid">' +
         '<div class="exec-kpi-card">' +
           '<div>' +
             '<div class="ek-label">本月支出</div>' +
             '<div class="ek-val up">' + U.fmtMoney(monthExpense) + '</div>' +
-            '<div class="ek-sub">餐饮 / 油费 / 水电 / 杂费等</div>' +
+            '<div class="ek-sub">餐饮 / 油费 / 水电 / 自定义分类</div>' +
           '</div>' +
           '<div class="ek-icon red">' + U.icon('wallet', 20) + '</div>' +
         '</div>' +
@@ -379,7 +582,6 @@
         '</div>' +
       '</div>' +
 
-      // 2-Column Clean Layout (Daily Timeline + Category Breakdown)
       '<div class="daily-layout">' +
         '<div class="card">' +
           '<div class="wb-toolbar">' +
@@ -406,6 +608,8 @@
     root.querySelector('#dl-prev-m').onclick = function () { _monthStr = shiftMonth(_monthStr, -1); renderView(); };
     root.querySelector('#dl-next-m').onclick = function () { _monthStr = shiftMonth(_monthStr, 1); renderView(); };
     root.querySelector('#dl-curr-m').onclick = function () { _monthStr = U.todayStr().slice(0, 7); renderView(); };
+    root.querySelector('#dl-manage-cats').onclick = function () { openCategoryManagerModal('expense'); };
+    root.querySelector('#dl-export-csv').onclick = function () { exportMonthCsv(monthEntries); };
     root.querySelectorAll('.act-dl-new').forEach(function (b) {
       b.onclick = function () { openDailyDrawer(null); };
     });
@@ -439,6 +643,7 @@
 
   JinPan.Daily = {
     renderView: renderView,
-    openDailyDrawer: openDailyDrawer
+    openDailyDrawer: openDailyDrawer,
+    openCategoryManagerModal: openCategoryManagerModal
   };
 })(window);

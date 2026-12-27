@@ -199,7 +199,7 @@
 
           (mode === 'login' ? (
             '<form id="login-form">' +
-              '<div class="field mb-12"><label>企业邀请码' + (showDemo ? '（演示码 DEMO2026）' : '') + '</label><input type="text" id="lg-code" value="' + (showDemo ? 'DEMO2026' : '') + '" required></div>' +
+              '<div class="field mb-12"><label>企业号 / 账套码' + (showDemo ? '（演示码 DEMO2026）' : '') + '</label><input type="text" id="lg-code" value="' + (showDemo ? 'DEMO2026' : '') + '" placeholder="输入专属企业号" required></div>' +
               '<div class="field mb-12"><label>登录账号</label><input type="text" id="lg-user" value="' + (showDemo ? 'boss' : '') + '" placeholder="输入登录账号" required></div>' +
               '<div class="field mb-12"><label>登录密码</label><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required></div>' +
               '<button type="submit" class="btn btn-primary btn-lg" style="width:100%;">登录工作台</button>' +
@@ -216,7 +216,7 @@
                 '</select>' +
               '</div>' +
               '<div class="form-grid-2 mb-12">' +
-                '<div class="field"><label>自定义企业邀请码</label><input type="text" id="rg-code" placeholder="留空自动生成，如 XY888"></div>' +
+                '<div class="field"><label>自定义企业号（留空自动生成）</label><input type="text" id="rg-code" placeholder="如 XY888"></div>' +
                 '<div class="field"><label>老板称呼 *</label><input type="text" id="rg-name" placeholder="如：张总" required></div>' +
               '</div>' +
               '<div class="form-grid-2 mb-12">' +
