@@ -801,7 +801,15 @@
     if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板可管理门店'));
     var bucket = State.getTenantBucket();
+    var lic = State.getLicense();
     var now = U.nowIso();
+    if (isNew && !lic.is_demo) {
+      var curStores = (bucket.stores || []).filter(function (s) { return !s.deleted; });
+      var maxStores = Number(lic.max_stores) || Number(bucket.tenant && bucket.tenant.max_stores) || 2;
+      if (curStores.length >= maxStores) {
+        return Promise.reject(new Error('当前套餐（' + (lic.plan_label || '试用版') + '）最多支持 ' + maxStores + ' 家门店，请升级套餐解锁更多门店'));
+      }
+    }
     store.tenant_id = bucket.tenant.id;
     store.updated_at = now;
     store.version = (store.version || 0) + 1;
@@ -811,12 +819,27 @@
       bucket.stores.push(store);
       return commitMutation('stores', 'create', store, function () {
         return httpJson('POST', '/api/v1/stores', store);
+      }).catch(function (err) {
+        // Roll back optimistic local push if server rejected quota/validation
+        var ri = bucket.stores.findIndex(function (x) { return x.id === store.id; });
+        if (ri !== -1) {
+          bucket.stores.splice(ri, 1);
+          State.saveDb();
+        }
+        throw err;
       });
     } else {
       var idx = bucket.stores.findIndex(function (x) { return x.id === store.id; });
+      var prev = idx !== -1 ? U.clone(bucket.stores[idx]) : null;
       if (idx !== -1) bucket.stores[idx] = store;
       return commitMutation('stores', 'update', store, function () {
         return httpJson('PUT', '/api/v1/stores/' + encodeURIComponent(store.id), store);
+      }).catch(function (err) {
+        if (idx !== -1 && prev) {
+          bucket.stores[idx] = prev;
+          State.saveDb();
+        }
+        throw err;
       });
     }
   }
@@ -826,7 +849,19 @@
     if (blocked) return blocked;
     if (!State.isBoss()) return Promise.reject(new Error('仅老板可管理员工账号'));
     var bucket = State.getTenantBucket();
+    var lic = State.getLicense();
     var now = U.nowIso();
+    var maxUsers = Number(lic.max_users) || Number(bucket.tenant && bucket.tenant.max_users) || 3;
+    var activeUsers = (bucket.users || []).filter(function (u) { return u.status !== 'disabled'; });
+    if (isNew && !lic.is_demo && activeUsers.length >= maxUsers) {
+      return Promise.reject(new Error('当前套餐（' + (lic.plan_label || '试用版') + '）最多支持 ' + maxUsers + ' 个启用账号，请升级套餐解锁更多名额'));
+    }
+    if (!isNew && !lic.is_demo) {
+      var existingU = (bucket.users || []).find(function (x) { return x.id === user.id; });
+      if (existingU && existingU.status === 'disabled' && user.status !== 'disabled' && activeUsers.length >= maxUsers) {
+        return Promise.reject(new Error('当前套餐最多支持 ' + maxUsers + ' 个启用账号，无法重新启用，请先升级套餐'));
+      }
+    }
     user.tenant_id = bucket.tenant.id;
     user.updated_at = now;
     user.version = (user.version || 0) + 1;
@@ -838,12 +873,26 @@
       bucket.users.push(user);
       return commitMutation('users', 'create', user, function () {
         return httpJson('POST', '/api/v1/users', user);
+      }).catch(function (err) {
+        var ri = bucket.users.findIndex(function (x) { return x.id === user.id; });
+        if (ri !== -1) {
+          bucket.users.splice(ri, 1);
+          State.saveDb();
+        }
+        throw err;
       });
     } else {
       var idx = bucket.users.findIndex(function (x) { return x.id === user.id; });
+      var prevU = idx !== -1 ? U.clone(bucket.users[idx]) : null;
       if (idx !== -1) bucket.users[idx] = Object.assign({}, bucket.users[idx], user);
       return commitMutation('users', 'update', user, function () {
         return httpJson('PUT', '/api/v1/users/' + encodeURIComponent(user.id), user);
+      }).catch(function (err) {
+        if (idx !== -1 && prevU) {
+          bucket.users[idx] = prevU;
+          State.saveDb();
+        }
+        throw err;
       });
     }
   }

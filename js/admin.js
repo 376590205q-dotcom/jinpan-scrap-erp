@@ -21,8 +21,18 @@
       if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
       return;
     }
+    var lic = State.getLicense();
+    var bucket = State.getTenantBucket();
+    var curStores = ((bucket && bucket.stores) || []).filter(function (s) { return !s.deleted; });
+    var maxStores = Number(lic.max_stores) || 2;
+    if (!existing && !lic.is_demo && curStores.length >= maxStores) {
+      U.toast('当前套餐（' + (lic.plan_label || '试用版') + '）最多支持 ' + maxStores + ' 家门店，请升级套餐解锁更多门店', 'warn');
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(false);
+      return;
+    }
     var st = existing ? U.clone(existing) : { name: '', address: '', phone: '', status: 'active' };
     U.openModal({
+      preventBackdropClose: true,
       title: existing ? '编辑门店' : '新增门店',
       bodyHtml:
         '<div class="form-grid-2">' +
@@ -41,10 +51,18 @@
           st.address = root.querySelector('#ms-addr').value.trim();
           st.phone = root.querySelector('#ms-phone').value.trim();
           st.status = root.querySelector('#ms-status').value;
+          var saveBtn = root.querySelector('#ms-save');
+          if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '保存中...'; }
           Api.saveStore(st, !existing).then(function () {
             U.closeModal();
             U.toast('门店信息已保存', 'success');
             renderView();
+          }).catch(function (e) {
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '✓ 保存门店'; }
+            U.toast(e.message || '保存门店失败', 'error');
+            if (e && (e.status === 402 || (e.message && e.message.indexOf('最多支持') !== -1))) {
+              if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(false);
+            }
           });
         };
       }
@@ -54,6 +72,15 @@
   function openUserModal(existing) {
     if (State.isLicenseLocked()) {
       if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
+    var lic = State.getLicense();
+    var bucket = State.getTenantBucket();
+    var activeUsers = ((bucket && bucket.users) || []).filter(function (x) { return x.status !== 'disabled'; });
+    var maxUsers = Number(lic.max_users) || 3;
+    if (!existing && !lic.is_demo && activeUsers.length >= maxUsers) {
+      U.toast('当前套餐（' + (lic.plan_label || '试用版') + '）最多支持 ' + maxUsers + ' 个启用账号，请升级套餐解锁更多名额', 'warn');
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(false);
       return;
     }
     var stores = State.getActiveStores();
@@ -131,11 +158,19 @@
               can_delete: root.querySelector('#mp-del').checked
             };
 
+          var saveBtn = root.querySelector('#mu-save');
+          if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '保存中...'; }
           Api.saveUser(u, !existing).then(function () {
             U.closeModal();
             U.toast(existing ? '员工权限已更新' : '员工账号创建成功', 'success');
             renderView();
-          }).catch(function (e) { U.toast(e.message, 'error'); });
+          }).catch(function (e) {
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '✓ 保存员工账号'; }
+            U.toast(e.message || '保存员工账号失败', 'error');
+            if (e && (e.status === 402 || (e.message && e.message.indexOf('最多支持') !== -1))) {
+              if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(false);
+            }
+          });
         };
       }
     });
@@ -223,10 +258,13 @@
 
     var contentHtml = '';
 
+    var lic = State.getLicense();
     if (_subTab === 'stores' && boss) {
+      var allNonDelStores = (bucket.stores || []).filter(function (s) { return !s.deleted; });
+      var storeQuotaTxt = lic.is_demo ? (allNonDelStores.length + ' 家') : ('已用 ' + allNonDelStores.length + ' / 上限 ' + (lic.max_stores || 2) + ' 家');
       contentHtml =
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">' + U.icon('store', 16) + ' 多门店管理 (' + stores.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-store">' + U.icon('plus', 14) + ' 新增门店</button></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('store', 16) + ' 多门店管理 <span class="badge ' + (!lic.is_demo && allNonDelStores.length >= (lic.max_stores || 2) ? 'badge-amber' : 'badge-gold') + '">' + storeQuotaTxt + '</span></div><button class="btn btn-gold btn-sm" id="btn-add-store">' + U.icon('plus', 14) + ' 新增门店</button></div>' +
           '<div class="table-wrap desktop-table-only"><table class="data-table">' +
             '<thead><tr><th>门店名称</th><th>地址</th><th>联系电话</th><th>状态</th><th>操作</th></tr></thead>' +
             '<tbody>' + stores.map(function (s) {
@@ -255,9 +293,11 @@
         '</div>';
     } else if (_subTab === 'users' && boss) {
       var users = bucket.users || [];
+      var enabledUserCnt = users.filter(function (x) { return x.status !== 'disabled'; }).length;
+      var userQuotaTxt = lic.is_demo ? (users.length + ' 人') : ('已启用 ' + enabledUserCnt + ' / 上限 ' + (lic.max_users || 3) + ' 人');
       contentHtml =
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">' + U.icon('users', 16) + ' 员工与权限管理 (' + users.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-user">' + U.icon('plus', 14) + ' 新增业务员</button></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('users', 16) + ' 员工与权限管理 <span class="badge ' + (!lic.is_demo && enabledUserCnt >= (lic.max_users || 3) ? 'badge-amber' : 'badge-gold') + '">' + userQuotaTxt + '</span></div><button class="btn btn-gold btn-sm" id="btn-add-user">' + U.icon('plus', 14) + ' 新增业务员</button></div>' +
           '<div class="table-wrap desktop-table-only"><table class="data-table">' +
             '<thead><tr><th>姓名 / 账号</th><th>角色</th><th>所属门店</th><th>权限矩阵</th><th>状态</th><th>操作</th></tr></thead>' +
             '<tbody>' + users.map(function (usr) {
