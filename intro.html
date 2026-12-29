@@ -174,6 +174,73 @@
     .custom-pill b { display: block; font-size: 13.5px; color: #FFF; margin-bottom: 3px; }
     .custom-pill p { font-size: 12px; color: #CBD5E1; line-height: 1.5; }
 
+    /* Visual Preview & Value Comparison */
+    .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .mock-frame {
+      background: #FFF; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+      box-shadow: 0 6px 20px rgba(15, 30, 54, 0.06); min-width: 0;
+    }
+    .mock-bar {
+      background: var(--navy-900); color: #FFF; padding: 11px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800;
+    }
+    .mock-bar span { color: var(--gold-300); font-size: 11.5px; font-weight: 700; }
+    .mock-body { padding: 14px; }
+    .mock-kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .mock-kpi {
+      background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+    }
+    .mock-kpi.dark { background: linear-gradient(135deg, #0F1E36, #193157); border-color: rgba(212,166,72,0.35); color: #FFF; }
+    .mock-kpi small { display: block; font-size: 11px; color: var(--muted); }
+    .mock-kpi.dark small { color: #CBD5E1; }
+    .mock-kpi b { font-size: 16px; font-weight: 900; color: var(--navy-900); }
+    .mock-kpi.dark b { color: var(--gold-300); }
+    .mock-order {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 7px; background: #FAFBFD;
+    }
+    .mock-order:last-child { margin-bottom: 0; }
+    .mock-order b { font-size: 13px; color: var(--navy-900); display: block; }
+    .mock-order small { font-size: 11.5px; color: var(--muted); }
+    .mock-tag { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+    .mock-tag.ok { background: #ECFDF5; color: #047857; }
+    .mock-tag.debt { background: #FEF2F2; color: #DC2626; }
+
+    .rcpt-sheet {
+      border: 1.5px solid #E5D1A0; border-radius: 11px; overflow: hidden; background: #FFFDF8;
+    }
+    .rcpt-hd {
+      background: linear-gradient(135deg, #0F1E36, #1D355B); color: var(--gold-300);
+      padding: 10px 12px; text-align: center;
+    }
+    .rcpt-hd strong { display: block; font-size: 14px; letter-spacing: 0.5px; }
+    .rcpt-hd small { font-size: 11px; color: #CBD5E1; }
+    .rcpt-rows { padding: 10px 12px; display: grid; gap: 6px; font-size: 12.5px; color: var(--sub); }
+    .rcpt-row { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #E6EBF2; padding-bottom: 5px; }
+    .rcpt-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .rcpt-row b { color: var(--navy-900); }
+    .rcpt-foot {
+      background: #FFFBEB; border-top: 1px solid #F3D27A; padding: 7px 12px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: #92400E; font-weight: 700;
+    }
+
+    .val-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .val-card {
+      background: #FFF; border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    }
+    .val-card.win {
+      border: 2px solid var(--gold-500);
+      background: linear-gradient(180deg, #FFFDF5 0%, #FFFFFF 100%);
+      box-shadow: 0 8px 22px rgba(212, 166, 72, 0.14);
+    }
+    .val-card h3 { font-size: 15px; font-weight: 800; color: var(--navy-900); }
+    .val-card .val-sub { font-size: 12px; color: var(--muted); }
+    .val-list { list-style: none; display: grid; gap: 6px; font-size: 12.5px; color: var(--sub); }
+    .val-list li { padding-left: 16px; position: relative; line-height: 1.5; }
+    .val-card.bad .val-list li::before { content: "×"; position: absolute; left: 0; top: 0; color: #DC2626; font-weight: 900; }
+    .val-card.win .val-list li::before { content: "✓"; position: absolute; left: 0; top: 0; color: #059669; font-weight: 900; }
+
     /* Dual-Mode Comparison */
     .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .mode-card {
@@ -289,7 +356,7 @@
       .sec-head { margin-bottom: 18px; }
       .sec-head h2 { font-size: 20px; }
       .sec-head p { font-size: 13px; }
-      .feat-grid, .custom-grid, .plans-grid, .mode-grid, .split-2, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
+      .feat-grid, .custom-grid, .plans-grid, .mode-grid, .preview-grid, .val-grid, .split-2, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
       .custom-strip { padding: 15px; }
       .feat-card, .mode-card, .panel-box { padding: 15px; }
       .plan { padding: 17px 15px; }
@@ -454,7 +521,7 @@
             <h3>极简模式（默认开启）</h3>
             <span class="mode-pill">90% 个人档口首选</span>
           </div>
-          <div class="mode-who">适合：个体收货老板、废铜废铝废锡档口、流动收货、无需光谱仪的用户</div>
+          <div class="mode-who">适合：个体收货老板、废铜废铝废锡档口、流动收货、二手电子及综合废料回收老板</div>
           <ul class="mode-list">
             <li><strong>界面极简零门槛</strong>：只保留「货品、数量/单位、单价或一口价、付款状态」，不用填品位与复杂参数。</li>
             <li><strong>自定义快捷货品</strong>：没有的货品填一次保存，下次自动出现在快捷栏里。</li>
@@ -480,7 +547,116 @@
     </div>
   </section>
 
-  <section id="plans" class="sec">
+  <section id="value" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>眼见为实：手机收货台 &amp; 发给客户的微信高清凭证</h2>
+        <p>客户看到带您档口招牌的正规凭证更放心合作，老板每天花 5 毛钱，少算错一单就赚回十年软件费</p>
+      </div>
+
+      <div class="preview-grid">
+        <div class="mock-frame">
+          <div class="mock-bar">
+            <span>📱 手机极简工作台（实景样板）</span>
+            <span>24h 国际金 ¥770+</span>
+          </div>
+          <div class="mock-body">
+            <div class="mock-kpi-row">
+              <div class="mock-kpi dark">
+                <small>本月累计收货</small>
+                <b class="num">¥186,420</b>
+              </div>
+              <div class="mock-kpi">
+                <small>客户未结欠款</small>
+                <b class="num" style="color:#DC2626;">¥12,800</b>
+              </div>
+            </div>
+            <div class="mock-order">
+              <div>
+                <b>紫铜光亮丝 · 120 kg</b>
+                <small>¥78.50/kg · 卖货人：陈老板 · 今日</small>
+              </div>
+              <div style="text-align:right;">
+                <b class="num">¥9,420</b>
+                <span class="mock-tag ok">已结清</span>
+              </div>
+            </div>
+            <div class="mock-order">
+              <div>
+                <b>STM32F103C8T6 · 5,000 颗</b>
+                <small>在库余 3,500 颗 · 仓位 A2-04</small>
+              </div>
+              <div style="text-align:right;">
+                <b class="num">¥16,000</b>
+                <span class="mock-tag debt">欠 ¥3,200</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mock-frame">
+          <div class="mock-bar">
+            <span>🧾 一键生成高清微信收货凭证</span>
+            <span>支持印您自己档口名</span>
+          </div>
+          <div class="mock-body">
+            <div class="rcpt-sheet">
+              <div class="rcpt-hd">
+                <strong>【您的档口名称】收货入库凭证</strong>
+                <small>单号：SH2026122901 · 2026-12-29</small>
+              </div>
+              <div class="rcpt-rows">
+                <div class="rcpt-row"><span>卖货客户</span><b>张老板（VIP）</b></div>
+                <div class="rcpt-row"><span>货品与数量</span><b>镀金芯片 · 12.50 kg</b></div>
+                <div class="rcpt-row"><span>核定收购单价</span><b class="num">¥1,449.20 / kg</b></div>
+                <div class="rcpt-row"><span>货款总额 / 已付</span><b class="num">¥18,115.00 / 已付 ¥10,000</b></div>
+                <div class="rcpt-row"><span>未结尾款</span><b class="num" style="color:#DC2626;">¥8,115.00</b></div>
+              </div>
+              <div class="rcpt-foot">
+                <span>联系电话：138-XXXX-8888</span>
+                <span>送货方签字确认</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="val-grid">
+        <div class="val-card bad">
+          <h3>传统手写本 / 微信备忘录</h3>
+          <div class="val-sub">表面免费，其实隐形亏钱最多</div>
+          <ul class="val-list">
+            <li>字迹潦草，月底对账熬夜翻本子</li>
+            <li>行情波动没盯紧，算错一单亏几百</li>
+            <li>手机丢了或换机，老账本全找不到</li>
+            <li>业务员离职容易把客户和单价带走</li>
+          </ul>
+        </div>
+        <div class="val-card bad">
+          <h3>动辄几千元的传统 ERP</h3>
+          <div class="val-sub">大厂会计软件，根本不适合收货现场</div>
+          <ul class="val-list">
+            <li>满屏财务术语，学半个月还不会开单</li>
+            <li>绑死电脑端，货场无法现场拍照发凭证</li>
+            <li>没有金属实时行情和废料算价公式</li>
+            <li>动辄每年收几千元服务费与实施费</li>
+          </ul>
+        </div>
+        <div class="val-card win">
+          <h3>金算盘 Pro（¥199/年 · 合 ¥0.55/天）</h3>
+          <div class="val-sub">专为收货与库存老板打造，花得明明白白</div>
+          <ul class="val-list">
+            <li><strong>5 秒极速开单</strong>，像记事本一样拿来就会</li>
+            <li><strong>24h 实时行情 + 点差</strong>，报价快准不吃亏</li>
+            <li><strong>高清招牌凭证发微信</strong>，客户一看就专业</li>
+            <li><strong>手机电脑同步 + 分权防泄密</strong>，随时导 Excel</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="plans" class="sec sec-white">
     <div class="wrap">
       <div class="sec-head">
         <h2>明码标价：先免费注册试 3 天，满意再买月卡或年卡</h2>
@@ -542,7 +718,7 @@
     </div>
   </section>
 
-  <section id="install" class="sec sec-white">
+  <section id="install" class="sec">
     <div class="wrap split-2">
       <div class="panel-box">
         <div class="panel-title">2 分钟装好双端（安卓 APP + 电脑/苹果）</div>
@@ -572,30 +748,38 @@
       </div>
 
       <div class="panel-box">
-        <div class="panel-title">老板们最关心的 4 个问题</div>
+        <div class="panel-title">老板们最关心的 6 个问题</div>
         <div class="faq-list">
           <div class="faq-item open">
-            <button class="faq-q" type="button"><span>没有光谱仪、只收普通废铜废铝或电子尾货能用吗？</span><span>+</span></button>
-            <div class="faq-a">完全能用！打开默认就是「极简模式」，选个货品、填数量和单价（或直接填一口价）5 秒完成，根本不用填金属品位或复杂公式。</div>
+            <button class="faq-q" type="button"><span>只收普通废铜废铝、杂货或二手电子料，不懂复杂公式能用吗？</span><span>+</span></button>
+            <div class="faq-a">完全能用！打开默认就是「极简模式」，选个货品、填斤数/个数和单价（或直接填一口价）5 秒完成，像记事本一样顺手；没有的货品填一次自动记住，根本不需要懂复杂公式。</div>
           </div>
           <div class="faq-item">
-            <button class="faq-q" type="button"><span>免费试用 3 天到了，我录进去的账单会丢吗？</span><span>+</span></button>
-            <div class="faq-a">绝不会丢！试用到期后您的历史数据默认免费保留 90 天，期间随时可以登录查看和导出完整 Excel；可先花 ¥29 买 30 天体验月卡，顺手了再买年卡，输入激活码 1 秒继续开单。</div>
+            <button class="faq-q" type="button"><span>换新手机或电脑和手机一起用，账本数据会自动同步吗？</span><span>+</span></button>
+            <div class="faq-a">实时自动云同步！安卓 APP 和电脑网页共用同一个企业号和账号，现场手机开单，回店电脑大屏立刻看到并一键导出 Excel；换手机只要登录原账号，历史账本一笔不丢。</div>
           </div>
           <div class="faq-item">
-            <button class="faq-q" type="button"><span>去地下室或工厂仓库没网络，现场能开单吗？</span><span>+</span></button>
-            <div class="faq-a">可以！软件采用本地优先缓存架构，断网照样开单、拍照留底和生成微信收货凭证，手机有信号后自动同步到云端。</div>
+            <button class="faq-q" type="button"><span>去地下室或偏远工厂仓库没网络，现场能正常开单吗？</span><span>+</span></button>
+            <div class="faq-a">可以！软件采用本地优先缓存架构，断网照样开单、拍照留底和生成微信收货凭证，走出仓库恢复信号后自动同步到云端。</div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button"><span>带业务员收货，怎么防止员工看到利润底价或带走客户资料？</span><span>+</span></button>
+            <div class="faq-a">老板可在「员工与权限」里为每位业务员独立勾选权限：关闭「看底价公式」「删单」「全量导出」并设为仅看本人单据；员工离职一键禁用账号，客户资料和利润底价牢牢掌握在老板手里。</div>
+          </div>
+          <div class="faq-item">
+            <button class="faq-q" type="button"><span>免费试用 3 天到了，或者以后不想续费了，录进去的账单会丢吗？</span><span>+</span></button>
+            <div class="faq-a">绝不扣押您的数据！到期后历史账本默认免费保留 90 天，期间随时可以登录查阅和导出完整 Excel；想继续开单可先花 ¥29 买 30 天体验月卡，顺手了再买年卡，输入激活码 1 秒解锁。</div>
           </div>
           <div class="faq-item">
             <button class="faq-q" type="button"><span>收货凭证能印自己档口名字吗？别人看得到我的客户数据吗？</span><span>+</span></button>
-            <div class="faq-a">凭证抬头、电话和落款均可在「系统设置」里自定义。每个老板拥有独立企业号逻辑隔离账套，别人完全看不到您的数据；软件零广告、不索取通讯录和定位权限。</div>
+            <div class="faq-a">凭证抬头、电话和底部落款全可在「系统设置」里自由修改为您的档口招牌，还支持一键导入旧版单机 .dat/.xml 账本。每个老板拥有独立隔离企业号，零广告、不索取通讯录和定位权限。</div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="disclaimer" class="sec">
+  <section id="disclaimer" class="sec sec-white">
     <div class="wrap">
       <div class="legal-box">
         <div class="legal-head">
