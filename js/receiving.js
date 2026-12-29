@@ -617,6 +617,8 @@
       '</div>'
     ) : '';
 
+    var editStockStats = editRec ? U.getStockStats(editRec) : null;
+    var editStockLocked = !!(editStockStats && (editStockStats.shippedQty > 0.0001 || editStockStats.logs.length > 0));
     var bodyHtml =
       // Live Navy Cashier Total Bar
       '<div class="cashier-total-bar">' +
@@ -766,12 +768,16 @@
               '<div class="field"><label>入库日期</label><input type="date" id="dr-date" value="' + U.escHtml(editRec ? editRec.receive_date : U.todayStr()) + '"></div>' +
               '<div class="field"><label>所属门店</label><select id="dr-store" ' + (!boss ? 'disabled' : '') + '>' + storeOpts + '</select></div>' +
               '<div class="field"><label>货区分类</label><select id="dr-zone">' + zoneOpts + '</select></div>' +
-              '<div class="field"><label>库存状态</label><select id="dr-stock">' +
-                '<option value="在库" ' + (!editRec || editRec.stock_status === '在库' ? 'selected' : '') + '>在库</option>' +
-                (editRec && editRec.stock_status === '部分出货' ? '<option value="部分出货" selected>部分出货（保留分批进度）</option>' : '') +
-                '<option value="已出货" ' + (editRec && editRec.stock_status === '已出货' ? 'selected' : '') + '>已出货</option>' +
-                '<option value="待检" ' + (editRec && editRec.stock_status === '待检' ? 'selected' : '') + '>待检</option>' +
-              '</select></div>' +
+              '<div class="field"><label>库存状态' + (editStockLocked ? '（已锁定防串账）' : '') + '</label><select id="dr-stock" ' + (editStockLocked ? 'disabled' : '') + '>' +
+                (editStockLocked
+                  ? ('<option value="' + U.escHtml(editRec.stock_status) + '" selected>' + U.escHtml(editRec.stock_status) + '（已出 ' + U.fmtQty(editStockStats.shippedQty) + ' · 余 ' + U.fmtQty(editStockStats.remainingQty) + ' ' + U.escHtml(editStockStats.dispUnit) + '）</option>')
+                  : ('<option value="在库" ' + (!editRec || editRec.stock_status === '在库' ? 'selected' : '') + '>在库</option>' +
+                     '<option value="已出货" ' + (editRec && editRec.stock_status === '已出货' ? 'selected' : '') + '>已出货</option>' +
+                     '<option value="待检" ' + (editRec && editRec.stock_status === '待检' ? 'selected' : '') + '>待检</option>')
+                ) +
+              '</select>' +
+              (editStockLocked ? '<div style="font-size:11px;color:#B45309;margin-top:3px;">已有分批出库记录，请通过工作台「出库」或「记录 → 撤销」变更库存</div>' : '') +
+              '</div>' +
               '<div class="field"><label>约定结款日（账期提醒）</label><input type="date" id="dr-due" value="' + U.escHtml(editRec ? (editRec.due_date || '') : '') + '"></div>' +
               '<div class="field"><label>备注说明</label><input type="text" id="dr-notes" placeholder="扣杂、成色、封箱等" value="' + U.escHtml(editRec ? editRec.notes : '') + '"></div>' +
             '</div>' +
@@ -1213,6 +1219,10 @@
 
           if (!item || qtyVal <= 0) {
             U.toast('请填写货品名称和大于 0 的数量/重量', 'warn');
+            return;
+          }
+          if (editStockLocked && qtyVal < editStockStats.shippedQty - 0.0001) {
+            U.toast('新入库总量不能小于已出库数量（当前已出 ' + U.fmtQty(editStockStats.shippedQty) + ' ' + editStockStats.dispUnit + '）', 'warn');
             return;
           }
           if (unit === '批') {

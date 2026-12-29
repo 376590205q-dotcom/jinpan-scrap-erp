@@ -118,7 +118,7 @@
     if (code === 'DEMO2026') {
       return new Promise(function (resolve, reject) {
         var db = State.getDb();
-        if (!db.tenants.DEMO2026 || db.tenants.DEMO2026._sandbox_v !== 430) {
+        if (!db.tenants.DEMO2026 || db.tenants.DEMO2026._sandbox_v !== State.SANDBOX_VERSION) {
           db.tenants.DEMO2026 = State.createDemoTenantData();
           State.saveDb();
         }
@@ -156,7 +156,14 @@
           mode: 'cloud'
         });
         if (res.license) State.setLicense(res.license);
-        return syncPull(true).then(function () { return res; }).catch(function () { return res; });
+        // Push any queued offline ops for this tenant BEFORE full pull so offline orders are never overwritten
+        var curBucket = State.getTenantBucket();
+        var hasPending = !!(curBucket && curBucket.pending_ops && curBucket.pending_ops.length > 0);
+        var prePush = hasPending ? syncPush().catch(function () { return null; }) : Promise.resolve();
+        return prePush.then(function () {
+          var stillPending = !!(curBucket && curBucket.pending_ops && curBucket.pending_ops.length > 0);
+          return syncPull(!stillPending).then(function () { return res; }).catch(function () { return res; });
+        });
       });
     }
 
@@ -196,7 +203,14 @@
           mode: 'cloud'
         });
         if (res.license) State.setLicense(res.license);
-        return syncPull(true).then(function () { return res; }).catch(function () { return res; });
+        // Push any queued offline ops for this tenant BEFORE full pull so offline orders are never overwritten
+        var curBucket = State.getTenantBucket();
+        var hasPending = !!(curBucket && curBucket.pending_ops && curBucket.pending_ops.length > 0);
+        var prePush = hasPending ? syncPush().catch(function () { return null; }) : Promise.resolve();
+        return prePush.then(function () {
+          var stillPending = !!(curBucket && curBucket.pending_ops && curBucket.pending_ops.length > 0);
+          return syncPull(!stillPending).then(function () { return res; }).catch(function () { return res; });
+        });
       });
     }
 
@@ -245,14 +259,15 @@
     if (!isCloudMode() || !sess || !sess.token || sess.mode !== 'cloud' || !bucket) {
       return Promise.resolve({ skipped: true });
     }
-    var since = fullReset ? 0 : (bucket.server_version || 0);
+    var safeReset = !!fullReset && !(bucket.pending_ops && bucket.pending_ops.length > 0);
+    var since = safeReset ? 0 : (bucket.server_version || 0);
     return httpJson('GET', '/api/v1/sync/pull?since_version=' + since).then(function (data) {
       if (data.tenant) bucket.tenant = data.tenant;
       if (data.license) {
         State.setLicense(data.license);
         if (JinPan.App && JinPan.App.updateLicenseBadge) JinPan.App.updateLicenseBadge();
       }
-      if (fullReset) {
+      if (safeReset) {
         var localPhotos = {};
         (bucket.records || []).forEach(function (x) { if (x.photo_data) localPhotos[x.id] = x.photo_data; });
         if (Array.isArray(data.stores)) bucket.stores = data.stores;
@@ -370,7 +385,7 @@
           if (JinPan.App) JinPan.App.updateSyncBadge();
           return res;
         }).catch(function (err) {
-          if (err && (err.status === 402 || err.status === 403 || err.status === 400 || err.status === 409)) {
+          if (err && (err.status === 400 || err.status === 401 || err.status === 402 || err.status === 403 || err.status === 404 || err.status === 409)) {
             throw err;
           }
           State.queueOp(entity, action, item);
@@ -414,6 +429,10 @@
     });
   }
 
+  function isClientRejection(err) {
+    return !!(err && (err.status === 400 || err.status === 401 || err.status === 402 || err.status === 403 || err.status === 404 || err.status === 409));
+  }
+
   function outboundRecord(recordId, payload) {
     if (State.isLicenseLocked()) {
       if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
@@ -430,6 +449,7 @@
       return Promise.reject(new Error('出库数量不能超过当前在库剩余数量（当前余 ' + U.fmtQty(st.remainingQty) + ' ' + st.dispUnit + '）'));
     }
 
+    var prevRecSnapshot = U.clone(rec);
     var now = U.nowIso();
     var outDate = payload.outbound_date || U.todayStr();
     var buyerName = String(payload.buyer_name || '').trim();
@@ -462,8 +482,9 @@
     rec.version = (rec.version || 1) + 1;
     rec.updated_at = now;
 
+    var createdPayObj = null;
     if (saleAmt > 0) {
-      bucket.payments.unshift({
+      createdPayObj = {
         id: payId,
         tenant_id: bucket.tenant.id,
         store_id: rec.store_id,
@@ -481,20 +502,41 @@
         created_at: now,
         updated_at: now,
         deleted: 0
-      });
+      };
+      bucket.payments.unshift(createdPayObj);
     }
     State.saveDb();
     var sess = State.getSession();
     if (isCloudMode() && sess && sess.mode === 'cloud') {
+      if (navigator.onLine === false) {
+        State.queueOp('records', 'update', rec);
+        if (createdPayObj) State.queueOp('payments', 'create', createdPayObj);
+        State.saveDb();
+        if (JinPan.App) JinPan.App.updateSyncBadge();
+        return Promise.resolve({ record: rec, log: logEntry, queued: true });
+      }
       var cloudBody = Object.assign({}, payload, { log_id: logId, payment_id: payId });
       return httpJson('POST', '/api/v1/records/' + encodeURIComponent(recordId) + '/outbound', cloudBody).then(function (res) {
         if (res && res.record) Object.assign(rec, res.record);
+        if (res && res.payment && createdPayObj) Object.assign(createdPayObj, res.payment);
         State.saveDb();
+        if (JinPan.App) JinPan.App.updateSyncBadge();
         return res;
       }).catch(function (err) {
-        if (err && (err.status === 402 || err.status === 400 || err.status === 403)) throw err;
+        if (isClientRejection(err)) {
+          // Roll back local optimistic stock deduction & collection payment on server rejection
+          Object.assign(rec, prevRecSnapshot);
+          if (createdPayObj) {
+            var pi = bucket.payments.findIndex(function (x) { return x.id === createdPayObj.id; });
+            if (pi !== -1) bucket.payments.splice(pi, 1);
+          }
+          State.saveDb();
+          throw err;
+        }
         State.queueOp('records', 'update', rec);
+        if (createdPayObj) State.queueOp('payments', 'create', createdPayObj);
         State.saveDb();
+        if (JinPan.App) JinPan.App.updateSyncBadge();
         return { record: rec, log: logEntry, queued: true };
       });
     }
@@ -513,6 +555,7 @@
     var target = logs.find(function (lg) { return lg && lg.id === logId; });
     if (!target) return Promise.reject(new Error('未找到该笔出库记录'));
 
+    var prevRecSnapshot = U.clone(rec);
     var st = U.getStockStats(rec);
     var undoQty = U.round3(U.num(target.qty, 0));
     var newShipped = U.round3(Math.max(0, st.shippedQty - undoQty));
@@ -524,24 +567,38 @@
     rec.version = (rec.version || 1) + 1;
     rec.updated_at = U.nowIso();
 
-    if (target.payment_id) {
-      var linkedPay = bucket.payments.find(function (p) { return p.id === target.payment_id; });
-      if (linkedPay) {
-        linkedPay.deleted = 1;
-        linkedPay.updated_at = rec.updated_at;
-      }
+    var linkedPay = target.payment_id ? bucket.payments.find(function (p) { return p.id === target.payment_id; }) : null;
+    var prevPaySnapshot = linkedPay ? U.clone(linkedPay) : null;
+    if (linkedPay) {
+      linkedPay.deleted = 1;
+      linkedPay.updated_at = rec.updated_at;
     }
     State.saveDb();
     var sess = State.getSession();
     if (isCloudMode() && sess && sess.mode === 'cloud') {
+      if (navigator.onLine === false) {
+        State.queueOp('records', 'update', rec);
+        if (linkedPay) State.queueOp('payments', 'delete', linkedPay);
+        State.saveDb();
+        if (JinPan.App) JinPan.App.updateSyncBadge();
+        return Promise.resolve({ record: rec, undone_log: target, queued: true });
+      }
       return httpJson('DELETE', '/api/v1/records/' + encodeURIComponent(recordId) + '/outbound/' + encodeURIComponent(logId)).then(function (res) {
         if (res && res.record) Object.assign(rec, res.record);
         State.saveDb();
+        if (JinPan.App) JinPan.App.updateSyncBadge();
         return res;
       }).catch(function (err) {
-        if (err && (err.status === 402 || err.status === 403 || err.status === 404)) throw err;
+        if (isClientRejection(err)) {
+          Object.assign(rec, prevRecSnapshot);
+          if (linkedPay && prevPaySnapshot) Object.assign(linkedPay, prevPaySnapshot);
+          State.saveDb();
+          throw err;
+        }
         State.queueOp('records', 'update', rec);
+        if (linkedPay) State.queueOp('payments', 'delete', linkedPay);
         State.saveDb();
+        if (JinPan.App) JinPan.App.updateSyncBadge();
         return { record: rec, undone_log: target, queued: true };
       });
     }
@@ -556,43 +613,116 @@
     var bucket = State.getTenantBucket();
     var u = State.getCurrentUser();
     var now = U.nowIso();
+    var wValNum = U.round3(U.num(rec.weight_value, 0));
+    if (!rec.item_name || wValNum <= 0) {
+      return Promise.reject(new Error('请填写货品名称和大于 0 的数量/重量'));
+    }
+    var initPayAmt = (isNew && initialPayment && U.num(initialPayment.amount, 0) > 0) ? U.round2(initialPayment.amount) : 0;
+    if (initPayAmt > 0 && !State.isBoss() && !State.getPerms().can_record_payment) {
+      return Promise.reject(new Error('当前账号无权登记收付款，请选择「先欠着」或联系老板开启收付款权限'));
+    }
+
+    var prevIdx = isNew ? -1 : bucket.records.findIndex(function (r) { return r.id === rec.id; });
+    var prevSnapshot = (!isNew && prevIdx !== -1) ? U.clone(bucket.records[prevIdx]) : null;
+
     rec.tenant_id = bucket.tenant.id;
     rec.business_type = rec.business_type === 'inventory' ? 'inventory' : 'scrap';
-    rec.weight_kg = U.isWeightUnit(rec.weight_unit) ? U.toKg(rec.weight_value, rec.weight_unit) : 0;
+    rec.weight_value = wValNum;
+    rec.weight_kg = U.isWeightUnit(rec.weight_unit) ? U.toKg(wValNum, rec.weight_unit) : 0;
     rec.amount = U.round2(rec.amount);
     rec.unit_price_per_kg = U.round2(rec.unit_price_per_kg);
-    rec.outbound_logs = Array.isArray(rec.outbound_logs) ? rec.outbound_logs : [];
-    var wValNum = U.round3(U.num(rec.weight_value, 0));
+    rec.outbound_logs = Array.isArray(rec.outbound_logs) ? rec.outbound_logs.slice() : [];
+
     if (isNew) {
-      rec.shipped_qty = rec.stock_status === '已出货' ? wValNum : 0;
-      rec.remaining_qty = U.round3(Math.max(0, wValNum - rec.shipped_qty));
-    } else {
       if (rec.stock_status === '已出货') {
         rec.shipped_qty = wValNum;
         rec.remaining_qty = 0;
+        if (rec.outbound_logs.length === 0 && wValNum > 0) {
+          rec.outbound_logs.push({
+            id: U.genId('OB'),
+            date: rec.receive_date || U.todayStr(),
+            qty: wValNum,
+            unit: rec.weight_unit || 'kg',
+            buyer: '',
+            sale_amount: 0,
+            pay_method: '微信转账',
+            notes: '开单直接标记已出货',
+            operator: (u && u.display_name) || '',
+            payment_id: '',
+            created_at: now
+          });
+        }
       } else {
-        var prevShip = U.round3(Math.max(0, U.num(rec.shipped_qty, 0)));
-        rec.shipped_qty = U.round3(Math.min(wValNum, prevShip));
-        rec.remaining_qty = U.round3(Math.max(0, wValNum - rec.shipped_qty));
-        if (rec.shipped_qty > 0.0001 && rec.remaining_qty > 0.0001) rec.stock_status = '部分出货';
-        else if (wValNum > 0 && rec.remaining_qty <= 0.0001 && rec.shipped_qty > 0.0001) rec.stock_status = '已出货';
+        rec.shipped_qty = 0;
+        rec.remaining_qty = wValNum;
+      }
+    } else if (prevSnapshot) {
+      var prevSt = U.getStockStats(prevSnapshot);
+      var hasPriorOutbound = prevSt.shippedQty > 0.0001 || prevSt.logs.length > 0;
+      if (hasPriorOutbound) {
+        if (wValNum < prevSt.shippedQty - 0.0001) {
+          return Promise.reject(new Error('新入库总量不能小于已出库数量（当前已出 ' + U.fmtQty(prevSt.shippedQty) + ' ' + prevSt.dispUnit + '）'));
+        }
+        if (rec.stock_status === '已出货' && prevSt.remainingQty > 0.0001) {
+          return Promise.reject(new Error('该单据已有分批出库记录且尚有剩余库存，请通过工作台「出库」扣减剩余数量，避免库存与出库明细不符'));
+        }
+        if (rec.stock_status === '在库' && prevSt.shippedQty > 0.0001) {
+          return Promise.reject(new Error('该单据已有出库记录，如需恢复在库请点「记录 → 撤销」退回对应出库批次'));
+        }
+        rec.outbound_logs = prevSt.logs.slice();
+        rec.shipped_qty = prevSt.shippedQty;
+        rec.remaining_qty = U.round3(Math.max(0, wValNum - prevSt.shippedQty));
+        rec.stock_status = (rec.remaining_qty <= 0.0001 && wValNum > 0) ? '已出货' : (rec.shipped_qty > 0.0001 ? '部分出货' : '在库');
+      } else {
+        if (rec.stock_status === '已出货') {
+          rec.shipped_qty = wValNum;
+          rec.remaining_qty = 0;
+          rec.outbound_logs = [{
+            id: U.genId('OB'),
+            date: U.todayStr(),
+            qty: wValNum,
+            unit: rec.weight_unit || 'kg',
+            buyer: '',
+            sale_amount: 0,
+            pay_method: '微信转账',
+            notes: '编辑单据标记全部出货',
+            operator: (u && u.display_name) || '',
+            payment_id: '',
+            created_at: now
+          }];
+        } else {
+          rec.shipped_qty = 0;
+          rec.remaining_qty = wValNum;
+          rec.stock_status = rec.stock_status === '待检' ? '待检' : '在库';
+        }
       }
     }
+
     rec.updated_at = now;
     rec.version = (rec.version || 0) + 1;
 
     if (isNew) {
-      rec.id = rec.id || U.genId('SH');
+      rec.id = rec.id || U.genId(rec.business_type === 'inventory' ? 'KC' : 'SH');
       rec.created_at = now;
       rec.salesperson_id = rec.salesperson_id || u.id;
       rec.salesperson_name = rec.salesperson_name || u.display_name;
       rec.paid_amount = 0;
       rec.debt_amount = rec.amount;
+      rec.settle_status = '未结算';
       rec.deleted = 0;
       bucket.records.unshift(rec);
 
-      if (initialPayment && U.num(initialPayment.amount, 0) > 0) {
-        var payAmt = U.round2(initialPayment.amount);
+      var rollbackNew = function (payIdToDel) {
+        var ri = bucket.records.findIndex(function (x) { return x.id === rec.id; });
+        if (ri !== -1) bucket.records.splice(ri, 1);
+        if (payIdToDel) {
+          var pi = bucket.payments.findIndex(function (x) { return x.id === payIdToDel; });
+          if (pi !== -1) bucket.payments.splice(pi, 1);
+        }
+        State.saveDb();
+      };
+
+      if (initPayAmt > 0) {
         var payObj = {
           id: U.genId('PAY'),
           tenant_id: bucket.tenant.id,
@@ -600,13 +730,13 @@
           record_id: rec.id,
           client_name: rec.client_name,
           direction: 'payable_out',
-          pay_type: payAmt >= rec.amount && rec.amount > 0 ? 'full' : 'deposit',
-          amount: payAmt,
+          pay_type: initPayAmt >= rec.amount && rec.amount > 0 ? 'full' : 'deposit',
+          amount: initPayAmt,
           pay_method: initialPayment.pay_method || '微信转账',
           pay_date: rec.receive_date || U.todayStr(),
           operator_id: u.id,
           operator_name: u.display_name,
-          notes: initialPayment.notes || (payAmt >= rec.amount && rec.amount > 0 ? '开单即结清' : '开单首笔定金'),
+          notes: initialPayment.notes || (initPayAmt >= rec.amount && rec.amount > 0 ? '开单即结清' : '开单首笔定金'),
           version: 1,
           created_at: now,
           updated_at: now,
@@ -614,26 +744,65 @@
         };
         bucket.payments.unshift(payObj);
         State.recalcRecordFinancials(rec.id);
-        commitMutation('records', 'create', rec, function () {
-          return httpJson('POST', '/api/v1/records', rec);
-        }).then(function () {
-          return commitMutation('payments', 'create', payObj, function () {
-            return httpJson('POST', '/api/v1/payments', payObj);
+        State.saveDb();
+
+        var sess = State.getSession();
+        if (isCloudMode() && sess && sess.mode === 'cloud') {
+          if (navigator.onLine === false) {
+            State.queueOp('records', 'create', rec);
+            State.queueOp('payments', 'create', payObj);
+            State.saveDb();
+            if (JinPan.App) JinPan.App.updateSyncBadge();
+            return Promise.resolve(rec);
+          }
+          var atomicPayload = Object.assign({}, rec, { initial_payment: payObj });
+          return httpJson('POST', '/api/v1/records', atomicPayload).then(function (res) {
+            if (res && res.record) Object.assign(rec, res.record);
+            if (res && res.payment) Object.assign(payObj, res.payment);
+            State.saveDb();
+            if (JinPan.App) JinPan.App.updateSyncBadge();
+            return rec;
+          }).catch(function (err) {
+            if (isClientRejection(err)) {
+              rollbackNew(payObj.id);
+              throw err;
+            }
+            State.queueOp('records', 'create', rec);
+            State.queueOp('payments', 'create', payObj);
+            State.saveDb();
+            if (JinPan.App) JinPan.App.updateSyncBadge();
+            return rec;
           });
-        });
+        }
         return Promise.resolve(rec);
       }
+
       State.recalcRecordFinancials(rec.id);
       return commitMutation('records', 'create', rec, function () {
         return httpJson('POST', '/api/v1/records', rec);
-      }).then(function () { return rec; });
+      }).then(function (res) {
+        if (res && res.record) { Object.assign(rec, res.record); State.saveDb(); }
+        return rec;
+      }).catch(function (err) {
+        rollbackNew(null);
+        throw err;
+      });
     } else {
-      var idx = bucket.records.findIndex(function (r) { return r.id === rec.id; });
-      if (idx !== -1) bucket.records[idx] = rec;
+      if (prevIdx !== -1) bucket.records[prevIdx] = rec;
       State.recalcRecordFinancials(rec.id);
       return commitMutation('records', 'update', rec, function () {
         return httpJson('PUT', '/api/v1/records/' + encodeURIComponent(rec.id), rec);
-      }).then(function () { return rec; });
+      }).then(function (res) {
+        if (res && res.record) { Object.assign(rec, res.record); State.saveDb(); }
+        return rec;
+      }).catch(function (err) {
+        if (prevIdx !== -1 && prevSnapshot) {
+          bucket.records[prevIdx] = prevSnapshot;
+          State.recalcRecordFinancials(rec.id);
+          State.saveDb();
+        }
+        throw err;
+      });
     }
   }
 
@@ -652,11 +821,16 @@
     var bucket = State.getTenantBucket();
     var rec = bucket.records.find(function (r) { return r.id === recordId; });
     if (!rec) return Promise.resolve();
+    var prevSnap = U.clone(rec);
     rec.deleted = 1;
     rec.version = (rec.version || 0) + 1;
     rec.updated_at = U.nowIso();
     return commitMutation('records', 'delete', rec, function () {
       return httpJson('DELETE', '/api/v1/records/' + encodeURIComponent(recordId));
+    }).catch(function (err) {
+      Object.assign(rec, prevSnap);
+      State.saveDb();
+      throw err;
     });
   }
 
@@ -692,7 +866,13 @@
     }
     return commitMutation('payments', 'create', obj, function () {
       return httpJson('POST', '/api/v1/payments', obj);
-    }).then(function () { return obj; });
+    }).then(function () { return obj; }).catch(function (err) {
+      var pi = bucket.payments.findIndex(function (x) { return x.id === obj.id; });
+      if (pi !== -1) bucket.payments.splice(pi, 1);
+      if (obj.record_id && obj.direction === 'payable_out') State.recalcRecordFinancials(obj.record_id);
+      State.saveDb();
+      throw err;
+    });
   }
 
   function deletePayment(paymentId) {
@@ -702,6 +882,7 @@
     var bucket = State.getTenantBucket();
     var p = bucket.payments.find(function (x) { return x.id === paymentId; });
     if (!p) return Promise.resolve();
+    var prevSnap = U.clone(p);
     p.deleted = 1;
     p.version = (p.version || 0) + 1;
     p.updated_at = U.nowIso();
@@ -710,6 +891,11 @@
     }
     return commitMutation('payments', 'delete', p, function () {
       return httpJson('DELETE', '/api/v1/payments/' + encodeURIComponent(paymentId));
+    }).catch(function (err) {
+      Object.assign(p, prevSnap);
+      if (p.record_id && p.direction === 'payable_out') State.recalcRecordFinancials(p.record_id);
+      State.saveDb();
+      throw err;
     });
   }
 
@@ -788,13 +974,23 @@
       bucket.daily_ledger.unshift(obj);
       return commitMutation('daily_ledger', 'create', obj, function () {
         return httpJson('POST', '/api/v1/daily-ledger', obj);
-      }).then(function () { return obj; });
+      }).then(function () { return obj; }).catch(function (err) {
+        var di = bucket.daily_ledger.findIndex(function (x) { return x.id === obj.id; });
+        if (di !== -1) bucket.daily_ledger.splice(di, 1);
+        State.saveDb();
+        throw err;
+      });
     } else {
       var idx = bucket.daily_ledger.findIndex(function (x) { return x.id === obj.id; });
+      var prevD = idx !== -1 ? U.clone(bucket.daily_ledger[idx]) : null;
       if (idx !== -1) bucket.daily_ledger[idx] = obj;
       return commitMutation('daily_ledger', 'update', obj, function () {
         return httpJson('PUT', '/api/v1/daily-ledger/' + encodeURIComponent(obj.id), obj);
-      }).then(function () { return obj; });
+      }).then(function () { return obj; }).catch(function (err) {
+        if (idx !== -1 && prevD) bucket.daily_ledger[idx] = prevD;
+        State.saveDb();
+        throw err;
+      });
     }
   }
 
@@ -805,11 +1001,16 @@
     bucket.daily_ledger = bucket.daily_ledger || [];
     var item = bucket.daily_ledger.find(function (x) { return x.id === entryId; });
     if (!item) return Promise.resolve();
+    var prevSnap = U.clone(item);
     item.deleted = 1;
     item.version = (item.version || 0) + 1;
     item.updated_at = U.nowIso();
     return commitMutation('daily_ledger', 'delete', item, function () {
       return httpJson('DELETE', '/api/v1/daily-ledger/' + encodeURIComponent(entryId));
+    }).catch(function (err) {
+      Object.assign(item, prevSnap);
+      State.saveDb();
+      throw err;
     });
   }
 

@@ -663,7 +663,7 @@
       if (this.isAndroid() && typeof global.AndroidBridge.getAppInfo === 'function') {
         try { return JSON.parse(global.AndroidBridge.getAppInfo()); } catch (e) {}
       }
-      return { platform: 'web', version: '5.6.1' };
+      return { platform: 'web', version: '5.7.0' };
     },
     setStatusBarStyle: function (darkIcons) {
       if (this.isAndroid() && typeof global.AndroidBridge.setStatusBarStyle === 'function') {

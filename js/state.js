@@ -12,6 +12,7 @@
   var SESSION_KEY = 'jinpan_pro_v3_session';
   var CONFIG_KEY = 'jinpan_pro_v3_config';
   var PLATFORM_KEY = 'jinpan_pro_v3_platform';
+  var SANDBOX_VERSION = 570;
 
   var _platformPublic = {
     default_trial_days: 3,
@@ -383,7 +384,7 @@
         { id: 'DL202612260004', tenant_id: 'ten_demo', user_id: 'usr_boss', entry_type: 'income', category: '生意零收', amount: 180.00, account: '现金', entry_date: d1, note: '零星拆机铜屑当场现金出', version: 1, created_at: now, updated_at: now, deleted: 0 }
       ],
       server_version: 1,
-      _sandbox_v: 560,
+      _sandbox_v: SANDBOX_VERSION,
       pending_ops: [],
       conflicts: []
     };
@@ -395,7 +396,7 @@
       try {
         var parsed = JSON.parse(raw);
         if (parsed && parsed.tenants) {
-          if (!parsed.tenants.DEMO2026 || parsed.tenants.DEMO2026._sandbox_v !== 560) {
+          if (!parsed.tenants.DEMO2026 || parsed.tenants.DEMO2026._sandbox_v !== SANDBOX_VERSION) {
             parsed.tenants.DEMO2026 = createDemoTenantData();
           }
           return parsed;
@@ -1009,6 +1010,7 @@
   }
 
   JinPan.State = {
+    SANDBOX_VERSION: SANDBOX_VERSION,
     getDb: function () { return _db; },
     saveDb: saveDb,
     getSession: function () { return _session; },
