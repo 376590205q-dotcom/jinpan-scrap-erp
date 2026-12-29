@@ -505,11 +505,22 @@
     var itemNames = MASS_ITEM_SUGGESTIONS.slice(), clientNames = [], clientMap = {};
     allVisible.forEach(function (r) {
       if (r.item_name && itemNames.indexOf(r.item_name) === -1) itemNames.push(r.item_name);
-      if (r.client_name && clientNames.indexOf(r.client_name) === -1) {
-        clientNames.push(r.client_name);
-        clientMap[r.client_name] = { phone: r.client_phone || '', tier: r.client_tier || 'normal' };
+      var cname = String(r.client_name || '').trim();
+      if (cname) {
+        if (!clientMap[cname]) {
+          clientNames.push(cname);
+          clientMap[cname] = { name: cname, phone: r.client_phone || '', tier: r.client_tier || 'normal', count: 1 };
+        } else {
+          clientMap[cname].count += 1;
+          if (!clientMap[cname].phone && r.client_phone) clientMap[cname].phone = r.client_phone;
+          if (r.client_tier === 'vip') clientMap[cname].tier = 'vip';
+        }
       }
     });
+    var topClients = clientNames
+      .map(function (n) { return clientMap[n]; })
+      .sort(function (a, b) { return b.count - a.count; })
+      .slice(0, 6);
 
     // Drawer live state
     var state = {
@@ -710,21 +721,37 @@
           '</div>' +
 
           '<div class="field">' +
-            '<label>卖货客户（选填）</label>' +
-            '<input type="text" id="dr-client" list="dl-dr-clients" placeholder="散客可留空" value="' + U.escHtml(editRec ? editRec.client_name : '') + '">' +
-            '<datalist id="dl-dr-clients">' + clientNames.map(function (n) { return '<option value="' + U.escHtml(n) + '">'; }).join('') + '</datalist>' +
+            '<label>卖货客户（选填 · 输入老客户自动带电话）</label>' +
+            '<input type="text" id="dr-client" list="dl-dr-clients" autocomplete="off" placeholder="散客可留空，输入或点下方老客户" value="' + U.escHtml(editRec ? editRec.client_name : '') + '">' +
+            '<datalist id="dl-dr-clients">' + clientNames.map(function (n) {
+              var info = clientMap[n];
+              return '<option value="' + U.escHtml(n) + '">' + U.escHtml((info && info.phone ? (info.phone + ' · ') : '') + '历史' + (info ? info.count : 1) + '笔') + '</option>';
+            }).join('') + '</datalist>' +
+            '<div id="dr-client-hint" class="client-autofill-hint"></div>' +
           '</div>' +
           '<div class="field">' +
             '<label>客户电话' + (isPro ? ' / 等级' : '（选填）') + '</label>' +
             (isPro ? (
               '<div class="input-group">' +
-                '<input type="text" id="dr-phone" placeholder="手机号" value="' + U.escHtml(editRec ? editRec.client_phone : '') + '">' +
+                '<input type="text" id="dr-phone" placeholder="手机号（选老客户自动带出）" value="' + U.escHtml(editRec ? editRec.client_phone : '') + '">' +
                 '<select id="dr-tier"><option value="normal" ' + (!editRec || editRec.client_tier !== 'vip' ? 'selected' : '') + '>普通</option><option value="vip" ' + (editRec && editRec.client_tier === 'vip' ? 'selected' : '') + '>VIP</option></select>' +
               '</div>'
             ) : (
-              '<input type="text" id="dr-phone" placeholder="手机号" value="' + U.escHtml(editRec ? editRec.client_phone : '') + '">'
+              '<input type="text" id="dr-phone" placeholder="手机号（选老客户自动带出）" value="' + U.escHtml(editRec ? editRec.client_phone : '') + '">'
             )) +
           '</div>' +
+          (!editRec && topClients.length ? (
+            '<div class="field form-span-full" style="margin-top:-4px;">' +
+              '<div class="client-quick-row" id="dr-client-chips">' +
+                '<span class="cq-label">常用老客户：</span>' +
+                topClients.map(function (c) {
+                  return '<button type="button" class="cq-chip" data-cname="' + U.escHtml(c.name) + '">' +
+                    U.escHtml(c.name) + (c.tier === 'vip' ? '<i class="cq-vip">VIP</i>' : '') +
+                  '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>'
+          ) : '') +
         '</div>' +
 
         (isPro && !isInv ? '<div id="dr-strat-snap" class="text-muted mt-8" style="font-size:12px;">' + (state.strategySnap ? ('公式基准：' + U.escHtml(state.strategySnap)) : '') + '</div>' : '') +
@@ -1010,14 +1037,36 @@
         fPrice.oninput = function () { recalcFromPrice(false); };
         fAmt.oninput = recalcFromAmt;
 
-        fClient.onchange = function () {
-          var info = clientMap[fClient.value.trim()];
+        var fClientHint = root.querySelector('#dr-client-hint');
+        var lastAutoPhone = '';
+        function syncClientAutoFill(forceFill) {
+          var name = (fClient.value || '').trim();
+          var info = clientMap[name];
           if (info) {
-            if (fPhone && !fPhone.value && info.phone) fPhone.value = info.phone;
+            if (fPhone && info.phone && (forceFill || !fPhone.value.trim() || fPhone.value.trim() === lastAutoPhone)) {
+              fPhone.value = info.phone;
+              lastAutoPhone = info.phone;
+            }
             if (fTier && info.tier) fTier.value = info.tier;
+            if (fClientHint) {
+              fClientHint.textContent = '已带出老客户（历史 ' + info.count + ' 笔' + (info.tier === 'vip' ? ' · VIP' : '') + (info.phone ? (' · ' + info.phone) : '') + '）';
+            }
             if (fStrat && fStrat.value) applyStrat(false);
+          } else {
+            if (fClientHint) fClientHint.textContent = '';
           }
-        };
+          root.querySelectorAll('#dr-client-chips .cq-chip').forEach(function (ch) {
+            ch.classList.toggle('active', ch.getAttribute('data-cname') === name);
+          });
+        }
+        fClient.oninput = function () { syncClientAutoFill(false); };
+        fClient.onchange = function () { syncClientAutoFill(true); };
+        root.querySelectorAll('#dr-client-chips .cq-chip').forEach(function (ch) {
+          ch.onclick = function () {
+            fClient.value = ch.getAttribute('data-cname') || '';
+            syncClientAutoFill(true);
+          };
+        });
 
         // Strategy calc (Pro Mode)
         var stratSeq = 0;

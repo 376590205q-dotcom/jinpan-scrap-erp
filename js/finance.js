@@ -224,7 +224,7 @@
         '<div class="kpi-card" style="--kpi-accent:#059669;"><div class="kpi-label">已付总货款</div><div class="kpi-value" style="color:#047857;">' + U.fmtMoney(totalPaid) + '</div><div class="kpi-sub">结清率 ' + (totalPayable > 0 ? ((totalPaid / totalPayable) * 100).toFixed(1) : '0.0') + '%</div></div>' +
         '<div class="kpi-card" style="--kpi-accent:#DC2626;"><div class="kpi-label">未结欠款余额</div><div class="kpi-value up">' + U.fmtMoney(totalDebt) + '</div><div class="kpi-sub">' + debts.filter(function (d) { return d.total_debt > 0; }).length + ' 位客户待结款</div></div>' +
         '<div class="kpi-card" style="--kpi-accent:#2563EB;"><div class="kpi-label">出货已回款</div><div class="kpi-value" style="color:#1D4ED8;">' + U.fmtMoney(totalCollection) + '</div><div class="kpi-sub">下游冶炼/出货回笼</div></div>' +
-        '<div class="kpi-card" style="--kpi-accent:#D4A648;"><div class="kpi-label">净资金流 (回款-付款)</div><div class="kpi-value ' + (netCashFlow >= 0 ? 'up' : 'down') + '">' + (netCashFlow >= 0 ? '+' : '') + U.fmtMoney(netCashFlow) + '</div><div class="kpi-sub">实时门店资金敞口</div></div>' +
+        '<div class="kpi-card" style="--kpi-accent:#D4A648;"><div class="kpi-label">净资金流 (回款-付款)</div><div class="kpi-value" style="color:' + (netCashFlow >= 0 ? '#047857' : '#DC2626') + ';">' + (netCashFlow >= 0 ? '+' : '') + U.fmtMoney(netCashFlow) + '</div><div class="kpi-sub">实时门店资金敞口</div></div>' +
       '</div>';
 
     var bodyHtml = '';

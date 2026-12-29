@@ -11,12 +11,14 @@
   var _repFilter = {
     date_from: U.daysAgoStr(30),
     date_to: U.todayStr(),
-    store_id: 'ALL'
+    store_id: 'ALL',
+    deduct_daily: true
   };
 
   function computeReportData() {
     var allRecs = State.getVisibleRecords();
     var allPays = State.getVisiblePayments();
+    var allDaily = State.getDailyLedger ? State.getDailyLedger() : [];
     var stores = State.getActiveStores();
     var storeMap = State.getStoreMap();
 
@@ -32,19 +34,45 @@
       if (_repFilter.date_to && p.pay_date > _repFilter.date_to) return false;
       return true;
     });
+    var dailyExpenses = allDaily.filter(function (d) {
+      if (d.entry_type !== 'expense') return false;
+      if (_repFilter.date_from && d.entry_date < _repFilter.date_from) return false;
+      if (_repFilter.date_to && d.entry_date > _repFilter.date_to) return false;
+      return true;
+    });
 
     var totalWt = 0, totalAmt = 0, totalPaid = 0, totalDebt = 0;
+    var shippedCostTotal = 0, inStockValTotal = 0;
     var byDate = {}, byZone = {}, byStore = {}, bySales = {}, byClientDebt = {};
+    var itemProfits = [];
 
     stores.forEach(function (s) {
       byStore[s.id] = { id: s.id, name: s.name, count: 0, weight_kg: 0, amount: 0, paid: 0, debt: 0, collection: 0 };
     });
 
     recs.forEach(function (r) {
+      var st = U.getStockStats(r);
       totalWt += U.num(r.weight_kg, 0);
       totalAmt += U.num(r.amount, 0);
       totalPaid += U.num(r.paid_amount, 0);
       totalDebt += U.num(r.debt_amount, 0);
+      shippedCostTotal = U.round2(shippedCostTotal + st.shippedCostValue);
+      inStockValTotal = U.round2(inStockValTotal + st.remainingValue);
+
+      if (st.totalSaleAmt > 0) {
+        var iProfit = U.round2(st.totalSaleAmt - st.shippedCostValue);
+        var iMargin = st.totalSaleAmt > 0 ? U.round2((iProfit / st.totalSaleAmt) * 100) : 0;
+        itemProfits.push({
+          id: r.id,
+          item_name: r.item_name,
+          shipped_label: U.fmtQty(st.shippedQty) + ' ' + st.dispUnit,
+          shipped_cost: st.shippedCostValue,
+          sale_amt: st.totalSaleAmt,
+          profit: iProfit,
+          margin_pct: iMargin,
+          batch_count: st.logs.length
+        });
+      }
 
       byDate[r.receive_date] = (byDate[r.receive_date] || 0) + U.num(r.amount, 0);
       byZone[r.zone] = (byZone[r.zone] || 0) + U.num(r.amount, 0);
@@ -71,12 +99,21 @@
     });
 
     var totalCollection = 0;
+    var collectionCount = 0;
     pays.forEach(function (p) {
       if (p.direction === 'receivable_in') {
-        totalCollection += U.num(p.amount, 0);
+        totalCollection = U.round2(totalCollection + U.num(p.amount, 0));
+        collectionCount++;
         if (byStore[p.store_id]) byStore[p.store_id].collection += U.num(p.amount, 0);
       }
     });
+
+    var dailyExpenseTotal = U.round2(dailyExpenses.reduce(function (s, d) { return s + U.num(d.amount, 0); }, 0));
+    var estGrossProfit = U.round2(totalCollection - shippedCostTotal);
+    var estNetProfit = U.round2(estGrossProfit - (_repFilter.deduct_daily ? dailyExpenseTotal : 0));
+    var estMarginPct = totalCollection > 0 ? U.round2((estGrossProfit / totalCollection) * 100) : 0;
+
+    itemProfits.sort(function (a, b) { return b.profit - a.profit; });
 
     var dateSeries = Object.keys(byDate).sort().map(function (d) { return { d: d, v: U.round2(byDate[d]) }; });
     var zoneSeries = Object.keys(byZone).map(function (z) {
@@ -95,6 +132,15 @@
       totalPaid: U.round2(totalPaid),
       totalDebt: U.round2(totalDebt),
       totalCollection: U.round2(totalCollection),
+      collectionCount: collectionCount,
+      shippedCostTotal: U.round2(shippedCostTotal),
+      inStockValTotal: U.round2(inStockValTotal),
+      dailyExpenseTotal: dailyExpenseTotal,
+      dailyExpenseCount: dailyExpenses.length,
+      estGrossProfit: estGrossProfit,
+      estNetProfit: estNetProfit,
+      estMarginPct: estMarginPct,
+      itemProfits: itemProfits,
       dateSeries: dateSeries,
       zoneSeries: zoneSeries,
       storeStats: storeStats,
@@ -187,6 +233,70 @@
     var storeMap = State.getStoreMap();
     var rep = computeReportData();
 
+    var bossProfitHtml = '';
+    if (boss) {
+      var netPos = rep.estNetProfit >= 0;
+      var grossPos = rep.estGrossProfit >= 0;
+      var itemProfitRows = rep.itemProfits.length ? (
+        '<div class="bp-sub-wrap">' +
+          '<div class="bp-sub-title">分批出库单品参考毛利（已登记卖出回款的单据）</div>' +
+          '<div class="table-wrap"><table class="data-table bp-table">' +
+            '<thead><tr><th>货品名称</th><th class="text-right">已出数量</th><th class="text-right">已出进货成本</th><th class="text-right">已登回款</th><th class="text-right">单品参考毛利</th></tr></thead>' +
+            '<tbody>' +
+              rep.itemProfits.map(function (ip) {
+                var pos = ip.profit >= 0;
+                return '<tr>' +
+                  '<td><b>' + U.escHtml(ip.item_name) + '</b> <span class="text-muted" style="font-size:11px;">(' + ip.batch_count + '批)</span></td>' +
+                  '<td class="num text-right">' + U.escHtml(ip.shipped_label) + '</td>' +
+                  '<td class="num text-right">' + U.fmtMoney(ip.shipped_cost) + '</td>' +
+                  '<td class="num text-right" style="color:#1D4ED8;font-weight:700;">' + U.fmtMoney(ip.sale_amt) + '</td>' +
+                  '<td class="num text-right" style="font-weight:800;color:' + (pos ? '#059669' : '#DC2626') + ';">' + (pos ? '+' : '') + U.fmtMoney(ip.profit) + ' <span style="font-size:11px;font-weight:600;">(' + ip.margin_pct.toFixed(1) + '%)</span></td>' +
+                '</tr>';
+              }).join('') +
+            '</tbody>' +
+          '</table></div>' +
+        '</div>'
+      ) : '';
+
+      bossProfitHtml =
+        '<div class="card boss-profit-card">' +
+          '<div class="bp-head">' +
+            '<div class="bp-title-wrap">' +
+              '<span class="bp-title">' + U.icon('trend', 16) + ' 老板专属 · 经营利润总览</span>' +
+              '<span class="bp-secret-pill">仅老板可见 · 业务员隐藏</span>' +
+            '</div>' +
+            '<label class="bp-toggle">' +
+              '<input type="checkbox" id="rep-deduct-daily" ' + (_repFilter.deduct_daily ? 'checked' : '') + '>' +
+              '<span>扣减同期日常开销</span>' +
+            '</label>' +
+          '</div>' +
+          '<div class="bp-grid">' +
+            '<div class="bp-tile">' +
+              '<span class="bp-lbl">区间出货总回款</span>' +
+              '<b class="bp-val num" style="color:#1D4ED8;">' + U.fmtMoney(rep.totalCollection) + '</b>' +
+              '<small>含冶炼厂与分批出库回款 ' + rep.collectionCount + ' 笔</small>' +
+            '</div>' +
+            '<div class="bp-tile">' +
+              '<span class="bp-lbl">已出货进货成本</span>' +
+              '<b class="bp-val num">' + U.fmtMoney(rep.shippedCostTotal) + '</b>' +
+              '<small>另压仓在库 ' + U.fmtMoney(rep.inStockValTotal) + '（未计入成本）</small>' +
+            '</div>' +
+            '<div class="bp-tile">' +
+              '<span class="bp-lbl">同期日常经营开销</span>' +
+              '<b class="bp-val num" style="color:#B45309;">' + U.fmtMoney(rep.dailyExpenseTotal) + '</b>' +
+              '<small>日常记账支出 ' + rep.dailyExpenseCount + ' 笔（房租/油费等）</small>' +
+            '</div>' +
+            '<div class="bp-tile is-hero">' +
+              '<span class="bp-lbl">' + (_repFilter.deduct_daily ? '区间参考净利' : '区间参考毛利') + '</span>' +
+              '<b class="bp-val num" style="color:' + (netPos ? '#6EE7B7' : '#FCA5A5') + ';">' + (netPos ? '+' : '') + U.fmtMoney(rep.estNetProfit) + '</b>' +
+              '<small>毛利 ' + (grossPos ? '+' : '') + U.fmtMoney(rep.estGrossProfit) + (rep.totalCollection > 0 ? (' · 毛利率 ' + rep.estMarginPct.toFixed(1) + '%') : '') + '</small>' +
+            '</div>' +
+          '</div>' +
+          itemProfitRows +
+          '<div class="bp-foot">口径说明：参考毛利 = 区间出货总回款 − 区间已出货部分对应进货成本（未出库的在库压仓货值不计亏损）；请及时在「出库」或「欠款与往来 → 新增出货回款」登记回款，利润数据更精准。</div>' +
+        '</div>';
+    }
+
     root.innerHTML =
       '<div class="card">' +
         '<div class="card-header">' +
@@ -208,6 +318,8 @@
           (!canExport ? '<span class="badge badge-amber">仅老板/授权账号可导出全量 Excel</span>' : '') +
         '</div>' +
       '</div>' +
+
+      bossProfitHtml +
 
       '<div class="kpi-grid">' +
         '<div class="kpi-card" style="--kpi-accent:#0F1E36;"><div class="kpi-label">区间收货总重</div><div class="kpi-value">' + U.fmtWeightShort(rep.totalWt) + '</div><div class="kpi-sub">共 ' + rep.recs.length + ' 笔收货单</div></div>' +
@@ -247,6 +359,8 @@
     root.querySelector('#rep-to').onchange = function (e) { _repFilter.date_to = e.target.value; renderView(); };
     var selSt = root.querySelector('#rep-store');
     if (selSt) selSt.onchange = function (e) { _repFilter.store_id = e.target.value; renderView(); };
+    var chkDaily = root.querySelector('#rep-deduct-daily');
+    if (chkDaily) chkDaily.onchange = function (e) { _repFilter.deduct_daily = !!e.target.checked; renderView(); };
 
     // Bind Exports
     var btnXls = root.querySelector('#btn-exp-xls');

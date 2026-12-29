@@ -368,6 +368,12 @@
           client_name: '赛格老陈电子', direction: 'receivable_in', pay_type: 'collection',
           amount: 1450.00, pay_method: '微信转账', pay_date: today,
           operator_id: 'usr_sales1', operator_name: '李明', notes: '分批出库 50 盘（RC0603FR-0710KL） · 先提50盘现货，余50盘留仓', version: 1, created_at: now, updated_at: now, deleted: 0
+        },
+        {
+          id: 'PAY202612230014', tenant_id: 'ten_demo', store_id: 'st_sz', record_id: '',
+          client_name: '江西贵金属精炼厂', direction: 'receivable_in', pay_type: 'collection',
+          amount: 108000.00, pay_method: '银行卡', pay_date: d3,
+          operator_id: 'usr_boss', operator_name: '王总', notes: '废钯碳催化剂与金手指批次精炼出货回款', version: 1, created_at: now, updated_at: now, deleted: 0
         }
       ],
       daily_ledger: [
@@ -377,7 +383,7 @@
         { id: 'DL202612260004', tenant_id: 'ten_demo', user_id: 'usr_boss', entry_type: 'income', category: '生意零收', amount: 180.00, account: '现金', entry_date: d1, note: '零星拆机铜屑当场现金出', version: 1, created_at: now, updated_at: now, deleted: 0 }
       ],
       server_version: 1,
-      _sandbox_v: 551,
+      _sandbox_v: 560,
       pending_ops: [],
       conflicts: []
     };
@@ -389,7 +395,7 @@
       try {
         var parsed = JSON.parse(raw);
         if (parsed && parsed.tenants) {
-          if (!parsed.tenants.DEMO2026 || parsed.tenants.DEMO2026._sandbox_v !== 551) {
+          if (!parsed.tenants.DEMO2026 || parsed.tenants.DEMO2026._sandbox_v !== 560) {
             parsed.tenants.DEMO2026 = createDemoTenantData();
           }
           return parsed;
