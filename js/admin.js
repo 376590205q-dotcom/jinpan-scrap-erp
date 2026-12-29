@@ -526,10 +526,23 @@
         var others = zones.filter(function (x) { return x.id !== id; });
         if (!others.length) return;
         var target = others[0].name;
-        if (!global.confirm('确定删除货区「' + z.name + '」吗？其下关联的单据将自动转移至「' + target + '」。')) return;
-        Api.deleteZone(id, target).then(function () {
-          U.toast('货区已删除，关联单据已转移至 ' + target, 'success');
-          renderView();
+        var cnt = b.getAttribute('data-cnt') || '0';
+        U.confirmAction({
+          title: '确认删除货区',
+          message: '删除该货区后，其下关联的历史单据会自动安全转移，不会丢失：',
+          details: [
+            { label: '待删除货区', value: z.name },
+            { label: '关联单据数', value: cnt + ' 笔' },
+            { label: '自动转移至', value: target }
+          ],
+          confirmText: '确认删除货区',
+          danger: true,
+          onConfirm: function () {
+            Api.deleteZone(id, target).then(function () {
+              U.toast('货区已删除，关联单据已转移至 ' + target, 'success');
+              renderView();
+            }).catch(function (e) { U.toast(e.message, 'error'); });
+          }
         });
       };
     });
@@ -636,10 +649,17 @@
     var bReset = root.querySelector('#btn-reset-demo');
     if (bReset) {
       bReset.onclick = function () {
-        if (!global.confirm('确定将 DEMO2026 演示租户恢复为初始预置数据吗？')) return;
-        State.resetDemoTenant();
-        U.toast('演示数据已重置为初始状态', 'success');
-        renderView();
+        U.confirmAction({
+          title: '确认重置演示沙盒',
+          message: '将清空您在 DEMO2026 本地演示账套里的所有测试单据，恢复为初始样板数据。',
+          confirmText: '确认重置',
+          danger: true,
+          onConfirm: function () {
+            State.resetDemoTenant();
+            U.toast('演示沙盒已恢复初始样板数据', 'success');
+            renderView();
+          }
+        });
       };
     }
     var bPwa = root.querySelector('#btn-admin-pwa');

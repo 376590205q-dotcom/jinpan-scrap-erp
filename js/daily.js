@@ -161,12 +161,19 @@
             };
           });
           slot.querySelector('#cm-reset').onclick = function () {
-            if (!global.confirm('确定恢复系统默认的支出与收入分类吗？')) return;
-            State.resetDailyCategories();
-            U.toast('已恢复默认分类', 'info');
-            slot.innerHTML = buildContent();
-            rebind();
-            renderView();
+            U.confirmAction({
+              title: '确认恢复默认记账分类',
+              message: '将恢复系统内置的默认支出与收入分类，已记的历史账单不会丢失。',
+              confirmText: '确认恢复默认',
+              danger: true,
+              onConfirm: function () {
+                State.resetDailyCategories();
+                U.toast('已恢复默认分类', 'info');
+                slot.innerHTML = buildContent();
+                rebind();
+                renderView();
+              }
+            });
           };
         }
         rebind();
@@ -620,7 +627,15 @@
       b.onclick = function () { _typeFilter = b.getAttribute('data-tf'); renderView(); };
     });
     var srch = root.querySelector('#dl-search');
-    if (srch) srch.oninput = function () { _searchQ = srch.value; renderView(); };
+    if (srch) {
+      srch.oninput = function () {
+        var pos = srch.selectionStart;
+        _searchQ = srch.value;
+        renderView();
+        var ns = root.querySelector('#dl-search');
+        if (ns) { ns.focus(); try { ns.setSelectionRange(pos, pos); } catch (e) {} }
+      };
+    }
 
     root.querySelectorAll('.act-dl-edit').forEach(function (b) {
       b.onclick = function () {
@@ -635,11 +650,25 @@
           return;
         }
         var id = b.getAttribute('data-id');
-        if (!global.confirm('确定删除这笔日常账目吗？')) return;
-        Api.deleteDailyEntry(id).then(function () {
-          U.toast('已删除', 'info');
-          renderView();
-        }).catch(function (e) { U.toast(e.message, 'error'); });
+        var it = allEntries.find(function (x) { return x.id === id; });
+        U.confirmAction({
+          title: '确认删除日常账目',
+          message: '确定删除这笔日常记账流水吗？',
+          details: it ? [
+            { label: '收支类型与分类', value: (it.entry_type === 'income' ? '收入 · ' : '支出 · ') + it.category },
+            { label: '金额', value: U.fmtMoney(it.amount), cls: 'num up' },
+            { label: '日期 / 账户', value: (it.entry_date || '') + ' · ' + (it.account || '微信') },
+            { label: '备注', value: it.note || '无' }
+          ] : [],
+          confirmText: '确认删除',
+          danger: true,
+          onConfirm: function () {
+            Api.deleteDailyEntry(id).then(function () {
+              U.toast('日常账目已删除', 'info');
+              renderView();
+            }).catch(function (e) { U.toast(e.message, 'error'); });
+          }
+        });
       };
     });
   }

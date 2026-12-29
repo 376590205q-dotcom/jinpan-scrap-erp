@@ -471,7 +471,7 @@
           ) : '') +
 
           '<div class="field form-span-full">' +
-            '<label><span>' + (isInv ? '入库数量 *' : '重量 / 数量 *') + '</span>' +
+            '<label><span id="dr-qty-lbl">' + (isInv ? '入库数量 *' : '重量 / 数量 *') + '</span>' +
               '<button type="button" class="lumpsum-pill ' + (state.lumpSum ? 'active' : '') + '" id="dr-btn-lumpsum">' + (state.lumpSum ? '一口价打包中' : '统货一口价') + '</button>' +
             '</label>' +
             '<div class="input-group">' +
@@ -574,6 +574,7 @@
       onMount: function (root) {
         var fItem = root.querySelector('#dr-item');
         var fQty = root.querySelector('#dr-qty');
+        var fQtyLbl = root.querySelector('#dr-qty-lbl');
         var fUnit = root.querySelector('#dr-unit');
         var fPrice = root.querySelector('#dr-price');
         var fPriceWrap = root.querySelector('#dr-price-wrap');
@@ -596,6 +597,23 @@
         var liveSub = root.querySelector('#dr-live-sub');
         var btnLump = root.querySelector('#dr-btn-lumpsum');
 
+        function getUnitQtyLabel(uCode) {
+          if (uCode === '批') return '打包批数 *';
+          if (uCode === 'jin' || uCode === '斤') return '重量 (斤) *';
+          if (uCode === 'kg') return '重量 (公斤 kg) *';
+          if (uCode === 'g') return '重量 (克 g) *';
+          if (uCode === 't') return '重量 (吨 t) *';
+          if (uCode === 'pcs') return '数量 (颗/个) *';
+          if (uCode === 'K') return '数量 (K · 千颗) *';
+          return '数量 (' + uCode + ') *';
+        }
+
+        function getUnitPriceDesc(uCode) {
+          if (uCode === 'g') return '单价 (元/公斤 · 按克折算)';
+          if (uCode === 't') return '单价 (元/公斤 · 按吨×1000)';
+          return '单价 (' + U.unitPriceLabel(uCode) + ')';
+        }
+
         function updateLiveBanner() {
           var unit = fUnit.value;
           var qRaw = U.num(fQty.value, 0);
@@ -604,37 +622,61 @@
           liveTotal.textContent = U.fmtMoney(a);
           if (unit === '批') {
             liveSub.textContent = '统货一口价打包 · 共 ' + (qRaw || 1) + ' 批';
+          } else if (unit === 'jin' || unit === '斤') {
+            var kgJ = U.toKg(qRaw, unit);
+            liveSub.textContent = qRaw > 0
+              ? (qRaw + ' 斤（' + U.fmtPrice(kgJ, 2) + ' kg）' + (p > 0 ? (' × ' + U.fmtMoney(p) + '/斤 = ' + U.fmtMoney(a)) : ' · 请输入元/斤单价'))
+              : '请输入斤数与元/斤单价';
           } else if (U.isWeightUnit(unit)) {
             var kg = U.toKg(qRaw, unit);
-            var dispU = unit === 'jin' ? '斤' : unit;
-            liveSub.textContent = (qRaw > 0 ? (qRaw + ' ' + dispU + '（折合 ' + U.fmtPrice(kg, 2) + ' kg）') : '请输入重量') +
-              (p > 0 ? (' · ' + U.fmtMoney(p) + '/' + U.unitShortLabel(unit)) : '');
+            liveSub.textContent = qRaw > 0
+              ? ((unit === 'kg' ? (qRaw + ' kg') : (qRaw + ' ' + unit + ' = ' + U.fmtPrice(kg, 3) + ' kg')) + (p > 0 ? (' × ' + U.fmtMoney(p) + '/kg = ' + U.fmtMoney(a)) : ' · 请输入元/公斤单价'))
+              : '请输入重量与元/公斤单价';
           } else {
-            liveSub.textContent = (qRaw > 0 ? (qRaw + ' ' + unit) : '请输入数量') +
-              (p > 0 ? (' · ' + U.fmtMoney(p) + '/' + unit) : '');
+            liveSub.textContent = qRaw > 0
+              ? (qRaw + ' ' + unit + (p > 0 ? (' × ' + U.fmtMoney(p) + '/' + unit + ' = ' + U.fmtMoney(a)) : (' · 请输入元/' + unit + '单价')))
+              : ('请输入数量 (' + unit + ') 与单价');
           }
         }
 
-        function syncLumpUi() {
-          var isL = fUnit.value === '批';
+        function syncLumpUi(flashUnit) {
+          var uVal = fUnit.value;
+          var isL = uVal === '批';
           state.lumpSum = isL;
           if (btnLump) {
             btnLump.classList.toggle('active', isL);
             btnLump.textContent = isL ? '一口价打包中' : '统货一口价';
           }
+          if (fQtyLbl) fQtyLbl.textContent = getUnitQtyLabel(uVal);
           if (fPriceWrap) fPriceWrap.classList.toggle('hidden', isL);
           if (fAmtWrap) fAmtWrap.classList.toggle('form-span-full', isL);
           if (fAmtLbl) fAmtLbl.textContent = isL ? '一口价总金额 (元) *' : '货款总额 (元，可反算单价)';
-          if (fPriceLbl) fPriceLbl.textContent = '单价 (' + U.unitPriceLabel(fUnit.value) + ')';
+          if (fPriceLbl) {
+            fPriceLbl.textContent = getUnitPriceDesc(uVal);
+            if (flashUnit) {
+              fPriceLbl.classList.remove('unit-sync-flash');
+              void fPriceLbl.offsetWidth;
+              fPriceLbl.classList.add('unit-sync-flash');
+            }
+          }
+          if (fPrice && !isL) {
+            fPrice.placeholder = '输入 ' + U.unitPriceLabel(uVal) + ' 单价';
+          }
           if (isL && !fQty.value) fQty.value = '1';
         }
 
-        function recalcFromPrice() {
-          syncLumpUi();
+        function recalcFromPrice(flashUnit) {
+          syncLumpUi(flashUnit);
           if (fUnit.value === '批') { updateLiveBanner(); return; }
           var q = U.calcQtyForAmount(fQty.value, fUnit.value);
           var p = U.num(fPrice.value, 0);
-          if (q > 0 && p > 0) fAmt.value = U.round2(q * p).toFixed(2);
+          if (q > 0 && p > 0) {
+            fAmt.value = U.round2(q * p).toFixed(2);
+          } else if (flashUnit && q > 0 && U.num(fAmt.value, 0) > 0 && p <= 0) {
+            fPrice.value = U.round2(U.num(fAmt.value, 0) / q).toFixed(2);
+          } else if (q <= 0 || p <= 0) {
+            if (!flashUnit && fPrice.value === '') fAmt.value = '';
+          }
           updateLiveBanner();
         }
 
@@ -755,12 +797,13 @@
           };
         }
 
-        fQty.oninput = recalcFromPrice;
+        fQty.oninput = function () { recalcFromPrice(false); };
         fUnit.onchange = function () {
+          syncLumpUi(true);
           if (fStrat && fStrat.value) applyStrat(false);
-          else recalcFromPrice();
+          else recalcFromPrice(true);
         };
-        fPrice.oninput = recalcFromPrice;
+        fPrice.oninput = function () { recalcFromPrice(false); };
         fAmt.oninput = recalcFromAmt;
 
         fClient.onchange = function () {
@@ -1047,6 +1090,8 @@
         (canEdit ? ('<button type="button" class="act-btn act-btn-muted act-edit" data-id="' + r.id + '">改</button>') : '') +
         (boss ? ('<button type="button" class="act-btn act-btn-danger act-del" data-id="' + r.id + '">删</button>') : '');
 
+      var qKw = (_filters.q || '').trim();
+      var hl = function (txt) { return U.highlightMatch(txt, qKw); };
       var subMetaText = [r.receive_date, specLine, r.notes].filter(Boolean).join(' · ');
 
       if (!isPro) {
@@ -1055,12 +1100,12 @@
             '<td><div style="display:flex;align-items:center;gap:10px;min-width:0;">' + thumbHtml +
               '<div style="min-width:0;">' +
                 '<div style="font-weight:700;color:#0F1E36;display:flex;align-items:center;gap:6px;">' +
-                  '<span class="cell-title-clamp">' + U.escHtml(r.item_name) + '</span>' +
+                  '<span class="cell-title-clamp">' + hl(r.item_name) + '</span>' +
                   (isInv ? '<span class="badge badge-blue" style="font-size:10.5px;padding:1px 6px;">电子库存</span>' : '') +
                 '</div>' +
                 '<div class="cell-sub-clamp" title="' + U.escHtml(subMetaText) + '">' + U.escHtml(r.receive_date) +
-                  (specLine ? (' · <span style="color:#0F766E;">' + U.escHtml(specLine) + '</span>') : '') +
-                  (r.notes ? (' · ' + U.escHtml(r.notes)) : '') +
+                  (specLine ? (' · <span style="color:#0F766E;">' + hl(specLine) + '</span>') : '') +
+                  (r.notes ? (' · ' + hl(r.notes)) : '') +
                 '</div>' +
               '</div>' +
             '</div></td>' +
@@ -1068,7 +1113,7 @@
               '<div style="font-size:11px;color:#64748B;">' + (r.weight_unit === '批' ? '一口价' : (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价')) + '</div></td>' +
             '<td class="num text-right col-num"><b>' + U.fmtMoney(r.amount) + '</b>' +
               (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#059669;white-space:nowrap;">已结清</div>') + '</td>' +
-            '<td class="col-client"><div class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + U.escHtml(r.client_name || '散客') + '</div></td>' +
+            '<td class="col-client"><div class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + hl(r.client_name || '散客') + '</div></td>' +
             '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
             '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
           '</tr>';
@@ -1080,21 +1125,21 @@
              (r.stock_status === '部分出货' ? (' · 余' + curRem + dispUnit) : ''));
         tableRowsHtml +=
           '<tr>' +
-            '<td class="num" style="white-space:nowrap;width:128px;"><div><b>' + U.escHtml(r.receive_date) + '</b></div><div style="font-size:11px;color:#64748B;">' + U.escHtml(r.id) + '</div></td>' +
+            '<td class="num" style="white-space:nowrap;width:128px;"><div><b>' + U.escHtml(r.receive_date) + '</b></div><div style="font-size:11px;color:#64748B;">' + hl(r.id) + '</div></td>' +
             '<td><div style="display:flex;align-items:center;gap:9px;min-width:0;">' + thumbHtml +
               '<div style="min-width:0;">' +
                 '<div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">' +
-                  '<span class="cell-title-clamp" style="font-weight:700;color:#0F1E36;">' + U.escHtml(r.item_name) + '</span>' +
+                  '<span class="cell-title-clamp" style="font-weight:700;color:#0F1E36;">' + hl(r.item_name) + '</span>' +
                   '<span class="badge" style="font-size:10.5px;padding:1px 6px;background:' + th.bg + ';color:' + th.title + ';border:1px solid ' + th.border + ';">' + U.escHtml(r.zone) + '</span>' +
                   (isInv ? '<span class="badge badge-blue" style="font-size:10.5px;padding:1px 6px;">电子</span>' : '') +
                 '</div>' +
-                (proSubText ? ('<div class="cell-sub-clamp" title="' + U.escHtml(proSubText) + '">' + (specLine ? ('<span style="color:#0F766E;font-weight:600;">' + U.escHtml(specLine) + '</span>' + ((r.strategy_snapshot || r.notes) ? ' · ' : '')) : '') + U.escHtml([r.strategy_snapshot, r.notes].filter(Boolean).join(' · ')) + '</div>') : '') +
+                (proSubText ? ('<div class="cell-sub-clamp" title="' + U.escHtml(proSubText) + '">' + (specLine ? ('<span style="color:#0F766E;font-weight:600;">' + hl(specLine) + '</span>' + ((r.strategy_snapshot || r.notes) ? ' · ' : '')) : '') + hl([r.strategy_snapshot, r.notes].filter(Boolean).join(' · ')) + '</div>') : '') +
               '</div>' +
             '</div></td>' +
             '<td class="num text-right col-num"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b><div style="font-size:11px;color:#64748B;">' + U.escHtml(proPriceSub) + '</div></td>' +
             '<td class="num text-right col-num"><b>' + U.fmtMoney(r.amount) + '</b>' +
               (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#047857;white-space:nowrap;">已付 ' + U.fmtMoney(r.paid_amount) + '</div>') + '</td>' +
-            '<td class="col-client"><div style="display:flex;align-items:center;gap:4px;"><span class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + U.escHtml(r.client_name || '散客') + '</span>' + (r.client_tier === 'vip' ? '<span class="badge badge-gold" style="font-size:10px;padding:1px 5px;">VIP</span>' : '') + '</div><div style="font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">' + U.escHtml(stName) + ' · ' + U.escHtml(r.salesperson_name || '') + '</div></td>' +
+            '<td class="col-client"><div style="display:flex;align-items:center;gap:4px;"><span class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + hl(r.client_name || '散客') + '</span>' + (r.client_tier === 'vip' ? '<span class="badge badge-gold" style="font-size:10px;padding:1px 5px;">VIP</span>' : '') + '</div><div style="font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">' + U.escHtml(stName) + ' · ' + U.escHtml(r.salesperson_name || '') + '</div></td>' +
             '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
             '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
           '</tr>';
@@ -1111,8 +1156,8 @@
           '<div class="record-card-head">' +
             '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' + thumbHtml +
               '<div style="min-width:0;">' +
-                '<div class="record-card-title">' + U.escHtml(r.item_name) + '</div>' +
-                '<div class="record-card-id">' + U.escHtml(r.receive_date) + (isPro ? (' · ' + U.escHtml(stName)) : '') + '</div>' +
+                '<div class="record-card-title">' + hl(r.item_name) + '</div>' +
+                '<div class="record-card-id">' + U.escHtml(r.receive_date) + (r.client_name ? (' · ' + hl(r.client_name)) : '') + (isPro ? (' · ' + U.escHtml(stName)) : '') + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="flex-row">' +
@@ -1236,9 +1281,10 @@
       // 3) Clean Workbench Ledger Card
       '<div class="card">' +
         '<div class="wb-toolbar">' +
-          '<div class="wb-search-wrap">' +
+          '<div class="wb-search-wrap ' + (_filters.q.trim() ? 'has-query' : '') + '">' +
             U.icon('search', 15) +
             '<input type="text" id="flt-q" placeholder="搜索货品、客户、料号、仓位、备注..." value="' + U.escHtml(_filters.q) + '">' +
+            (_filters.q.trim() ? '<button type="button" class="wb-search-clear" id="btn-flt-q-clear" title="清空搜索">×</button>' : '') +
           '</div>' +
           '<div class="wb-filter-chips">' +
             '<button type="button" class="chip-filter ' + (isAllChip ? 'active' : '') + '" data-qchip="all">全部 (' + allVisible.length + ')</button>' +
@@ -1251,6 +1297,14 @@
             (isPro && boss ? '<button type="button" class="btn btn-xs btn-outline" id="btn-import-legacy">' + U.icon('upload', 13) + ' 导入旧账</button>' : '') +
           '</div>' +
         '</div>' +
+        (_filters.q.trim() ? (
+          '<div class="search-result-bar ' + (filtered.length ? '' : 'is-empty') + '">' +
+            '<span>' + (filtered.length
+              ? ('搜索「<b>' + U.escHtml(_filters.q.trim()) + '</b>」命中 <b class="num">' + filtered.length + '</b> 条单据 · 合计 <b class="num">' + U.fmtMoney(filteredAmt) + '</b>')
+              : ('未找到包含「<b>' + U.escHtml(_filters.q.trim()) + '</b>」的单据')) + '</span>' +
+            '<button type="button" class="btn btn-xs btn-outline" id="btn-search-reset">清除搜索</button>' +
+          '</div>'
+        ) : '') +
 
         // Pro Mode secondary advanced filters (stores / salesperson / dates)
         (isPro ? (
@@ -1331,12 +1385,35 @@
     var btnImp = root.querySelector('#btn-import-legacy');
     if (btnImp) btnImp.onclick = triggerLegacyImport;
 
-    // Bind search & Pro filters
+    // Bind search (preserving focus & caret!) & Pro filters
+    var fltQEl = root.querySelector('#flt-q');
+    if (fltQEl) {
+      fltQEl.oninput = function () {
+        var pos = fltQEl.selectionStart;
+        _filters.q = fltQEl.value;
+        renderView();
+        var nextQ = root.querySelector('#flt-q');
+        if (nextQ) {
+          nextQ.focus();
+          try { nextQ.setSelectionRange(pos, pos); } catch (e) {}
+        }
+      };
+    }
+    var clearSearchFn = function () {
+      _filters.q = '';
+      renderView();
+      var nextQ = root.querySelector('#flt-q');
+      if (nextQ) nextQ.focus();
+    };
+    var btnQClr = root.querySelector('#btn-flt-q-clear');
+    if (btnQClr) btnQClr.onclick = clearSearchFn;
+    var btnSRes = root.querySelector('#btn-search-reset');
+    if (btnSRes) btnSRes.onclick = clearSearchFn;
+
     var bindFlt = function (sel, key, evt) {
       var el = root.querySelector(sel);
       if (el) el[evt || 'onchange'] = function () { _filters[key] = el.value; renderView(); };
     };
-    bindFlt('#flt-q', 'q', 'oninput');
     bindFlt('#flt-store', 'store_id');
     bindFlt('#flt-sales', 'salesperson_id');
     bindFlt('#flt-stock', 'stock_status');
@@ -1388,11 +1465,27 @@
           return;
         }
         var id = b.getAttribute('data-id');
-        if (!global.confirm('确定删除收货单 ' + id + ' 吗？')) return;
-        Api.deleteRecord(id).then(function () {
-          U.toast('单据已删除', 'info');
-          renderView();
-        }).catch(function (e) { U.toast(e.message, 'error'); });
+        var rec = allVisible.find(function (r) { return r.id === id; });
+        var dispU = rec ? (rec.weight_unit === 'jin' ? '斤' : rec.weight_unit) : '';
+        U.confirmAction({
+          title: '确认删除收货单',
+          message: '删除后该收货单将从工作台移除，请核对以下信息再确认：',
+          details: rec ? [
+            { label: '货品名称', value: rec.item_name },
+            { label: '数量 / 重量', value: rec.weight_value + ' ' + dispU },
+            { label: '卖货客户', value: rec.client_name || '散客' },
+            { label: '货款总额', value: U.fmtMoney(rec.amount), cls: 'num up' }
+          ] : [{ label: '单号', value: id }],
+          warnNote: '提示：如需留底可先点击「凭证」保存图片。',
+          confirmText: '确认删除',
+          danger: true,
+          onConfirm: function () {
+            Api.deleteRecord(id).then(function () {
+              U.toast('收货单已删除', 'info');
+              renderView();
+            }).catch(function (e) { U.toast(e.message, 'error'); });
+          }
+        });
       };
     });
   }

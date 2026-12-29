@@ -127,6 +127,23 @@
       .replace(/'/g, '&#39;');
   }
 
+  function highlightMatch(text, query) {
+    var str = String(text == null ? '' : text);
+    var q = String(query == null ? '' : query).trim();
+    if (!q) return escHtml(str);
+    var lower = str.toLowerCase();
+    var qLow = q.toLowerCase();
+    var out = '';
+    var pos = 0;
+    var idx = lower.indexOf(qLow, pos);
+    while (idx !== -1) {
+      out += escHtml(str.slice(pos, idx)) + '<mark class="search-hl">' + escHtml(str.slice(idx, idx + q.length)) + '</mark>';
+      pos = idx + q.length;
+      idx = lower.indexOf(qLow, pos);
+    }
+    return out + escHtml(str.slice(pos));
+  }
+
   function escXml(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -544,6 +561,38 @@
     return _modalStack.length > 0;
   }
 
+  function confirmAction(opts) {
+    var cfg = opts || {};
+    var detailRows = Array.isArray(cfg.details) ? cfg.details : [];
+    var detailHtml = detailRows.length
+      ? ('<div class="confirm-detail-box">' + detailRows.map(function (row) {
+          return '<div class="cdb-row"><span>' + escHtml(row.label) + '</span><b class="' + (row.cls || '') + '">' + escHtml(row.value) + '</b></div>';
+        }).join('') + '</div>')
+      : '';
+    var btnCls = cfg.danger ? 'btn-danger' : (cfg.success ? 'btn-success' : 'btn-gold');
+    openModal({
+      title: cfg.title || '请确认操作',
+      preventBackdropClose: true,
+      bodyHtml:
+        '<div style="font-size:14px;color:#0F172A;line-height:1.65;margin-bottom:' + (detailHtml ? '12px' : '4px') + ';">' + escHtml(cfg.message || '确定执行此操作吗？') + '</div>' +
+        detailHtml +
+        (cfg.warnNote ? ('<div style="font-size:12px;color:#B45309;margin-top:10px;">' + escHtml(cfg.warnNote) + '</div>') : ''),
+      footerHtml:
+        '<button type="button" class="btn btn-outline" id="cf-cancel">' + escHtml(cfg.cancelText || '取消') + '</button>' +
+        '<button type="button" class="btn ' + btnCls + '" id="cf-ok">' + escHtml(cfg.confirmText || '确认执行') + '</button>',
+      onMount: function (root) {
+        root.querySelector('#cf-cancel').onclick = function () { closeModal(); };
+        root.querySelector('#cf-ok').onclick = function () {
+          var okBtn = root.querySelector('#cf-ok');
+          if (okBtn && okBtn.disabled) return;
+          if (okBtn) { okBtn.disabled = true; okBtn.textContent = '处理中...'; }
+          closeModal();
+          if (typeof cfg.onConfirm === 'function') cfg.onConfirm();
+        };
+      }
+    });
+  }
+
   /* ---------- Android Native Bridge Wrapper ---------- */
   var Bridge = {
     isAndroid: function () {
@@ -553,7 +602,7 @@
       if (this.isAndroid() && typeof global.AndroidBridge.getAppInfo === 'function') {
         try { return JSON.parse(global.AndroidBridge.getAppInfo()); } catch (e) {}
       }
-      return { platform: 'web', version: '5.3.2' };
+      return { platform: 'web', version: '5.4.0' };
     },
     setStatusBarStyle: function (darkIcons) {
       if (this.isAndroid() && typeof global.AndroidBridge.setStatusBarStyle === 'function') {
@@ -1077,6 +1126,7 @@
     fmtWeightShort: fmtWeightShort,
     fmtPrice: fmtPrice,
     escHtml: escHtml,
+    highlightMatch: highlightMatch,
     escXml: escXml,
     csvEscape: csvEscape,
     sanitizeFileName: sanitizeFileName,
@@ -1093,6 +1143,7 @@
     openModal: openModal,
     closeModal: closeModal,
     closeAllModals: closeAllModals,
+    confirmAction: confirmAction,
     isModalOpen: isModalOpen
   };
 

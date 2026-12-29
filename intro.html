@@ -3,9 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>金算盘 Pro v5.3 — 5秒开单 · 24h金属行情 · 手机电脑同步云台账</title>
+  <title>金算盘 Pro v5.4 — 5秒开单 · 24h金属行情 · 手机电脑同步云台账</title>
   <script>if(location.hostname.indexOf('376590205q')!==-1){location.replace('https://jinpan-pro.github.io'+location.pathname+location.search+location.hash);}</script>
-  <meta name="description" content="金算盘 Pro v5.3 正式商用版：面向废品金属回收与二手电子库存老板的商业云台账。5秒极速开单、24小时现货+10大期货行情、二手IC/阻容分批出库、高清微信凭证、多店分权防泄密，安卓APP+电脑端双端同步。" />
+  <meta name="description" content="金算盘 Pro v5.4 正式商用版：面向废品金属回收与二手电子库存老板的商业云台账。5秒极速开单、24小时现货+10大期货行情、二手IC/阻容分批出库、高清微信凭证、多店分权防泄密，安卓APP+电脑端双端同步。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="金算盘 Pro" />
+  <meta property="og:title" content="金算盘 Pro v5.4 — 5秒开单 · 24h金属行情 · 手机电脑同步云台账" />
+  <meta property="og:description" content="废品金属回收、二手电子 IC 库存与日常收支云台账：5 秒极速开单、24 小时现货+10大期货行情、高清微信收货凭证、多店分权防泄密，先免费试用 3 天。" />
+  <meta property="og:url" content="https://jinpan-pro.github.io/intro.html" />
+  <meta property="og:image" content="https://jinpan-pro.github.io/assets/og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="金算盘 Pro v5.4 — 5秒开单 · 24h金属行情 · 手机电脑同步云台账" />
+  <meta name="twitter:description" content="5 秒极速开单 · 24 小时实时金属行情 · 高清微信收货凭证 · 安卓 APP + 电脑端同步，免费试用 3 天。" />
+  <meta name="twitter:image" content="https://jinpan-pro.github.io/assets/og-cover.png" />
+  <meta itemprop="name" content="金算盘 Pro v5.4 — 5秒开单 · 24h金属行情 · 手机电脑同步云台账" />
+  <meta itemprop="description" content="废品金属回收与二手电子 IC 库存老板专属云台账：5 秒开单、24h 行情算价、高清微信凭证，先免费试 3 天。" />
+  <meta itemprop="image" content="https://jinpan-pro.github.io/assets/og-cover.png" />
+  <link rel="icon" type="image/png" href="./icons/favicon.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <style>
     :root {
       --navy-950: #0A1526;
@@ -116,11 +133,32 @@
       color: var(--gold-300); padding: 2px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
     }
     .qb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .qb-card { background: rgba(9, 19, 36, 0.62); border: 1px solid rgba(255,255,255,0.09); border-radius: 11px; padding: 10px 11px; min-width: 0; }
+    .qb-card { background: rgba(9, 19, 36, 0.62); border: 1px solid rgba(255,255,255,0.09); border-radius: 11px; padding: 10px 11px; min-width: 0; transition: border-color .35s, background .35s; }
+    .qb-card.qb-live-flash { border-color: rgba(232, 192, 104, 0.55); background: rgba(20, 41, 74, 0.72); }
     .qb-name { font-size: 11.5px; color: #CBD5E1; display: flex; justify-content: space-between; align-items: center; gap: 4px; white-space: nowrap; }
-    .qb-price { font-size: 18px; font-weight: 800; color: #FFF; margin-top: 3px; line-height: 1.2; }
+    .qb-price { font-size: 18px; font-weight: 800; color: #FFF; margin-top: 3px; line-height: 1.2; min-height: 22px; }
     .qb-unit { font-size: 11px; color: #94A3B8; margin-top: 2px; }
     .qb-foot { font-size: 11px; color: #94A3B8; margin-top: 10px; text-align: center; line-height: 1.5; }
+    .qb-state-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10.5px; padding: 1px 7px; border-radius: 99px;
+      background: rgba(255,255,255,0.08); color: #CBD5E1; font-weight: 600;
+    }
+    .qb-state-pill.is-live { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; }
+    .qb-state-pill.is-sync { background: rgba(232, 192, 104, 0.18); color: var(--gold-300); }
+    @keyframes qbShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .qb-skel {
+      display: inline-block; border-radius: 6px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.07) 25%, rgba(253,230,164,0.22) 50%, rgba(255,255,255,0.07) 75%);
+      background-size: 220% 100%;
+      animation: qbShimmer 1.35s ease-in-out infinite;
+      vertical-align: middle;
+    }
+    .qb-skel-pct { width: 40px; height: 13px; }
+    .qb-skel-price { width: 78%; height: 21px; display: block; margin-top: 4px; }
     .c-up { color: #FCA5A5; }
     .c-down { color: #6EE7B7; }
 
@@ -174,55 +212,71 @@
     .custom-pill b { display: block; font-size: 13.5px; color: #FFF; margin-bottom: 3px; }
     .custom-pill p { font-size: 12px; color: #CBD5E1; line-height: 1.5; }
 
-    /* Visual Preview & Value Comparison */
-    .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
-    .mock-frame {
+    /* Real Screenshot Gallery & Lightbox + Value Comparison */
+    .shot-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
+    .shot-card {
       background: #FFF; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
-      box-shadow: 0 6px 20px rgba(15, 30, 54, 0.06); min-width: 0;
+      box-shadow: 0 8px 24px rgba(15, 30, 54, 0.07);
+      display: flex; flex-direction: column; min-width: 0;
+      cursor: zoom-in; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
     }
-    .mock-bar {
+    .shot-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(15, 30, 54, 0.12); border-color: rgba(212, 166, 72, 0.65); }
+    .shot-head {
       background: var(--navy-900); color: #FFF; padding: 11px 14px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800;
     }
-    .mock-bar span { color: var(--gold-300); font-size: 11.5px; font-weight: 700; }
-    .mock-body { padding: 14px; }
-    .mock-kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .mock-kpi {
-      background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+    .shot-head small { color: var(--gold-300); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .shot-stage {
+      position: relative; background: #0E1B30;
+      height: 280px; display: flex; align-items: center; justify-content: center;
+      padding: 12px; overflow: hidden;
     }
-    .mock-kpi.dark { background: linear-gradient(135deg, #0F1E36, #193157); border-color: rgba(212,166,72,0.35); color: #FFF; }
-    .mock-kpi small { display: block; font-size: 11px; color: var(--muted); }
-    .mock-kpi.dark small { color: #CBD5E1; }
-    .mock-kpi b { font-size: 16px; font-weight: 900; color: var(--navy-900); }
-    .mock-kpi.dark b { color: var(--gold-300); }
-    .mock-order {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 7px; background: #FAFBFD;
+    .shot-stage.stage-light { background: linear-gradient(180deg, #EEF2F8 0%, #E2E8F0 100%); }
+    .shot-stage img {
+      max-width: 100%; max-height: 100%; width: auto; height: auto;
+      object-fit: contain; border-radius: 10px;
+      box-shadow: 0 10px 26px rgba(10, 21, 38, 0.28);
+      display: block;
     }
-    .mock-order:last-child { margin-bottom: 0; }
-    .mock-order b { font-size: 13px; color: var(--navy-900); display: block; }
-    .mock-order small { font-size: 11.5px; color: var(--muted); }
-    .mock-tag { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
-    .mock-tag.ok { background: #ECFDF5; color: #047857; }
-    .mock-tag.debt { background: #FEF2F2; color: #DC2626; }
+    .shot-zoom-badge {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(10, 21, 38, 0.82); color: var(--gold-300);
+      border: 1px solid rgba(253, 230, 164, 0.35);
+      padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+    .shot-cap { padding: 13px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .shot-cap strong { font-size: 14px; font-weight: 800; color: var(--navy-900); }
+    .shot-cap p { font-size: 12.5px; color: var(--sub); line-height: 1.55; }
 
-    .rcpt-sheet {
-      border: 1.5px solid #E5D1A0; border-radius: 11px; overflow: hidden; background: #FFFDF8;
+    /* Fullscreen Screenshot Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(10, 21, 38, 0.88);
+      backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
     }
-    .rcpt-hd {
-      background: linear-gradient(135deg, #0F1E36, #1D355B); color: var(--gold-300);
-      padding: 10px 12px; text-align: center;
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      position: relative; max-width: 960px; max-height: 92vh; width: 100%;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
     }
-    .rcpt-hd strong { display: block; font-size: 14px; letter-spacing: 0.5px; }
-    .rcpt-hd small { font-size: 11px; color: #CBD5E1; }
-    .rcpt-rows { padding: 10px 12px; display: grid; gap: 6px; font-size: 12.5px; color: var(--sub); }
-    .rcpt-row { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed #E6EBF2; padding-bottom: 5px; }
-    .rcpt-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .rcpt-row b { color: var(--navy-900); }
-    .rcpt-foot {
-      background: #FFFBEB; border-top: 1px solid #F3D27A; padding: 7px 12px;
-      display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: #92400E; font-weight: 700;
+    .lightbox-inner img {
+      max-width: 100%; max-height: 80vh; width: auto; height: auto;
+      border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      background: #FFF;
     }
+    .lightbox-bar {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      color: #FFF; font-size: 13.5px; font-weight: 700;
+    }
+    .lightbox-close {
+      background: rgba(255,255,255,0.14); color: #FFF; border: 1px solid rgba(255,255,255,0.28);
+      width: 36px; height: 36px; border-radius: 99px; font-size: 20px; line-height: 1;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .lightbox-close:hover { background: var(--gold-500); color: var(--navy-950); }
 
     .val-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .val-card {
@@ -334,6 +388,7 @@
     @media (max-width: 960px) {
       .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .custom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .shot-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .plans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
@@ -356,7 +411,8 @@
       .sec-head { margin-bottom: 18px; }
       .sec-head h2 { font-size: 20px; }
       .sec-head p { font-size: 13px; }
-      .feat-grid, .custom-grid, .plans-grid, .mode-grid, .preview-grid, .val-grid, .split-2, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
+      .feat-grid, .custom-grid, .shot-gallery, .plans-grid, .mode-grid, .val-grid, .split-2, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
+      .shot-stage { height: 240px; }
       .custom-strip { padding: 15px; }
       .feat-card, .mode-card, .panel-box { padding: 15px; }
       .plan { padding: 17px 15px; }
@@ -370,7 +426,7 @@
       <a class="brand" href="./index.html?action=login">
         <img src="./icons/icon-192.png" alt="金算盘" />
         <span>金算盘 Pro</span>
-        <span class="ver-chip">v5.3</span>
+        <span class="ver-chip">v5.4</span>
       </a>
       <nav class="nav-links">
         <a href="#features">核心功能</a>
@@ -388,13 +444,13 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <span class="eyebrow">v5.3 正式商用版 · 安卓 APP + 电脑端同步</span>
+        <span class="eyebrow">v5.4 正式商用版 · 安卓 APP + 电脑端同步</span>
         <h1>收货 5 秒开单<br /><em>24 小时实时行情算价</em></h1>
         <p class="hero-sub">专为废品金属回收、贵金属提炼与二手电子/IC库存老板打造的轻量云台账：打开即记账，高清微信收货凭证一键发送，老板与业务员分权防泄密。</p>
         <div class="hero-ctas">
           <a class="btn btn-gold btn-primary-mob" href="./index.html?action=register">免费注册试用 3 天 →</a>
           <a class="btn btn-ghost" href="./index.html?action=demo">立即体验演示沙盒</a>
-          <a class="btn btn-ghost" href="./downloads/jinpan-pro-v5.3.apk" download="金算盘Pro_v5.3.apk">下载安卓 APK (v5.3)</a>
+          <a class="btn btn-ghost" href="./downloads/jinpan-pro-v5.4.apk" download="金算盘Pro_v5.4.apk">下载安卓 APK (v5.4)</a>
         </div>
         <div class="hero-meta-row">
           <span>已有账号？<a href="./index.html?action=login">直接登录工作台 →</a></span>
@@ -404,14 +460,14 @@
 
       <div class="quote-board">
         <div class="qb-head">
-          <span class="qb-live"><span class="dot-live"></span>24h 实时参考行情</span>
-          <span class="qb-clock num" id="intro-live-clock">--:--:--</span>
+          <span class="qb-live"><span class="dot-live"></span>24h 实时参考行情 <span class="qb-state-pill is-sync" id="intro-quote-state">同步中…</span></span>
+          <span class="qb-clock num" id="intro-live-clock"></span>
         </div>
         <div class="qb-grid" id="intro-quote-grid">
-          <div class="qb-card"><div class="qb-name"><span>国际金 24h</span><span class="c-up">--</span></div><div class="qb-price num">--</div><div class="qb-unit">元/克</div></div>
-          <div class="qb-card"><div class="qb-name"><span>上金所 Au99.99</span><span class="c-up">--</span></div><div class="qb-price num">--</div><div class="qb-unit">元/克</div></div>
-          <div class="qb-card"><div class="qb-name"><span>国际银 24h</span><span class="c-up">--</span></div><div class="qb-price num">--</div><div class="qb-unit">元/克</div></div>
-          <div class="qb-card"><div class="qb-name"><span>沪铜主连 CU0</span><span class="c-down">--</span></div><div class="qb-price num">--</div><div class="qb-unit">元/吨</div></div>
+          <div class="qb-card"><div class="qb-name"><span>国际金 24h</span><span class="qb-skel qb-skel-pct"></span></div><div class="qb-price"><span class="qb-skel qb-skel-price"></span></div><div class="qb-unit">元/克 · 正在拉取</div></div>
+          <div class="qb-card"><div class="qb-name"><span>上金所 Au99.99</span><span class="qb-skel qb-skel-pct"></span></div><div class="qb-price"><span class="qb-skel qb-skel-price"></span></div><div class="qb-unit">元/克 · 正在拉取</div></div>
+          <div class="qb-card"><div class="qb-name"><span>国际银 24h</span><span class="qb-skel qb-skel-pct"></span></div><div class="qb-price"><span class="qb-skel qb-skel-price"></span></div><div class="qb-unit">元/克 · 正在拉取</div></div>
+          <div class="qb-card"><div class="qb-name"><span>沪铜主连 CU0</span><span class="qb-skel qb-skel-pct"></span></div><div class="qb-price"><span class="qb-skel qb-skel-price"></span></div><div class="qb-unit">元/吨 · 正在拉取</div></div>
         </div>
         <div class="qb-foot" id="intro-quote-foot">24h 国际金/银/铂/钯折算人民币（下午休市不停跳）+ 10大国内期货主连</div>
       </div>
@@ -550,75 +606,55 @@
   <section id="value" class="sec">
     <div class="wrap">
       <div class="sec-head">
-        <h2>眼见为实：手机收货台 &amp; 发给客户的微信高清凭证</h2>
-        <p>客户看到带您档口招牌的正规凭证更放心合作，老板每天花 5 毛钱，少算错一单就赚回十年软件费</p>
+        <h2>眼见为实：真实工作台实拍 &amp; 高清微信收货凭证</h2>
+        <p>以下均为软件真实运行界面与原图导出的微信凭证（点击任意截图可放大看清细节），老板每天花 5 毛钱，少算错一单就赚回十年软件费</p>
       </div>
 
-      <div class="preview-grid">
-        <div class="mock-frame">
-          <div class="mock-bar">
-            <span>📱 手机极简工作台（实景样板）</span>
-            <span>24h 国际金 ¥770+</span>
+      <div class="shot-gallery">
+        <figure class="shot-card" data-zoom-src="./assets/shot-workbench.png" data-zoom-title="手机极简收货工作台（实机运行截图）">
+          <div class="shot-head">
+            <span>📱 手机收货工作台</span>
+            <small>真实运行界面</small>
           </div>
-          <div class="mock-body">
-            <div class="mock-kpi-row">
-              <div class="mock-kpi dark">
-                <small>本月累计收货</small>
-                <b class="num">¥186,420</b>
-              </div>
-              <div class="mock-kpi">
-                <small>客户未结欠款</small>
-                <b class="num" style="color:#DC2626;">¥12,800</b>
-              </div>
-            </div>
-            <div class="mock-order">
-              <div>
-                <b>紫铜光亮丝 · 120 kg</b>
-                <small>¥78.50/kg · 卖货人：陈老板 · 今日</small>
-              </div>
-              <div style="text-align:right;">
-                <b class="num">¥9,420</b>
-                <span class="mock-tag ok">已结清</span>
-              </div>
-            </div>
-            <div class="mock-order">
-              <div>
-                <b>STM32F103C8T6 · 5,000 颗</b>
-                <small>在库余 3,500 颗 · 仓位 A2-04</small>
-              </div>
-              <div style="text-align:right;">
-                <b class="num">¥16,000</b>
-                <span class="mock-tag debt">欠 ¥3,200</span>
-              </div>
-            </div>
+          <div class="shot-stage">
+            <img src="./assets/shot-workbench.png" alt="金算盘 Pro 手机端收货工作台真实截图" loading="lazy" />
+            <span class="shot-zoom-badge">点击放大</span>
           </div>
-        </div>
+          <figcaption class="shot-cap">
+            <strong>5 秒开单 · 搜索高亮 · 欠款一目了然</strong>
+            <p>打开默认极简模式，今日/本月收货额、未结欠款和货品流水清清楚楚，支持斤/公斤/吨/颗/盘随时切换实时同步算价。</p>
+          </figcaption>
+        </figure>
 
-        <div class="mock-frame">
-          <div class="mock-bar">
-            <span>🧾 一键生成高清微信收货凭证</span>
-            <span>支持印您自己档口名</span>
+        <figure class="shot-card" data-zoom-src="./assets/shot-market.png" data-zoom-title="24 小时现货 + 10 大国内期货 & 本店点差看板（实机运行截图）">
+          <div class="shot-head">
+            <span>📈 24h 实时行情 &amp; 点差</span>
+            <small>真实运行界面</small>
           </div>
-          <div class="mock-body">
-            <div class="rcpt-sheet">
-              <div class="rcpt-hd">
-                <strong>【您的档口名称】收货入库凭证</strong>
-                <small>单号：SH2026122901 · 2026-12-29</small>
-              </div>
-              <div class="rcpt-rows">
-                <div class="rcpt-row"><span>卖货客户</span><b>张老板（VIP）</b></div>
-                <div class="rcpt-row"><span>货品与数量</span><b>镀金芯片 · 12.50 kg</b></div>
-                <div class="rcpt-row"><span>核定收购单价</span><b class="num">¥1,449.20 / kg</b></div>
-                <div class="rcpt-row"><span>货款总额 / 已付</span><b class="num">¥18,115.00 / 已付 ¥10,000</b></div>
-                <div class="rcpt-row"><span>未结尾款</span><b class="num" style="color:#DC2626;">¥8,115.00</b></div>
-              </div>
-              <div class="rcpt-foot">
-                <span>联系电话：138-XXXX-8888</span>
-                <span>送货方签字确认</span>
-              </div>
-            </div>
+          <div class="shot-stage stage-light">
+            <img src="./assets/shot-market.png" alt="金算盘 Pro 24小时金属行情与本店点差看板真实截图" loading="lazy" />
+            <span class="shot-zoom-badge">点击放大</span>
           </div>
-        </div>
+          <figcaption class="shot-cap">
+            <strong>国际 24h 现货 + 沪金/沪银/沪铜/沪锡/沪铝</strong>
+            <p>秒级北京时间跳动，支持老板自设本店每克回购点差，下午国内盘休市时照样紧跟国际金银盘面精准报价。</p>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card" data-zoom-src="./assets/shot-receipt.png" data-zoom-title="软件原图生成的微信高清收货凭证（支持印您自己的档口招牌）">
+          <div class="shot-head">
+            <span>🧾 高清微信收货凭证</span>
+            <small>软件真实导出原图</small>
+          </div>
+          <div class="shot-stage stage-light">
+            <img src="./assets/shot-receipt.png" alt="金算盘 Pro 一键生成的高清微信收货凭证原图样例" loading="lazy" />
+            <span class="shot-zoom-badge">点击放大</span>
+          </div>
+          <figcaption class="shot-cap">
+            <strong>印您自己档口名和电话 · 微信秒发对账</strong>
+            <p>开完单点一下「凭证」即刻生成高清 PNG 收货单，货品明细、已付定金与未结尾款一目了然，客户看着更信任专业。</p>
+          </figcaption>
+        </figure>
       </div>
 
       <div class="val-grid">
@@ -694,7 +730,7 @@
           <div class="plan-sub">合每天仅 ¥0.55，一单货就回本</div>
           <ul>
             <li>1 家门店 · 1 个老板全权账号</li>
-            <li>安卓 v5.3 APP + 电脑端云同步</li>
+            <li>安卓 v5.4 APP + 电脑端云同步</li>
             <li>自定义抬头凭证 + 24h 算价公式</li>
           </ul>
           <a class="btn btn-gold" href="./index.html?action=register">免费注册试用 3 天</a>
@@ -723,16 +759,16 @@
       <div class="panel-box">
         <div class="panel-title">2 分钟装好双端（安卓 APP + 电脑/苹果）</div>
         <div class="seg" id="inst-tabs">
-          <button type="button" class="active" data-p="apk">安卓手机 APK (v5.3)</button>
+          <button type="button" class="active" data-p="apk">安卓手机 APK (v5.4)</button>
           <button type="button" data-p="web">电脑 / 苹果手机</button>
         </div>
         <div id="inst-apk">
           <ol class="steps">
-            <li>点下方下载 <strong>金算盘 Pro v5.3</strong> 安装包（约 0.5 MB；如在微信内打开，请点右上角「⋯ → 在浏览器打开」）。</li>
+            <li>点下方下载 <strong>金算盘 Pro v5.4</strong> 安装包（约 0.7 MB；如在微信内打开，请点右上角「⋯ → 在浏览器打开」）。</li>
             <li>安装完成后打开，点「免费注册试用 3 天」10 秒建好自己的专属账套。</li>
             <li>同一企业号和账号在电脑端登录，手机现场开单、电脑大屏导表实时同步。</li>
           </ol>
-          <a class="btn btn-gold" style="width:100%;" href="./downloads/jinpan-pro-v5.3.apk" download="金算盘Pro_v5.3.apk">下载安卓安装包 APK（v5.3.0 · 0.5 MB）</a>
+          <a class="btn btn-gold" style="width:100%;" href="./downloads/jinpan-pro-v5.4.apk" download="金算盘Pro_v5.4.apk">下载安卓安装包 APK（v5.4.0 · 官方签名版）</a>
         </div>
         <div id="inst-web" style="display:none;">
           <ol class="steps">
@@ -798,19 +834,30 @@
 
   <footer>
     <div class="wrap foot-in">
-      <div><strong style="color:var(--gold-300)">金算盘 Pro v5.3.0</strong> · 商业收货、电子库存与日常记账云台账</div>
+      <div><strong style="color:var(--gold-300)">金算盘 Pro v5.4.0</strong> · 商业收货、电子库存与日常记账云台账</div>
       <div class="foot-links">
         <a href="./index.html?action=register" style="color:var(--gold-300)">免费注册试3天</a>
         <a href="./index.html?action=demo">演示沙盒</a>
-        <a href="./downloads/jinpan-pro-v5.3.apk" download="金算盘Pro_v5.3.apk">安卓 APK (v5.3)</a>
+        <a href="./downloads/jinpan-pro-v5.4.apk" download="金算盘Pro_v5.4.apk">安卓 APK (v5.4)</a>
         <a href="./index.html?action=login">老客户登录</a>
       </div>
     </div>
   </footer>
 
+  <div class="lightbox" id="shot-lightbox" role="dialog" aria-modal="true" aria-label="截图预览">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span id="lightbox-title">真实界面预览</span>
+        <button type="button" class="lightbox-close" id="lightbox-close" aria-label="关闭">&times;</button>
+      </div>
+      <img id="lightbox-img" src="" alt="放大预览" />
+    </div>
+  </div>
+
   <script>
     (function () {
       var API_BASE = "https://dvwgitdlfkemcdcvijfh.supabase.co/functions/v1/api";
+      var QUOTE_CACHE_KEY = "jinpan_intro_quotes_v1";
 
       // 1-second live ticking clock
       function tickClock() {
@@ -839,43 +886,122 @@
         q.onclick = function () { q.parentElement.classList.toggle("open"); };
       });
 
-      // Load live 24h Spot + Domestic Futures into hero board
+      // Screenshot zoom lightbox
+      var lb = document.getElementById("shot-lightbox");
+      var lbImg = document.getElementById("lightbox-img");
+      var lbTitle = document.getElementById("lightbox-title");
+      function closeLb() { if (lb) lb.classList.remove("open"); }
+      document.querySelectorAll(".shot-card[data-zoom-src]").forEach(function (card) {
+        card.onclick = function () {
+          if (!lb || !lbImg) return;
+          lbImg.src = card.getAttribute("data-zoom-src") || "";
+          if (lbTitle) lbTitle.textContent = card.getAttribute("data-zoom-title") || "真实界面预览";
+          lb.classList.add("open");
+        };
+      });
+      var lbClose = document.getElementById("lightbox-close");
+      if (lbClose) lbClose.onclick = closeLb;
+      if (lb) lb.onclick = function (e) { if (e.target === lb) closeLb(); };
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLb(); });
+
+      // Instant cache-first + local snapshot + live API upgrade (zero empty "--" flash)
+      var liveRendered = false;
+      function renderQuotes(data, mode) {
+        if (!data) return;
+        var all = [].concat(data.spot_quotes || [], data.quotes || []);
+        var map = {};
+        all.forEach(function (q) { if (q && q.symbol) map[q.symbol] = q; });
+        var picks = [
+          { sym: "XAU_CNY", fallback: "AU0", title: "国际金 24h", fbTitle: "沪金主连 AU0", digits: 2 },
+          { sym: "SGE_AU9999", fallback: "AU0", title: "上金所 Au99.99", fbTitle: "沪金参考", digits: 2 },
+          { sym: "XAG_CNY", fallback: "AG0", title: "国际银 24h", fbTitle: "沪银主连 AG0", digits: 2 },
+          { sym: "CU0", fallback: "SN0", title: "沪铜主连 CU0", fbTitle: "沪锡主连 SN0", digits: 0 }
+        ];
+        var cardsHtml = picks.map(function (pk) {
+          var isPrimary = !!map[pk.sym];
+          var q = map[pk.sym] || map[pk.fallback];
+          if (!q) return "";
+          var up = Number(q.change || 0) >= 0;
+          var cls = up ? "c-up" : "c-down";
+          var sign = up ? "+" : "";
+          var rawVal = Number(q.price || 0);
+          var unitTxt = q.unit || "元/克";
+          if (!isPrimary && pk.sym === "XAG_CNY" && q.symbol === "AG0" && rawVal > 200) {
+            rawVal = rawVal / 1000;
+            unitTxt = "元/克";
+          }
+          var pStr = pk.digits === 0
+            ? Math.round(rawVal).toLocaleString("zh-CN")
+            : rawVal.toFixed(2);
+          var label = isPrimary ? pk.title : pk.fbTitle;
+          return '<div class="qb-card' + (mode === "live" ? " qb-live-flash" : "") + '">' +
+            '<div class="qb-name"><span>' + label + '</span><span class="num ' + cls + '">' + sign + Number(q.change_pct || 0).toFixed(2) + '%</span></div>' +
+            '<div class="qb-price num">' + pStr + '</div>' +
+            '<div class="qb-unit">' + unitTxt + '</div>' +
+          '</div>';
+        }).join("");
+
+        var grid = document.getElementById("intro-quote-grid");
+        if (grid && cardsHtml) grid.innerHTML = cardsHtml;
+
+        var stateEl = document.getElementById("intro-quote-state");
+        if (stateEl) {
+          if (mode === "live") {
+            stateEl.textContent = "已实时同步";
+            stateEl.className = "qb-state-pill is-live";
+          } else if (mode === "cache") {
+            stateEl.textContent = "缓存参考 · 同步中";
+            stateEl.className = "qb-state-pill is-sync";
+          } else {
+            stateEl.textContent = "参考盘面 · 同步中";
+            stateEl.className = "qb-state-pill is-sync";
+          }
+        }
+
+        var foot = document.getElementById("intro-quote-foot");
+        if (foot && data.fx && data.fx.usdcny) {
+          foot.textContent = "实时汇率 USD/CNY " + Number(data.fx.usdcny).toFixed(4) + " · 含 24h 国际现货 + 上金所现货 + 10 大国内期货";
+        }
+      }
+
+      // 1) Instant 0ms render from localStorage cache if user visited before
+      var hasCached = false;
+      try {
+        var rawCache = localStorage.getItem(QUOTE_CACHE_KEY);
+        if (rawCache) {
+          var parsed = JSON.parse(rawCache);
+          if (parsed && parsed.data) {
+            renderQuotes(parsed.data, "cache");
+            hasCached = true;
+          }
+        }
+      } catch (e) {}
+
+      // 2) Fast same-origin CDN snapshot fallback (~100ms) if no cache yet
+      if (!hasCached) {
+        fetch("./data/market_quotes.json")
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (snap) {
+            if (!liveRendered && snap) renderQuotes(snap, "snapshot");
+          }).catch(function () {});
+      }
+
+      // 3) Live 24h Spot + Domestic Futures API update + save to cache
       fetch(API_BASE + "/api/v1/market/quotes?refresh=0&_t=" + Date.now())
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (data) {
           if (!data) return;
-          var all = [].concat(data.spot_quotes || [], data.quotes || []);
-          var map = {};
-          all.forEach(function (q) { if (q && q.symbol) map[q.symbol] = q; });
-          var picks = [
-            { sym: "XAU_CNY", fallback: "AU0", title: "国际金 24h", digits: 2 },
-            { sym: "SGE_AU9999", fallback: "AU0", title: "上金所 Au99.99", digits: 2 },
-            { sym: "XAG_CNY", fallback: "AG0", title: "国际银 24h", digits: 2 },
-            { sym: "CU0", fallback: "SN0", title: "沪铜主连 CU0", digits: 0 }
-          ];
-          var grid = document.getElementById("intro-quote-grid");
-          if (grid) {
-            grid.innerHTML = picks.map(function (pk) {
-              var q = map[pk.sym] || map[pk.fallback];
-              if (!q) return "";
-              var up = Number(q.change || 0) >= 0;
-              var cls = up ? "c-up" : "c-down";
-              var sign = up ? "+" : "";
-              var pStr = pk.digits === 0
-                ? Math.round(Number(q.price || 0)).toLocaleString("zh-CN")
-                : Number(q.price || 0).toFixed(2);
-              return '<div class="qb-card">' +
-                '<div class="qb-name"><span>' + pk.title + '</span><span class="num ' + cls + '">' + sign + Number(q.change_pct || 0).toFixed(2) + '%</span></div>' +
-                '<div class="qb-price num">' + pStr + '</div>' +
-                '<div class="qb-unit">' + (q.unit || "元/克") + '</div>' +
-              '</div>';
-            }).join("");
+          liveRendered = true;
+          renderQuotes(data, "live");
+          try {
+            localStorage.setItem(QUOTE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: data }));
+          } catch (e) {}
+        }).catch(function () {
+          if (!liveRendered) {
+            var stateEl = document.getElementById("intro-quote-state");
+            if (stateEl) { stateEl.textContent = "参考盘面"; stateEl.className = "qb-state-pill"; }
           }
-          var foot = document.getElementById("intro-quote-foot");
-          if (foot && data.fx && data.fx.usdcny) {
-            foot.textContent = "实时汇率 USD/CNY " + Number(data.fx.usdcny).toFixed(4) + " · 含 24h 国际现货 + 上金所现货 + 10 大国内期货";
-          }
-        }).catch(function () {});
+        });
 
       // Load live official WeChat contact
       fetch(API_BASE + "/api/v1/platform/public")

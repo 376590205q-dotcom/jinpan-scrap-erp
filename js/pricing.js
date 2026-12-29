@@ -584,10 +584,22 @@
     root.querySelectorAll('.act-st-del').forEach(function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-id');
-        if (!global.confirm('确定删除这条算价公式吗？')) return;
-        Api.deleteStrategy(id).then(function () {
-          U.toast('算价公式已删除', 'info');
-          renderView();
+        var st = strategies.find(function (x) { return x.id === id; });
+        U.confirmAction({
+          title: '确认删除算价公式',
+          message: '删除后该公式将不再出现在开单和估价列表中（不影响已开的历史单据）：',
+          details: st ? [
+            { label: '公式名称', value: st.name },
+            { label: '算价规则', value: buildPlainRuleText(st) }
+          ] : [],
+          confirmText: '确认删除',
+          danger: true,
+          onConfirm: function () {
+            Api.deleteStrategy(id).then(function () {
+              U.toast('算价公式已删除', 'info');
+              renderView();
+            }).catch(function (e) { U.toast(e.message, 'error'); });
+          }
         });
       };
     });

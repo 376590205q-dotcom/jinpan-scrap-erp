@@ -165,27 +165,39 @@
     }
     var unpaid = clientSummary.orders.filter(function (o) { return o.debt_amount > 0; });
     if (!unpaid.length) return;
-    if (!global.confirm('确定一键结清【' + clientSummary.client_name + '】全部 ' + unpaid.length + ' 笔欠款，合计 ' + U.fmtMoney(clientSummary.total_debt) + ' 吗？')) return;
-
-    var chain = Promise.resolve();
-    unpaid.forEach(function (o) {
-      chain = chain.then(function () {
-        return Api.addPayment({
-          store_id: o.store_id,
-          record_id: o.id,
-          client_name: o.client_name,
-          direction: 'payable_out',
-          pay_type: 'full',
-          amount: o.debt_amount,
-          pay_method: '微信转账',
-          pay_date: U.todayStr(),
-          notes: '客户欠款汇总一键全额结清'
+    U.confirmAction({
+      title: '确认一键结清全部欠款',
+      message: '系统将为该客户所有未结清收货单自动补齐尾款记录，请核对：',
+      details: [
+        { label: '往来客户', value: clientSummary.client_name },
+        { label: '待结笔数', value: unpaid.length + ' 笔' },
+        { label: '本次结清总金额', value: U.fmtMoney(clientSummary.total_debt), cls: 'num up' },
+        { label: '默认结算方式', value: '微信转账（可在流水撤销）' }
+      ],
+      confirmText: '确认一键结清',
+      success: true,
+      onConfirm: function () {
+        var chain = Promise.resolve();
+        unpaid.forEach(function (o) {
+          chain = chain.then(function () {
+            return Api.addPayment({
+              store_id: o.store_id,
+              record_id: o.id,
+              client_name: o.client_name,
+              direction: 'payable_out',
+              pay_type: 'full',
+              amount: o.debt_amount,
+              pay_method: '微信转账',
+              pay_date: U.todayStr(),
+              notes: '客户欠款汇总一键全额结清'
+            });
+          });
         });
-      });
-    });
-    chain.then(function () {
-      U.toast('已结清 ' + clientSummary.client_name + ' 全部欠款！', 'success');
-      renderView();
+        chain.then(function () {
+          U.toast('已结清 ' + clientSummary.client_name + ' 全部欠款（' + U.fmtMoney(clientSummary.total_debt) + '）', 'success');
+          renderView();
+        }).catch(function (e) { U.toast(e.message || '结清失败', 'error'); });
+      }
     });
   }
 
@@ -396,9 +408,17 @@
       };
     });
 
-    // Bind Ledger filters & revoke
+    // Bind Ledger filters (preserving search focus) & revoke
     var pq = root.querySelector('#pay-flt-q');
-    if (pq) pq.oninput = function () { _ledgerFilter.q = pq.value; renderView(); };
+    if (pq) {
+      pq.oninput = function () {
+        var pos = pq.selectionStart;
+        _ledgerFilter.q = pq.value;
+        renderView();
+        var np = root.querySelector('#pay-flt-q');
+        if (np) { np.focus(); try { np.setSelectionRange(pos, pos); } catch (e) {} }
+      };
+    }
     var pd = root.querySelector('#pay-flt-dir');
     if (pd) pd.onchange = function () { _ledgerFilter.direction = pd.value; renderView(); };
     var pm = root.querySelector('#pay-flt-method');
@@ -411,11 +431,25 @@
           return;
         }
         var id = b.getAttribute('data-id');
-        if (!global.confirm('确定撤销流水 ' + id + ' 吗？关联收货单的已付金额与欠款将自动回滚。')) return;
-        Api.deletePayment(id).then(function () {
-          U.toast('流水已撤销，欠款已自动回滚', 'success');
-          renderView();
-        }).catch(function (e) { U.toast(e.message, 'error'); });
+        var pay = payments.find(function (x) { return x.id === id; });
+        U.confirmAction({
+          title: '确认撤销资金流水',
+          message: '撤销后，关联收货单的已付金额与待结欠款将自动回滚，请核对：',
+          details: pay ? [
+            { label: '往来客户', value: pay.client_name || '散客' },
+            { label: '流水金额', value: U.fmtMoney(pay.amount), cls: 'num up' },
+            { label: '支付方式', value: pay.pay_method || '—' },
+            { label: '日期 / 流水号', value: (pay.pay_date || '') + ' · ' + pay.id }
+          ] : [{ label: '流水号', value: id }],
+          confirmText: '确认撤销回滚',
+          danger: true,
+          onConfirm: function () {
+            Api.deletePayment(id).then(function () {
+              U.toast('流水已撤销，欠款已自动回滚', 'success');
+              renderView();
+            }).catch(function (e) { U.toast(e.message, 'error'); });
+          }
+        });
       };
     });
   }

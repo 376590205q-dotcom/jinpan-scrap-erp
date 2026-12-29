@@ -463,10 +463,18 @@
         var btnReset = sw.querySelector('#btn-demo-reset');
         if (btnReset) {
           btnReset.onclick = function () {
-            State.resetDemoTenant();
-            U.toast('演示沙盒已恢复初始样板数据', 'success');
-            renderHeaderUser();
-            renderCurrentTab();
+            U.confirmAction({
+              title: '确认重置演示沙盒',
+              message: '将清空您在演示沙盒里的测试单据与改动，一键恢复为初始样板数据。',
+              confirmText: '确认重置',
+              danger: true,
+              onConfirm: function () {
+                State.resetDemoTenant();
+                U.toast('演示沙盒已恢复初始样板数据', 'success');
+                renderHeaderUser();
+                renderCurrentTab();
+              }
+            });
           };
         }
         var goReg = sw.querySelector('#btn-demo-go-reg');
@@ -572,11 +580,19 @@
         root.querySelector('#mm-logout').onclick = function () { U.closeModal(); logout(); };
         var mmReset = root.querySelector('#mm-reset-demo');
         if (mmReset) mmReset.onclick = function () {
-          State.resetDemoTenant();
-          U.closeModal();
-          U.toast('演示沙盒已恢复初始样板数据', 'success');
-          renderHeaderUser();
-          renderCurrentTab();
+          U.confirmAction({
+            title: '确认重置演示沙盒',
+            message: '将清空您在演示沙盒里的测试单据与改动，一键恢复为初始样板数据。',
+            confirmText: '确认重置',
+            danger: true,
+            onConfirm: function () {
+              State.resetDemoTenant();
+              U.closeAllModals();
+              U.toast('演示沙盒已恢复初始样板数据', 'success');
+              renderHeaderUser();
+              renderCurrentTab();
+            }
+          });
         };
         root.querySelectorAll('.mm-role').forEach(function (b) {
           b.onclick = function () {
