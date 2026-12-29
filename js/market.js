@@ -11,10 +11,33 @@
   var Bridge = JinPan.Bridge;
 
   var ALLOWED_SYMBOLS = ['AU0', 'AG0', 'CU0', 'PD0', 'PT0', 'SN0', 'AL0', 'NI0', 'ZN0', 'PB0'];
+  var DEFAULT_CLOUD_BASE = 'https://dvwgitdlfkemcdcvijfh.supabase.co/functions/v1/api';
   var _marketData = null;
   var _selectedSymbol = 'AU0';
   var _catFilter = 'ALL';
   var _pollTimer = null;
+  var _pollingActive = false;
+  var _inFlight = null;
+  var _visBound = false;
+
+  function formatLocalTime(isoStr) {
+    if (!isoStr) return '--:--:--';
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return String(isoStr).slice(11, 19) || '--:--:--';
+    return String(d.getHours()).padStart(2, '0') + ':' +
+      String(d.getMinutes()).padStart(2, '0') + ':' +
+      String(d.getSeconds()).padStart(2, '0');
+  }
+
+  function formatLocalDateTime(isoStr) {
+    if (!isoStr) return '—';
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return String(isoStr).replace('T', ' ').slice(0, 19);
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0') + ' ' +
+      formatLocalTime(isoStr);
+  }
 
   function buildFallbackHistory(basePrice, volatility) {
     var arr = [];
@@ -156,32 +179,32 @@
   }
 
   function fetchQuotes(forceRefresh) {
-    // Priority 1: Android Native Bridge (Direct Sina Futures without CORS/Referer block)
-    var nativeRes = Bridge.fetchDomesticQuotes();
-    if (nativeRes) {
-      var normNative = normalizeMarketPayload(nativeRes);
-      if (normNative) {
-        normNative.source = nativeRes.source || 'android_sina_live';
-        _marketData = normNative;
-        renderTicker();
-        if (JinPan.App && JinPan.App.getCurrentTab() === 'market') renderView();
-        return Promise.resolve(_marketData);
-      }
-    }
+    if (_inFlight && !forceRefresh) return _inFlight;
 
-    // Priority 2: Connected Cloud Backend /api/v1/market/quotes
-    var chain;
-    if (Api.isCloudMode()) {
-      chain = Api.httpJson('GET', '/api/v1/market/quotes?refresh=' + (forceRefresh ? '1' : '0'), null, { timeoutMs: 6000 })
+    // Priority 1: Android Native Async Bridge (non-blocking direct Sina Futures ~150ms)
+    var p1 = Bridge.isAndroid()
+      ? Bridge.fetchDomesticQuotesAsync(!!forceRefresh).then(function (nativeRes) {
+          var normNative = normalizeMarketPayload(nativeRes);
+          if (normNative) normNative.source = nativeRes.source || 'android_sina_live';
+          return normNative;
+        }).catch(function () { return null; })
+      : Promise.resolve(null);
+
+    // Priority 2: Always attempt live Cloud Edge API /api/v1/market/quotes (even before detectCloudServer finishes)
+    var p2 = p1.then(function (nativeNorm) {
+      if (nativeNorm) return nativeNorm;
+      var base = (Api && Api.getApiBase && Api.getApiBase()) || DEFAULT_CLOUD_BASE;
+      return Api.httpJson('GET', '/api/v1/market/quotes?refresh=' + (forceRefresh ? '1' : '0') + '&_t=' + Date.now(), null, {
+        baseUrl: base,
+        timeoutMs: 6500
+      })
         .then(function (data) { return normalizeMarketPayload(data); })
         .catch(function () { return null; });
-    } else {
-      chain = Promise.resolve(null);
-    }
+    });
 
-    // Priority 3: Static snapshot ./data/market_quotes.json
-    return chain.then(function (cloudNorm) {
-      if (cloudNorm) return cloudNorm;
+    // Priority 3: Static offline fallback snapshot ./data/market_quotes.json
+    _inFlight = p2.then(function (liveNorm) {
+      if (liveNorm) return liveNorm;
       return fetch('./data/market_quotes.json?t=' + Date.now())
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (json) {
@@ -191,15 +214,53 @@
         })
         .catch(function () { return null; });
     }).then(function (finalData) {
+      _inFlight = null;
       _marketData = finalData || _marketData || getFallbackQuotes();
       renderTicker();
       if (JinPan.App) {
         var tab = JinPan.App.getCurrentTab();
         if (tab === 'market') renderView();
-        if (tab === 'pricing' && JinPan.Pricing) JinPan.Pricing.renderView();
+        else if (tab === 'receiving') renderMobileMiniTicker();
+        else if (tab === 'pricing' && JinPan.Pricing) JinPan.Pricing.renderView();
       }
       return _marketData;
+    }).catch(function () {
+      _inFlight = null;
+      return _marketData || getFallbackQuotes();
     });
+
+    return _inFlight;
+  }
+
+  function renderMobileMiniTicker() {
+    var slot = document.getElementById('mobile-mini-ticker');
+    if (!slot) return;
+    var data = _marketData || getFallbackQuotes();
+    var top3 = ['AU0', 'AG0', 'CU0'].map(function (sym) {
+      return data.quotes.find(function (q) { return q.symbol === sym; });
+    }).filter(Boolean);
+    slot.innerHTML =
+      '<div class="mmt-items">' +
+        top3.map(function (q) {
+          var cls = q.change > 0 ? 'up' : (q.change < 0 ? 'down' : 'flat');
+          var sign = q.change > 0 ? '+' : '';
+          var pStr = (U.isBaseMetal(q.symbol) || q.symbol === 'AG0') ? U.fmtPrice(q.price, 0) : U.fmtPrice(q.price, 2);
+          return '<button type="button" class="mmt-item" data-sym="' + q.symbol + '">' +
+            '<span class="mmt-name">' + U.escHtml(U.METAL_META[q.symbol].short) + '</span>' +
+            '<b class="num ' + cls + '">' + pStr + '</b>' +
+            '<span class="mmt-pct num ' + cls + '">' + sign + q.change_pct.toFixed(1) + '%</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+      '<button type="button" class="mmt-more" id="btn-mmt-more">全部 ›</button>';
+    slot.querySelectorAll('.mmt-item').forEach(function (b) {
+      b.onclick = function () {
+        _selectedSymbol = b.getAttribute('data-sym');
+        if (JinPan.App) JinPan.App.switchTab('market');
+      };
+    });
+    var moreBtn = slot.querySelector('#btn-mmt-more');
+    if (moreBtn) moreBtn.onclick = function () { if (JinPan.App) JinPan.App.switchTab('market'); };
   }
 
   function getQuote(symbol) {
@@ -237,12 +298,15 @@
       );
     }).join('');
 
-    var updTime = (data.updated_at || '').slice(11, 19) || '--:--';
+    var updTime = formatLocalTime(data.updated_at);
+    var isLive = data.source && (data.source.indexOf('sina') !== -1 || data.source.indexOf('android') !== -1);
     strip.innerHTML = chips +
       '<div class="ticker-meta">' +
+        (isLive ? '<span class="live-pulse-dot" title="实时直连"></span>' : '') +
         '<span>' + U.escHtml(getSourceLabel(data.source)) + ' · ' + U.escHtml(updTime) + '</span>' +
         '<button class="ticker-refresh-btn" id="btn-ticker-refresh">↻ 刷新</button>' +
       '</div>';
+    renderMobileMiniTicker();
 
     strip.querySelectorAll('.ticker-chip').forEach(function (btn) {
       btn.onclick = function () {
@@ -375,7 +439,39 @@
       );
     }).join('');
 
+    var mobileListHtml = visibleQuotes.map(function (q) {
+      var cls = q.change > 0 ? 'up' : (q.change < 0 ? 'down' : 'flat');
+      var sign = q.change > 0 ? '+' : '';
+      var isSel = q.symbol === selected.symbol;
+      var isInt = U.isBaseMetal(q.symbol) || q.symbol === 'AG0';
+      var pillCls = q.change > 0 ? 'is-up' : (q.change < 0 ? 'is-down' : 'is-flat');
+      var subUnit = q.symbol === 'AG0' ? ('¥' + U.fmtPrice(q.per_gram, 3) + '/克') : (U.isBaseMetal(q.symbol) ? ('¥' + U.fmtPrice(q.per_kg, 2) + '/kg') : q.unit);
+      return (
+        '<button type="button" class="mk-mob-row ' + (isSel ? 'selected' : '') + '" data-sym="' + q.symbol + '">' +
+          '<div class="mk-mob-left">' +
+            '<div class="mk-mob-name">' + U.escHtml(q.name) + '</div>' +
+            '<div class="mk-mob-meta">' + U.escHtml(q.symbol) + ' · ' + U.escHtml(q.exchange) + ' · ' + U.escHtml(subUnit) + '</div>' +
+          '</div>' +
+          '<div class="mk-mob-price num ' + cls + '">' +
+            '<b>' + U.fmtPrice(q.price, isInt ? 0 : 2) + '</b>' +
+            '<span>' + U.escHtml(q.unit) + '</span>' +
+          '</div>' +
+          '<div class="mk-mob-pct num ' + pillCls + '">' + sign + q.change_pct.toFixed(2) + '%</div>' +
+        '</button>'
+      );
+    }).join('');
+
+    var selIsInt = U.isBaseMetal(selected.symbol) || selected.symbol === 'AG0';
+    var selOhlcStrip =
+      '<div class="mk-sel-ohlc">' +
+        '<span>今开 <b class="num">' + U.fmtPrice(selected.open, selIsInt ? 0 : 2) + '</b></span>' +
+        '<span>昨结 <b class="num">' + U.fmtPrice(selected.prev_settle, selIsInt ? 0 : 2) + '</b></span>' +
+        '<span>最高 <b class="num up">' + U.fmtPrice(selected.high, selIsInt ? 0 : 2) + '</b></span>' +
+        '<span>最低 <b class="num down">' + U.fmtPrice(selected.low, selIsInt ? 0 : 2) + '</b></span>' +
+      '</div>';
+
     var chartObj = buildInteractiveSvgChart(selected);
+    var isLiveSrc = data.source && (data.source.indexOf('sina') !== -1 || data.source.indexOf('android') !== -1);
 
     var stratOpts = strategies.map(function (s) {
       return '<option value="' + U.escHtml(s.id) + '" ' + (defaultStrat && defaultStrat.id === s.id ? 'selected' : '') + '>' +
@@ -385,26 +481,30 @@
     root.innerHTML =
       '<div class="flex-between mb-12" style="flex-wrap:wrap;gap:8px;">' +
         '<div class="flex-row" style="flex-wrap:wrap;">' +
-          '<span class="badge badge-navy">国内期货主连 · 10 大金属</span>' +
           '<div class="seg-control" id="mk-cat-tabs">' +
             '<button type="button" class="seg-btn ' + (_catFilter === 'ALL' ? 'active' : '') + '" data-cat="ALL">全部 (10)</button>' +
-            '<button type="button" class="seg-btn ' + (_catFilter === 'precious' ? 'active' : '') + '" data-cat="precious">贵金属 (金银铂钯)</button>' +
-            '<button type="button" class="seg-btn ' + (_catFilter === 'base' ? 'active' : '') + '" data-cat="base">沪有色 (铜锡铝镍锌铅)</button>' +
+            '<button type="button" class="seg-btn ' + (_catFilter === 'precious' ? 'active' : '') + '" data-cat="precious">贵金属</button>' +
+            '<button type="button" class="seg-btn ' + (_catFilter === 'base' ? 'active' : '') + '" data-cat="base">沪有色</button>' +
           '</div>' +
-          '<span class="text-muted" style="font-size:12px;">' + U.escHtml(getSourceLabel(data.source)) + ' · ' + U.escHtml((data.updated_at || '').replace('T', ' ').slice(0, 19)) + '</span>' +
+          '<span class="mk-live-stamp">' +
+            (isLiveSrc ? '<span class="live-pulse-dot"></span>' : '') +
+            '<span>' + U.escHtml(getSourceLabel(data.source)) + ' · ' + U.escHtml(formatLocalDateTime(data.updated_at)) + '</span>' +
+          '</span>' +
         '</div>' +
-        '<button class="btn btn-primary btn-sm" id="btn-market-refresh-page">' + U.icon('refresh', 14) + ' 刷新行情</button>' +
+        '<button class="btn btn-outline btn-sm" id="btn-market-refresh-page">' + U.icon('refresh', 14) + ' 刷新</button>' +
       '</div>' +
 
       '<div class="market-cards-grid">' + cardsHtml + '</div>' +
+      '<div class="market-mobile-list">' + mobileListHtml + '</div>' +
 
       '<div class="market-split-grid">' +
         '<div class="card">' +
           '<div class="card-header">' +
             '<div class="card-title">' + U.icon('trend', 16) + ' ' + U.escHtml(selected.name) + ' (' + selected.symbol + ') 近30日走势</div>' +
-            '<span class="text-muted" style="font-size:12px;">悬停或点击折线查看每日价格（红涨绿跌）</span>' +
+            '<span class="text-muted" style="font-size:12px;">点按折线看每日价</span>' +
           '</div>' +
           '<div class="card-body">' +
+            selOhlcStrip +
             '<div class="svg-chart-wrap" id="mk-chart-wrap">' +
               chartObj.svg +
               '<div id="mk-tooltip" class="chart-tooltip hidden"></div>' +
@@ -472,8 +572,9 @@
         renderView();
       };
     });
-    root.querySelectorAll('.quote-card').forEach(function (card) {
+    root.querySelectorAll('.quote-card, .mk-mob-row').forEach(function (card) {
       card.onclick = function () {
+        Bridge.haptic('tap');
         _selectedSymbol = card.getAttribute('data-sym');
         renderView();
       };
@@ -587,16 +688,38 @@
     }
   }
 
+  function scheduleNextPoll() {
+    if (!_pollingActive) return;
+    if (_pollTimer) clearTimeout(_pollTimer);
+    var onMarket = JinPan.App && JinPan.App.getCurrentTab && JinPan.App.getCurrentTab() === 'market';
+    var delay = onMarket ? 8000 : 15000;
+    _pollTimer = setTimeout(function () {
+      if (!_pollingActive) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        scheduleNextPoll();
+        return;
+      }
+      fetchQuotes(false).then(scheduleNextPoll, scheduleNextPoll);
+    }, delay);
+  }
+
   function startPolling() {
-    if (_pollTimer) clearInterval(_pollTimer);
-    _pollTimer = setInterval(function () {
-      fetchQuotes(false);
-    }, 30000);
+    _pollingActive = true;
+    scheduleNextPoll();
+    if (!_visBound && typeof document !== 'undefined') {
+      _visBound = true;
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && _pollingActive) {
+          fetchQuotes(false);
+        }
+      });
+    }
   }
 
   function stopPolling() {
+    _pollingActive = false;
     if (_pollTimer) {
-      clearInterval(_pollTimer);
+      clearTimeout(_pollTimer);
       _pollTimer = null;
     }
   }
@@ -606,6 +729,7 @@
     getQuote: getQuote,
     getAllQuotes: getAllQuotes,
     renderTicker: renderTicker,
+    renderMobileMiniTicker: renderMobileMiniTicker,
     renderView: renderView,
     startPolling: startPolling,
     stopPolling: stopPolling

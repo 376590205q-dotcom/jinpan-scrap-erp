@@ -427,7 +427,12 @@
       if (this.isAndroid() && typeof global.AndroidBridge.getAppInfo === 'function') {
         try { return JSON.parse(global.AndroidBridge.getAppInfo()); } catch (e) {}
       }
-      return { platform: 'web', version: '3.0.0' };
+      return { platform: 'web', version: '5.0.0' };
+    },
+    setStatusBarStyle: function (darkIcons) {
+      if (this.isAndroid() && typeof global.AndroidBridge.setStatusBarStyle === 'function') {
+        try { global.AndroidBridge.setStatusBarStyle(!!darkIcons); } catch (e) {}
+      }
     },
     saveData: function (key, value) {
       try { global.localStorage.setItem(key, value); } catch (e) {}
@@ -451,6 +456,30 @@
         } catch (e) {}
       }
       return null;
+    },
+    fetchDomesticQuotesAsync: function (forceKline) {
+      var self = this;
+      if (!self.isAndroid()) return Promise.resolve(null);
+      if (typeof global.AndroidBridge.fetchDomesticQuotesAsync === 'function') {
+        return new Promise(function (resolve) {
+          var settled = false;
+          var timer = setTimeout(function () {
+            if (!settled) { settled = true; resolve(null); }
+          }, 5500);
+          global.__onNativeQuotes = function (jsonStr) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            try { resolve(jsonStr ? JSON.parse(jsonStr) : null); } catch (e) { resolve(null); }
+          };
+          try {
+            global.AndroidBridge.fetchDomesticQuotesAsync(!!forceKline);
+          } catch (e) {
+            if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+          }
+        });
+      }
+      return Promise.resolve(self.fetchDomesticQuotes());
     },
     saveImageToGallery: function (dataUrl, fileName) {
       var b64 = dataUrl.indexOf(',') !== -1 ? dataUrl.split(',')[1] : dataUrl;

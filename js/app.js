@@ -187,6 +187,7 @@
     var shellEl = document.getElementById('app-shell');
     shellEl.classList.add('hidden');
     authEl.classList.remove('hidden');
+    if (JinPan.Bridge && JinPan.Bridge.setStatusBarStyle) JinPan.Bridge.setStatusBarStyle(false);
 
     var cloudBadge = Api.isCloudMode()
       ? '<span class="badge badge-green">' + U.icon('cloud', 13) + ' 云端实时同步已就绪</span>'
@@ -233,7 +234,7 @@
         '</div>' +
 
         '<div class="auth-form-pane">' +
-          '<div class="mb-12">' + cloudBadge + '</div>' +
+          '<div class="auth-cloud-badge mb-12">' + cloudBadge + '</div>' +
           '<div class="auth-tabs">' +
             '<button class="auth-tab ' + (mode === 'login' ? 'active' : '') + '" data-mode="login">账号登录</button>' +
             (allowReg ? ('<button class="auth-tab ' + (mode === 'register' ? 'active' : '') + '" data-mode="register">免费试用 ' + trialDays + ' 天</button>') : '') +
@@ -245,35 +246,41 @@
               '<div class="field mb-12"><label>登录账号</label><input type="text" id="lg-user" value="' + (showDemo ? 'boss' : '') + '" placeholder="输入登录账号" required></div>' +
               '<div class="field mb-12"><label>登录密码</label><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required></div>' +
               '<button type="submit" class="btn btn-primary btn-lg" style="width:100%;">登录工作台</button>' +
-              '<div class="legal-agree-hint">登录即代表您已阅读并同意 <a href="javascript:void(0)" class="act-open-terms">《用户服务协议与免责声明》</a> 及 <a href="javascript:void(0)" class="act-open-privacy">《隐私说明》</a></div>' +
+              (showDemo ? (
+                '<div class="mobile-demo-cta">' +
+                  '<div class="mdc-divider"><span>或免注册先体验</span></div>' +
+                  '<button type="button" class="btn btn-gold btn-lg" data-demo-user="boss" style="width:100%;">一键逛本地演示沙盒 →</button>' +
+                '</div>'
+              ) : '') +
+              '<div class="legal-agree-hint">登录即代表同意 <a href="javascript:void(0)" class="act-open-terms">《服务协议与免责》</a> 及 <a href="javascript:void(0)" class="act-open-privacy">《隐私指引》</a></div>' +
             '</form>'
           ) : (
             '<form id="register-form">' +
-              '<div class="field mb-12"><label>档口 / 企业名称 *</label><input type="text" id="rg-company" placeholder="如：旺达金属回收 / 鑫源电子库存" required></div>' +
+              '<div class="field mb-12"><label>档口 / 企业名称 *</label><input type="text" id="rg-company" placeholder="如：旺达金属回收 / 鑫源电子" required></div>' +
               '<div class="field mb-12"><label>主营业务类型 *</label>' +
                 '<select id="rg-industry">' +
-                  '<option value="both" selected>通用收货（废品金属 / 统货 / 二手尾货全适用）</option>' +
-                  '<option value="inventory">二手电子库存（IC芯片 / 电阻 / 电容 / 呆滞尾货）</option>' +
-                  '<option value="scrap">废品与金属回收（铜铝锡铁 / 贵金属）</option>' +
+                  '<option value="both" selected>通用收货（废品 / 金属 / 尾货）</option>' +
+                  '<option value="inventory">二手电子库存（IC / 阻容 / 呆滞）</option>' +
+                  '<option value="scrap">废品与金属回收（铜铝锡 / 贵金属）</option>' +
                 '</select>' +
               '</div>' +
               '<div class="form-grid-2 mb-12">' +
-                '<div class="field"><label>自定义企业号（留空自动生成）</label><input type="text" id="rg-code" placeholder="如 XY888"></div>' +
+                '<div class="field"><label>自定义企业号（选填）</label><input type="text" id="rg-code" placeholder="留空自动生成"></div>' +
                 '<div class="field"><label>老板称呼 *</label><input type="text" id="rg-name" placeholder="如：张总" required></div>' +
               '</div>' +
               '<div class="form-grid-2 mb-12">' +
                 '<div class="field"><label>登录账号 *</label><input type="text" id="rg-user" value="boss" required></div>' +
                 '<div class="field"><label>登录密码 *</label><input type="password" id="rg-pwd" placeholder="至少6位" required></div>' +
               '</div>' +
-              '<div class="field mb-12"><label>联系电话（印在入库凭证落款）</label><input type="text" id="rg-phone" placeholder="手机号"></div>' +
-              '<label class="legal-agree-row"><input type="checkbox" id="rg-agree" required><span>我已年满 18 周岁、确认用于商业经营记账，并已阅读同意 <a href="javascript:void(0)" class="act-open-terms">《用户服务协议与免责声明》</a>（含加粗提示的<b>责任上限、停服退费、卡密核销及管辖条款</b>）与 <a href="javascript:void(0)" class="act-open-privacy">《隐私保护指引》</a></span></label>' +
-              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">创建专属账本（免费试用 ' + trialDays + ' 天）</button>' +
+              '<div class="field mb-12"><label>联系电话（印在收货凭证落款）</label><input type="text" id="rg-phone" placeholder="手机号"></div>' +
+              '<label class="legal-agree-row"><input type="checkbox" id="rg-agree" required><span>我已满 18 周岁用于商业记账，同意 <a href="javascript:void(0)" class="act-open-terms">《用户服务协议与免责声明》</a>（含加粗的<b>责任上限、停服退费、卡密及管辖条款</b>）与 <a href="javascript:void(0)" class="act-open-privacy">《隐私指引》</a></span></label>' +
+              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">免费开通专属账本（试 ' + trialDays + ' 天）</button>' +
             '</form>'
           )) +
 
           '<div class="auth-footer-links">' +
-            '<a href="./intro.html" target="_blank" rel="noopener">' + U.icon('globe', 13) + ' 查看产品功能介绍页</a>' +
-            '<span>' + (showDemo ? '演示默认密码：123456' : U.escHtml(wxText)) + '</span>' +
+            '<a href="./intro.html" target="_blank" rel="noopener">' + U.icon('globe', 13) + ' 产品介绍页</a>' +
+            '<span>' + (mode === 'login' && showDemo ? '演示密码：123456' : U.escHtml(wxText)) + '</span>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -456,10 +463,15 @@
     var u = State.getCurrentUser();
     var isDemo = State.getActiveTenantCode() === 'DEMO2026';
     var pro = State.isProMode();
+    var lic = State.getLicense();
+    var licSummary = isDemo
+      ? '本地演示沙盒 · 免费开通正式版'
+      : (lic.expired ? '套餐已到期 · 点此输入激活码' : (lic.plan_label + ' · 剩 ' + (lic.days_left > 3650 ? '长期' : (lic.days_left + '天'))));
     U.openModal({
       title: '工作台菜单与设置',
       bodyHtml:
-        '<div style="display:grid;gap:10px;">' +
+        '<div style="display:grid;gap:9px;">' +
+          '<button class="btn btn-soft-gold btn-lg" id="mm-license" style="justify-content:space-between;"><span>' + U.icon('crown', 15) + ' ' + U.escHtml(licSummary) + '</span><span>›</span></button>' +
           '<button class="btn btn-gold btn-lg" id="mm-new-order" style="justify-content:flex-start;">' + U.icon('plus', 16) + '<span>快速开收货单</span></button>' +
           '<button class="btn btn-outline btn-lg" id="mm-new-daily" style="justify-content:flex-start;">' + U.icon('receipt', 16) + '<span>记一笔日常账</span></button>' +
           (pro ? '<button class="btn btn-outline btn-lg" id="mm-pricing" style="justify-content:flex-start;">' + U.icon('sliders', 16) + '<span>算价公式配置</span></button>' : '') +
@@ -482,6 +494,8 @@
           '<button class="btn btn-soft-danger" id="mm-logout">' + U.icon('logout', 15) + '<span>退出登录</span></button>' +
         '</div>',
       onMount: function (root) {
+        var mmLic = root.querySelector('#mm-license');
+        if (mmLic) mmLic.onclick = function () { U.closeModal(); openLicenseModal(false); };
         root.querySelector('#mm-new-order').onclick = function () {
           U.closeModal();
           openGlobalNewOrder();
@@ -548,6 +562,7 @@
   }
 
   function switchTab(tab, subTab) {
+    if (JinPan.Bridge && JinPan.Bridge.haptic) JinPan.Bridge.haptic('tap');
     if (tab === 'more') {
       openMobileMoreSheet();
       return;
@@ -573,6 +588,9 @@
     if (titleEl) titleEl.textContent = TAB_TITLES[tab] || '金算盘 Pro';
 
     renderCurrentTab();
+    if (tab === 'market' && Market && Market.fetchQuotes) {
+      Market.fetchQuotes(false);
+    }
     global.scrollTo({ top: 0 });
   }
 
@@ -712,6 +730,7 @@
     }
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-shell').classList.remove('hidden');
+    if (JinPan.Bridge && JinPan.Bridge.setStatusBarStyle) JinPan.Bridge.setStatusBarStyle(true);
     applyUiMode();
     renderHeaderUser();
     updateSyncBadge();

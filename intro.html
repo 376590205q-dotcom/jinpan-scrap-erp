@@ -3,1530 +3,482 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>金算盘 Pro · 面向所有收货老板的通用收货与库存云台账 | 极简5秒开单 · 专业模式全能管控</title>
-  <meta name="description" content="不管你是收废铜废铝废锡、废品统货打包、贵金属废料，还是收二手电子IC/电阻/电容尾货——默认极简模式5秒开单（支持斤/公斤/颗/盘/一口价），一键切换专业模式解锁10大国内金属主连行情、电子料号分批出库与多店分权，手机电脑实时云同步，免费试用7天！" />
-  <meta name="keywords" content="贵金属废料回收软件,二手电子库存软件,IC芯片库存管理,贴片电阻尾货台账,沪金主连,沪银主连,沪铜主连,沪锡主连,沪铝主连,广期钯主连,收货云台账,金算盘Pro" />
-  <meta name="theme-color" content="#0B172A" />
-
-  <!-- OpenGraph / 微信转发 Meta -->
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="金算盘 Pro · 废料回收与电子库存云台账" />
-  <meta property="og:title" content="金算盘 Pro v4.0 — 面向所有收货老板的极简+专业双模式云台账（免费试用7天）" />
-  <meta property="og:description" content="默认极简工作台 + 滑出式收银开单（支持斤/公斤/颗/盘/一口价与拍照留底），一键切换专业模式解锁10大国内金属主连、电子IC库存分批出库与多店控权！" />
-  <meta property="og:image" content="./icons/icon-512.png" />
-  <meta itemprop="name" content="金算盘 Pro v4.0 · 商业收货与库存云台账" />
-  <meta itemprop="description" content="极简5秒开单、现场拍照留底、10大国内主连行情、二手IC/电阻库存分批出库、多店多业务员控权、双端实时云同步。" />
-  <meta itemprop="image" content="./icons/icon-512.png" />
-
-  <link rel="icon" type="image/png" href="./icons/favicon.png" />
+  <title>金算盘 Pro — 5秒开单 · 10大金属行情 · 手机电脑同步云台账</title>
+  <meta name="description" content="金算盘 Pro：面向废品金属回收与二手电子库存老板的商业云台账。极简5秒开单、10大国内期货主连实时行情、二手IC/阻容分批出库、高清微信凭证、多店分权防泄密，安卓APK+电脑PWA双端同步。" />
   <style>
     :root {
-      --navy-950: #060E1B;
-      --navy-900: #0B172A;
-      --navy-800: #0F1E36;
-      --navy-700: #162B4D;
+      --navy-950: #0B1628;
+      --navy-900: #0F1E36;
+      --navy-700: #1E3A63;
+      --gold-400: #E5BC66;
       --gold-500: #D4A648;
-      --gold-400: #E5BC63;
       --gold-300: #FDE6A4;
-      --gold-600: #B3862D;
-      --surface: #F3F5F9;
+      --bg: #F5F7FA;
       --card: #FFFFFF;
-      --text-main: #0F172A;
-      --text-sub: #475569;
-      --text-muted: #64748B;
-      --border: #E2E8F0;
-      --up-red: #DC2626;
-      --up-bg: rgba(220, 38, 38, 0.12);
-      --down-green: #059669;
-      --down-bg: rgba(5, 150, 105, 0.12);
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --shadow-sm: 0 2px 10px rgba(11, 23, 42, 0.05);
-      --shadow-md: 0 12px 32px rgba(11, 23, 42, 0.10);
-      --shadow-lg: 0 24px 60px rgba(6, 14, 27, 0.35);
+      --border: #E6EBF2;
+      --text: #0F172A;
+      --sub: #475569;
+      --muted: #64748B;
+      --up: #DC2626;
+      --down: #059669;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      color: var(--text-main);
-      background: var(--surface);
-      line-height: 1.65;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
       overflow-x: hidden;
-      padding-bottom: 76px;
     }
+    a { text-decoration: none; color: inherit; }
+    .num { font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
-    .num { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", monospace; }
-    a { color: inherit; text-decoration: none; }
-    .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 20px; }
-
-    /* Top Nav */
-    .topbar {
-      position: sticky; top: 0; z-index: 60;
-      background: rgba(11, 23, 42, 0.94);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(212, 166, 72, 0.22);
+    /* Slim Top Nav */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(15, 30, 54, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(212, 166, 72, 0.2);
     }
-    .topbar-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
-    .brand { display: flex; align-items: center; gap: 10px; color: #FFF; font-weight: 700; font-size: 17px; }
-    .brand-logo {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: linear-gradient(135deg, #FDE6A4 0%, #D4A648 52%, #9A6E1C 100%);
-      display: flex; align-items: center; justify-content: center;
-      color: var(--navy-900); font-weight: 900; font-size: 18px;
-      box-shadow: 0 4px 14px rgba(212, 166, 72, 0.38); flex-shrink: 0;
+    .nav-in {
+      height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .brand small {
-      display: inline-block; font-size: 11px; font-weight: 700;
-      color: var(--gold-300); background: rgba(212, 166, 72, 0.16);
-      border: 1px solid rgba(212, 166, 72, 0.38);
-      padding: 1px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle;
-    }
-    .nav-links { display: flex; align-items: center; gap: 20px; color: #CBD5E1; font-size: 14px; }
+    .brand { display: flex; align-items: center; gap: 9px; color: #FFF; font-weight: 800; font-size: 16px; }
+    .brand img { width: 30px; height: 30px; border-radius: 7px; }
+    .brand span small { font-size: 11px; color: var(--gold-300); font-weight: 600; margin-left: 4px; }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 13.5px; color: #CBD5E1; }
     .nav-links a:hover { color: var(--gold-300); }
-    .nav-cta {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
-      color: var(--navy-950); font-weight: 700; font-size: 13px;
-      padding: 8px 16px; border-radius: 999px;
-      box-shadow: 0 4px 14px rgba(212, 166, 72, 0.32);
-      transition: transform .2s, box-shadow .2s; white-space: nowrap;
-    }
-    .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(212, 166, 72, 0.45); }
-
-    /* Hero */
-    .hero {
-      position: relative;
-      background:
-        radial-gradient(circle at 82% 18%, rgba(212, 166, 72, 0.18), transparent 44%),
-        radial-gradient(circle at 12% 85%, rgba(37, 99, 235, 0.18), transparent 48%),
-        linear-gradient(160deg, var(--navy-950) 0%, var(--navy-900) 52%, #11223E 100%);
-      color: #FFF; padding: 56px 0 66px; overflow: hidden;
-    }
-    .hero::before {
-      content: ""; position: absolute; inset: 0; pointer-events: none;
-      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-                        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-      background-size: 42px 42px;
-      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);
-    }
-    .hero-grid {
-      position: relative; z-index: 2;
-      display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 36px; align-items: center;
-    }
-    .hero-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px;
-      background: rgba(212, 166, 72, 0.14); border: 1px solid rgba(212, 166, 72, 0.4);
-      color: var(--gold-300); font-size: 13px; font-weight: 600; margin-bottom: 16px;
-    }
-    .pulse-dot {
-      width: 8px; height: 8px; border-radius: 50%; background: #22C55E;
-      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
-      70% { box-shadow: 0 0 0 9px rgba(34, 197, 94, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-    }
-    .hero h1 { font-size: clamp(27px, 4vw, 44px); line-height: 1.24; font-weight: 800; letter-spacing: -0.4px; margin-bottom: 16px; }
-    .hero h1 .gold {
-      background: linear-gradient(90deg, #FDE6A4 0%, #D4A648 60%, #F5CF76 100%);
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .hero-sub { color: #CBD5E1; font-size: 15.5px; line-height: 1.78; margin-bottom: 22px; max-width: 600px; }
-    .pain-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
-    .pain-pill {
-      font-size: 12.5px; color: #E2E8F0;
-      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
-      padding: 5px 11px; border-radius: 8px;
-    }
-    .pain-pill b { color: var(--gold-300); font-weight: 600; }
-
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 13px 20px; border-radius: 12px; font-weight: 700; font-size: 14.5px;
-      cursor: pointer; border: none; transition: all .22s ease; text-align: center;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 700;
+      border: none; cursor: pointer; transition: transform .14s, filter .14s; white-space: nowrap;
     }
-    .btn-gold {
-      background: linear-gradient(135deg, #F3CF7A 0%, #D4A648 55%, #BC8E2F 100%);
-      color: var(--navy-950); box-shadow: 0 10px 26px rgba(212, 166, 72, 0.35);
-    }
-    .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(212, 166, 72, 0.5); }
-    .btn-outline { background: rgba(255, 255, 255, 0.08); color: #FFF; border: 1px solid rgba(212, 166, 72, 0.45); }
-    .btn-outline:hover { background: rgba(212, 166, 72, 0.16); transform: translateY(-2px); }
-    .btn-ghost { background: rgba(15, 30, 54, 0.7); color: #E2E8F0; border: 1px solid rgba(255, 255, 255, 0.16); }
-    .btn-ghost:hover { border-color: rgba(255, 255, 255, 0.38); color: #FFF; }
-    .hero-meta { font-size: 13px; color: #94A3B8; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    .btn:active { transform: scale(0.97); }
+    .btn-gold { background: linear-gradient(135deg, #E8C068, #C99636); color: var(--navy-950); }
+    .btn-gold:hover { filter: brightness(1.06); }
+    .btn-dark { background: rgba(255,255,255,0.1); color: #FFF; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-dark:hover { background: rgba(255,255,255,0.16); }
+    .btn-sm { padding: 6px 13px; font-size: 12.5px; border-radius: 8px; }
+    .btn-outline { background: #FFF; color: var(--navy-900); border: 1px solid #CBD5E1; }
 
-    /* Hero Right Live 10-Metal Ticker Card */
-    .hero-card {
-      background: linear-gradient(180deg, rgba(22, 43, 77, 0.90), rgba(11, 23, 42, 0.98));
-      border: 1px solid rgba(212, 166, 72, 0.34);
-      border-radius: 20px; padding: 20px; box-shadow: var(--shadow-lg);
+    /* Compact High-Impact Hero */
+    .hero {
+      background: linear-gradient(155deg, #0F1E36 0%, #162E54 60%, #0B1628 100%);
+      color: #FFF;
+      padding: 44px 0 36px;
     }
-    .hc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
-    .hc-title { font-size: 14px; font-weight: 700; color: var(--gold-300); }
-    .hc-tag { font-size: 11px; color: #94A3B8; background: rgba(255,255,255,0.06); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
-    .mini-quotes { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 12px; }
-    .mq-item {
-      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px; padding: 7px 10px; transition: border-color .2s;
+    .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: rgba(212, 166, 72, 0.16); color: var(--gold-300);
+      border: 1px solid rgba(212, 166, 72, 0.35); margin-bottom: 14px;
     }
-    .mq-item:hover { border-color: rgba(212, 166, 72, 0.45); }
-    .mq-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #CBD5E1; margin-bottom: 1px; }
-    .mq-sym { font-weight: 700; color: var(--gold-300); font-size: 10.5px; }
-    .mq-price { font-size: 15.5px; font-weight: 800; color: #FFF; line-height: 1.25; }
-    .mq-sub { display: flex; justify-content: space-between; font-size: 10.5px; margin-top: 1px; }
-    .up { color: #F87171; }
-    .down { color: #34D399; }
-    .up-light { color: var(--up-red); }
-    .down-light { color: var(--down-green); }
+    .hero h1 { font-size: 34px; line-height: 1.24; font-weight: 900; letter-spacing: -0.3px; margin-bottom: 12px; }
+    .hero h1 em { font-style: normal; color: var(--gold-300); }
+    .hero-sub { font-size: 15px; color: #CBD5E1; margin-bottom: 22px; max-width: 520px; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .demo-note { font-size: 12.5px; color: #94A3B8; }
+    .demo-note code { background: rgba(255,255,255,0.12); color: var(--gold-300); padding: 1px 6px; border-radius: 5px; font-weight: 700; }
 
-    .hc-demo-box {
-      background: rgba(212, 166, 72, 0.10); border: 1px dashed rgba(212, 166, 72, 0.4);
-      border-radius: 12px; padding: 11px 13px; font-size: 12px; color: #E2E8F0;
+    /* Live 4-Metal Mini Board */
+    .quote-board {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(212, 166, 72, 0.28);
+      border-radius: 16px; padding: 16px;
     }
-    .hc-demo-box strong { color: var(--gold-300); }
-    .hc-accounts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
-    .acc-chip {
-      background: rgba(11, 23, 42, 0.78); border: 1px solid rgba(255,255,255,0.14);
-      padding: 3px 9px; border-radius: 7px; font-size: 11.5px; color: #F8FAFC;
-    }
+    .qb-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #CBD5E1; margin-bottom: 10px; }
+    .qb-live { display: inline-flex; align-items: center; gap: 6px; color: var(--gold-300); font-weight: 700; }
+    .dot-live { width: 7px; height: 7px; border-radius: 50%; background: #10B981; box-shadow: 0 0 0 3px rgba(16,185,129,0.25); }
+    .qb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .qb-card { background: rgba(9, 19, 36, 0.55); border: 1px solid rgba(255,255,255,0.08); border-radius: 11px; padding: 10px 12px; }
+    .qb-name { font-size: 12px; color: #CBD5E1; display: flex; justify-content: space-between; gap: 4px; }
+    .qb-price { font-size: 18px; font-weight: 800; color: #FFF; margin-top: 3px; }
+    .qb-unit { font-size: 11px; color: #94A3B8; }
+    .qb-foot { font-size: 11px; color: #94A3B8; margin-top: 10px; text-align: center; }
+    .c-up { color: #FCA5A5; }
+    .c-down { color: #6EE7B7; }
 
-    /* Section Shell */
-    section { padding: 68px 0; }
-    .section-dark { background: var(--navy-900); color: #FFF; }
-    .section-white { background: #FFFFFF; }
-    .sec-head { text-align: center; max-width: 780px; margin: 0 auto 40px; }
-    .sec-kicker {
-      display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 1.2px;
-      text-transform: uppercase; color: var(--gold-600);
-      background: rgba(212, 166, 72, 0.14); padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;
-    }
-    .section-dark .sec-kicker { color: var(--gold-300); background: rgba(212, 166, 72, 0.16); }
-    .sec-head h2 { font-size: clamp(23px, 3.2vw, 34px); font-weight: 800; line-height: 1.28; margin-bottom: 12px; }
-    .sec-head p { color: var(--text-sub); font-size: 15.5px; }
-    .section-dark .sec-head p { color: #CBD5E1; }
+    /* Sections */
+    section.sec { padding: 42px 0; }
+    section.sec-white { background: #FFF; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .sec-head { text-align: center; margin-bottom: 24px; }
+    .sec-head h2 { font-size: 24px; font-weight: 800; color: var(--navy-900); margin-bottom: 6px; }
+    .sec-head p { font-size: 14px; color: var(--muted); }
 
-    /* Dual Industry Spotlight */
-    .industry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-    .ind-card {
-      background: #FFF; border: 1px solid var(--border); border-radius: var(--radius-lg);
-      padding: 28px; box-shadow: var(--shadow-sm); position: relative; overflow: hidden;
-    }
-    .ind-card::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
-      background: var(--ind-accent, linear-gradient(90deg, var(--gold-500), var(--navy-700)));
-    }
-    .ind-badge {
-      display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px;
-      border-radius: 999px; margin-bottom: 12px;
-    }
-    .ind-card h3 { font-size: 21px; font-weight: 800; color: var(--navy-900); margin-bottom: 10px; }
-    .ind-card p { font-size: 14.5px; color: var(--text-sub); margin-bottom: 16px; }
-    .ind-list { list-style: none; font-size: 13.5px; color: var(--text-main); }
-    .ind-list li { padding: 5px 0 5px 22px; position: relative; }
-    .ind-list li::before { content: "✓"; position: absolute; left: 0; color: var(--gold-600); font-weight: 900; }
-
-    /* Interactive UI Showcase */
-    .showcase-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 22px; }
-    .tab-btn {
-      background: #FFF; color: var(--text-sub); border: 1px solid var(--border);
-      padding: 9px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
-      cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 6px;
-    }
-    .tab-btn:hover { border-color: var(--gold-500); color: var(--navy-900); }
-    .tab-btn.active { background: var(--navy-900); color: var(--gold-300); border-color: var(--navy-900); box-shadow: 0 8px 20px rgba(11, 23, 42, 0.18); }
-
-    .browser-frame { background: #FFF; border-radius: 20px; overflow: hidden; border: 1px solid #D8E0EC; box-shadow: var(--shadow-md); }
-    .browser-bar {
-      background: var(--navy-900); color: #CBD5E1; padding: 12px 18px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      border-bottom: 2px solid var(--gold-500);
-    }
-    .dots { display: flex; gap: 6px; }
-    .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
-    .dots i:nth-child(1) { background: #EF4444; }
-    .dots i:nth-child(2) { background: #F59E0B; }
-    .dots i:nth-child(3) { background: #22C55E; }
-    .browser-url {
-      background: rgba(255,255,255,0.08); border-radius: 8px; padding: 4px 12px;
-      font-size: 12px; color: #E2E8F0; flex: 1; max-width: 480px; text-align: center;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .browser-role {
-      font-size: 12px; color: var(--gold-300); background: rgba(212, 166, 72, 0.16);
-      padding: 3px 10px; border-radius: 999px; white-space: nowrap;
-    }
-    .preview-panel { display: none; padding: 22px; background: #F8FAFC; animation: fadeIn .25s ease; }
-    .preview-panel.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-
-    /* Mockup 1: 10-Metal Market + Calculator */
-    .mk-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px; }
-    .mk-card {
-      background: #FFF; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
-      position: relative; overflow: hidden;
-    }
-    .mk-card::after {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px;
-      background: linear-gradient(90deg, var(--gold-500), var(--navy-700));
-    }
-    .mk-name { font-size: 12.5px; font-weight: 700; color: var(--navy-900); display: flex; justify-content: space-between; }
-    .mk-ex { font-size: 10.5px; color: var(--text-muted); font-weight: 500; }
-    .mk-val { font-size: 19px; font-weight: 800; margin: 5px 0 2px; }
-    .mk-unit { font-size: 11px; color: var(--text-muted); }
-    .mk-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; margin-top: 5px; }
-    .mk-pill.r { background: var(--up-bg); color: var(--up-red); }
-    .mk-pill.g { background: var(--down-bg); color: var(--down-green); }
-
-    .calc-widget {
+    /* 4 Core Highlights */
+    .feat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .feat-item {
       background: #FFF; border: 1px solid var(--border); border-radius: 14px; padding: 18px;
-      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: center;
+      display: flex; gap: 14px; align-items: flex-start;
     }
-    .calc-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-sub); margin-bottom: 4px; }
-    .field select, .field input {
-      width: 100%; padding: 9px 10px; border: 1px solid #CBD5E1; border-radius: 9px;
-      font-size: 13.5px; background: #F8FAFC; color: var(--text-main); outline: none;
+    .feat-badge {
+      width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+      background: #FFFBEB; color: #B48327; border: 1px solid #F3D27A;
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px;
     }
-    .field select:focus, .field input:focus { border-color: var(--gold-500); background: #FFF; }
-    .calc-result { background: linear-gradient(135deg, var(--navy-900), var(--navy-700)); color: #FFF; border-radius: 14px; padding: 16px 18px; }
-    .calc-res-label { font-size: 12px; color: var(--gold-300); }
-    .calc-res-price { font-size: 27px; font-weight: 800; color: #FFF; margin: 4px 0; }
-    .calc-res-sub { font-size: 12.5px; color: #CBD5E1; display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.12); }
+    .feat-item h3 { font-size: 15.5px; font-weight: 800; color: var(--navy-900); margin-bottom: 4px; }
+    .feat-item p { font-size: 13px; color: var(--sub); line-height: 1.65; }
 
-    /* Tables & Strips */
-    .zone-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
-    .zone-card { background: #FFF; border-radius: 12px; padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--z-color); }
-    .zone-card .zt { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; }
-    .zone-card .zs { font-size: 11px; color: var(--text-muted); }
-    .zone-card .zv { font-size: 16px; font-weight: 800; margin-top: 4px; color: var(--navy-900); }
-    .mock-table-wrap { overflow-x: auto; background: #FFF; border: 1px solid var(--border); border-radius: 12px; }
-    table.mock-tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 700px; }
-    .mock-tbl th { background: #F1F5F9; color: var(--text-sub); font-weight: 700; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    .mock-tbl td { padding: 11px 12px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
-    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
-    .tag-gold { background: rgba(212, 166, 72, 0.18); color: #926510; }
-    .tag-blue { background: rgba(37, 99, 235, 0.12); color: #1D4ED8; }
-    .tag-purple { background: rgba(124, 58, 237, 0.12); color: #6D28D9; }
-    .tag-green { background: rgba(5, 150, 105, 0.12); color: #047857; }
-    .tag-red { background: rgba(220, 38, 38, 0.12); color: #B91C1C; }
-    .tag-amber { background: rgba(217, 119, 6, 0.14); color: #B45309; }
-
-    .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
-    .kpi-box { background: #FFF; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .kpi-box span { font-size: 12px; color: var(--text-muted); display: block; }
-    .kpi-box strong { font-size: 20px; font-weight: 800; color: var(--navy-900); }
-
-    .rbac-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .rbac-pane { background: #FFF; border-radius: 14px; border: 1px solid var(--border); overflow: hidden; }
-    .rbac-hd { padding: 14px 16px; font-weight: 700; font-size: 14.5px; display: flex; justify-content: space-between; align-items: center; }
-    .rbac-hd.boss { background: var(--navy-900); color: var(--gold-300); }
-    .rbac-hd.sales { background: #EEF2FF; color: #1E3A8A; border-bottom: 1px solid #DBEAFE; }
-    .rbac-list { list-style: none; padding: 14px 16px; font-size: 13.5px; }
-    .rbac-list li { padding: 7px 0; border-bottom: 1px dashed #E2E8F0; display: flex; gap: 8px; align-items: flex-start; }
-    .rbac-list li:last-child { border-bottom: none; }
-    .ic-ok { color: #059669; font-weight: 800; }
-    .ic-no { color: #DC2626; font-weight: 800; }
-    .ic-lock { color: #D97706; font-weight: 800; }
-
-    /* 6 Core Modules */
-    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-    .feat-card {
-      background: #FFF; border: 1px solid var(--border); border-radius: var(--radius-lg);
-      padding: 24px 22px; box-shadow: var(--shadow-sm);
-      transition: transform .22s, box-shadow .22s, border-color .22s;
-      display: flex; flex-direction: column;
+    /* 3 Simple Pricing Plans */
+    .plans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .plan {
+      background: #FFF; border: 1px solid var(--border); border-radius: 15px; padding: 20px 18px;
+      display: flex; flex-direction: column; position: relative;
     }
-    .feat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: rgba(212, 166, 72, 0.55); }
-    .feat-icon {
-      width: 46px; height: 46px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
-      color: var(--gold-300); display: flex; align-items: center; justify-content: center;
-      font-size: 21px; margin-bottom: 14px; box-shadow: 0 8px 18px rgba(11, 23, 42, 0.16);
+    .plan.hot { border: 2px solid var(--gold-500); box-shadow: 0 10px 28px rgba(212, 166, 72, 0.14); }
+    .plan-tag {
+      position: absolute; top: -11px; right: 14px;
+      background: var(--gold-500); color: var(--navy-950); font-size: 11px; font-weight: 800;
+      padding: 2px 9px; border-radius: 999px;
     }
-    .feat-card h3 { font-size: 17.5px; font-weight: 800; color: var(--navy-900); margin-bottom: 9px; }
-    .feat-card p { font-size: 14px; color: var(--text-sub); margin-bottom: 14px; }
-    .feat-points { list-style: none; margin-top: auto; padding-top: 12px; border-top: 1px solid #F1F5F9; font-size: 13px; color: var(--text-main); }
-    .feat-points li { padding: 4px 0 4px 18px; position: relative; }
-    .feat-points li::before { content: "✓"; position: absolute; left: 0; color: var(--gold-600); font-weight: 800; }
-
-    /* Comparison Table */
-    .compare-wrap { overflow-x: auto; background: #FFF; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
-    .compare-tbl { width: 100%; border-collapse: collapse; min-width: 700px; font-size: 14px; }
-    .compare-tbl th, .compare-tbl td { padding: 14px 16px; border-bottom: 1px solid var(--border); text-align: left; }
-    .compare-tbl thead th { background: var(--navy-900); color: #FFF; font-weight: 700; }
-    .compare-tbl thead th.hl { background: linear-gradient(135deg, #213B67, #0F1E36); color: var(--gold-300); }
-    .compare-tbl tbody td.hl { background: rgba(212, 166, 72, 0.06); font-weight: 600; color: var(--navy-900); }
-    .compare-tbl tbody tr:last-child td { border-bottom: none; }
-    .bad { color: #991B1B; }
-    .good { color: #065F46; }
-
-    /* Install Dual Platform Guide */
-    .install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-    .install-card {
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(212, 166, 72, 0.28);
-      border-radius: var(--radius-lg); padding: 26px;
-    }
-    .install-card h3 { font-size: 19px; font-weight: 800; color: var(--gold-300); margin-bottom: 10px; }
-    .install-card p { font-size: 14px; color: #CBD5E1; margin-bottom: 16px; }
-    .step-list { list-style: none; counter-reset: st; margin-bottom: 20px; }
-    .step-list li { counter-increment: st; position: relative; padding-left: 34px; margin-bottom: 11px; font-size: 14px; color: #E2E8F0; }
-    .step-list li::before {
-      content: counter(st); position: absolute; left: 0; top: 1px;
-      width: 22px; height: 22px; border-radius: 50%;
-      background: rgba(212, 166, 72, 0.22); color: var(--gold-300);
-      font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    .plan h3 { font-size: 16px; font-weight: 800; color: var(--navy-900); }
+    .plan-price { font-size: 26px; font-weight: 900; color: var(--navy-900); margin: 6px 0 8px; }
+    .plan-price small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .plan ul { list-style: none; font-size: 13px; color: var(--sub); margin-bottom: 16px; flex: 1; display: grid; gap: 6px; }
+    .plan ul li::before { content: "✓ "; color: #059669; font-weight: 800; }
+    .contact-bar {
+      margin-top: 16px; background: #FFFDF5; border: 1px dashed var(--gold-500); border-radius: 12px;
+      padding: 12px 16px; text-align: center; font-size: 13px; color: #78350F;
     }
 
-    /* Plans / Pricing Cards */
-    .plans-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
-    .plan-card {
-      background: #FFF; border: 1px solid var(--border); border-radius: var(--radius-lg);
-      padding: 24px 20px; display: flex; flex-direction: column; position: relative; box-shadow: var(--shadow-sm);
+    /* Install Tabs & Compact FAQs */
+    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+    .panel-box { background: #FFF; border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .seg { display: inline-flex; background: #EDF1F7; padding: 3px; border-radius: 9px; gap: 2px; margin-bottom: 14px; }
+    .seg button {
+      padding: 6px 13px; border-radius: 7px; border: none; background: transparent;
+      font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer;
     }
-    .plan-card.featured { border: 2px solid var(--gold-500); box-shadow: 0 16px 40px rgba(212, 166, 72, 0.20); }
-    .plan-ribbon {
-      position: absolute; top: -12px; right: 16px;
-      background: linear-gradient(135deg, var(--gold-400), var(--gold-600));
-      color: var(--navy-950); font-size: 11.5px; font-weight: 800; padding: 3px 11px; border-radius: 999px;
+    .seg button.active { background: #FFF; color: var(--navy-900); box-shadow: 0 1px 3px rgba(15,23,42,0.1); }
+    .steps { list-style: none; counter-reset: s; display: grid; gap: 10px; font-size: 13.5px; color: var(--sub); margin-bottom: 14px; }
+    .steps li { counter-increment: s; padding-left: 28px; position: relative; }
+    .steps li::before {
+      content: counter(s); position: absolute; left: 0; top: 2px; width: 20px; height: 20px;
+      border-radius: 50%; background: var(--navy-900); color: var(--gold-300);
+      font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     }
-    .plan-name { font-size: 18px; font-weight: 800; color: var(--navy-900); margin-bottom: 6px; }
-    .plan-desc { font-size: 13px; color: var(--text-sub); margin-bottom: 14px; min-height: 40px; }
-    .plan-tag { font-size: 26px; font-weight: 900; color: var(--navy-900); margin-bottom: 14px; }
-    .plan-tag small { font-size: 13px; font-weight: 500; color: var(--text-muted); }
-    .plan-list { list-style: none; font-size: 13px; margin-bottom: 20px; flex: 1; }
-    .plan-list li { padding: 5px 0 5px 18px; position: relative; color: var(--text-main); }
-    .plan-list li::before { content: "✦"; position: absolute; left: 0; color: var(--gold-600); }
-    .contact-banner {
-      margin-top: 24px; background: #FFFBEB; border: 1px dashed var(--gold-500);
-      border-radius: 14px; padding: 14px 20px; text-align: center;
-      font-size: 14px; color: #78350F;
-    }
-
-    /* FAQ Accordion */
-    .faq-list { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-    .faq-item { background: #FFF; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .faq-list { display: grid; gap: 8px; }
+    .faq-item { border: 1px solid var(--border); border-radius: 11px; overflow: hidden; background: #FFF; }
     .faq-q {
-      width: 100%; text-align: left; background: none; border: none; padding: 17px 20px;
-      font-size: 15px; font-weight: 700; color: var(--navy-900);
-      display: flex; justify-content: space-between; align-items: center; gap: 14px; cursor: pointer;
+      width: 100%; background: none; border: none; padding: 12px 14px; text-align: left;
+      font-size: 13.5px; font-weight: 700; color: var(--navy-900); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
-    .faq-q .arrow { transition: transform .22s; color: var(--gold-600); font-size: 18px; flex-shrink: 0; }
-    .faq-item.open .faq-q .arrow { transform: rotate(45deg); }
-    .faq-a {
-      display: none; padding: 12px 20px 18px; font-size: 14px; color: var(--text-sub); line-height: 1.75;
-      border-top: 1px solid #F1F5F9;
-    }
+    .faq-a { display: none; padding: 0 14px 12px; font-size: 12.5px; color: var(--sub); line-height: 1.7; }
     .faq-item.open .faq-a { display: block; }
+    .faq-item.open .faq-q span:last-child { transform: rotate(45deg); }
+    .faq-q span:last-child { transition: transform .18s; font-size: 16px; color: var(--gold-500); flex-shrink: 0; }
 
-    /* Footer */
+    /* Compact Legal Disclaimer */
+    .legal-box {
+      background: #FFF; border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px;
+      font-size: 12px; color: var(--muted); line-height: 1.75;
+    }
+    .legal-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .legal-head h3 { font-size: 14px; font-weight: 800; color: var(--navy-900); }
+    .legal-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 18px; }
+    .legal-grid b { color: var(--text); }
+
     footer {
-      background: var(--navy-950); color: #94A3B8; padding: 34px 0 40px; font-size: 13px;
-      border-top: 1px solid rgba(212, 166, 72, 0.18);
+      background: var(--navy-950); color: #94A3B8; padding: 24px 0 calc(24px + env(safe-area-inset-bottom, 0px));
+      font-size: 12.5px;
     }
-    .foot-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; }
+    .foot-in { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .foot-links { display: flex; gap: 16px; flex-wrap: wrap; }
+    .foot-links a:hover { color: var(--gold-300); }
 
-    /* Sticky Bottom Quick-Try Bar */
-    .bottom-bar {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
-      background: rgba(11, 23, 42, 0.96); backdrop-filter: blur(12px);
-      border-top: 1px solid rgba(212, 166, 72, 0.32);
-      padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-    }
-    .bottom-bar-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .bb-text { color: #E2E8F0; font-size: 13.5px; }
-    .bb-text b { color: var(--gold-300); }
-    .bb-btns { display: flex; gap: 8px; flex-shrink: 0; }
-    .bb-btn { padding: 9px 15px; border-radius: 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
-    .bb-btn-gold { background: linear-gradient(135deg, #F3CF7A, #D4A648); color: var(--navy-950); }
-    .bb-btn-dark { background: rgba(255,255,255,0.1); color: #FFF; border: 1px solid rgba(212, 166, 72, 0.4); }
-
-    @media (max-width: 1024px) {
-      .hero-grid, .industry-grid, .calc-widget, .rbac-split, .install-grid { grid-template-columns: 1fr; }
-      .plans-grid { grid-template-columns: 1fr 1fr; }
-      .features-grid { grid-template-columns: 1fr 1fr; }
-      .mk-grid-5 { grid-template-columns: repeat(2, 1fr); }
-      .zone-strip, .kpi-row { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 767px) {
+      .wrap { padding: 0 16px; }
       .nav-links { display: none; }
-    }
-    @media (max-width: 640px) {
-      .hero { padding: 36px 0 46px; }
-      section { padding: 48px 0; }
-      .features-grid, .plans-grid, .calc-controls { grid-template-columns: 1fr; }
-      .hero-actions .btn { width: 100%; }
-      .bb-text { display: none; }
-      .bottom-bar-inner { justify-content: center; }
-      .bb-btns { width: 100%; }
-      .bb-btn { flex: 1; text-align: center; }
+      .hero { padding: 26px 0 24px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 18px; }
+      .hero h1 { font-size: 25px; }
+      .hero-sub { font-size: 13.5px; margin-bottom: 16px; }
+      .hero-ctas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .hero-ctas .btn { width: 100%; padding: 11px 10px; font-size: 13.5px; }
+      section.sec { padding: 28px 0; }
+      .sec-head h2 { font-size: 20px; }
+      .feat-grid, .plans-grid, .split-2, .legal-grid { grid-template-columns: 1fr; }
+      .feat-item { padding: 14px; }
+      .plan { padding: 16px; }
+      .qb-price { font-size: 16px; }
     }
   </style>
 </head>
 <body>
-
-  <!-- Top Navigation -->
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <a class="brand" href="#">
-        <span class="brand-logo">金</span>
-        <span>金算盘<small>Pro v4.0</small></span>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="brand" href="./index.html">
+        <img src="./icons/icon-192.png" alt="金算盘" />
+        <span>金算盘 Pro<small>v5.0</small></span>
       </a>
-      <nav class="nav-links" aria-label="主导航">
-        <a href="#dual-industry">双行业方案</a>
-        <a href="#preview">界面预览</a>
-        <a href="#features">六大能力</a>
-        <a href="#compare">痛点对比</a>
-        <a href="#install-guide">双端安装</a>
-        <a href="#plans">试用与资费</a>
-        <a href="#faq">常见问题</a>
+      <nav class="nav-links">
+        <a href="#features">核心功能</a>
+        <a href="#plans">套餐资费</a>
+        <a href="#install">下载安装</a>
+        <a href="#disclaimer">免责声明</a>
       </nav>
-      <a class="nav-cta" href="./index.html">免费试用 7 天 →</a>
+      <a class="btn btn-gold btn-sm" href="./index.html">免费试用 7 天</a>
     </div>
   </header>
 
-  <!-- Hero Section -->
   <section class="hero">
-    <div class="container hero-grid">
+    <div class="wrap hero-grid">
       <div>
-        <div class="hero-badge">
-          <span class="pulse-dot"></span>
-          面向所有收货老板 · 极简模式 5 秒开单 &amp; 专业模式一键切换
+        <span class="eyebrow">废品金属 · 二手电子库存 · 日常记账</span>
+        <h1>5 秒开收货单<br /><em>10 大金属行情 · 双端同步</em></h1>
+        <p class="hero-sub">手机安卓 App + 电脑端同步记账：按斤/公斤/颗/盘/统货一口价随手开单，高清微信收货凭证一键发客户，极简与专业双模式自由切换。</p>
+        <div class="hero-ctas">
+          <a class="btn btn-gold" href="./index.html">立即免费试用</a>
+          <a class="btn btn-dark" href="./downloads/jinpan-scrap-pro-v4.0.apk" download>下载安卓 APK</a>
         </div>
-        <h1>
-          极简 5 秒记一笔账、<br />
-          <span class="gold">专业全能一套管全</span>
-        </h1>
-        <p class="hero-sub">
-          不管你是收<strong>废铜/废铝/废锡/旧电机</strong>、做<strong>废品统货一口价打包</strong>、收<strong>二手电子 IC/电阻/电容尾货</strong>，还是做<strong>贵金属废料回收</strong>——<strong>不需要任何仪器，零门槛 1 分钟上手！</strong>默认极简模式 5 秒开单，大老板还可一键切入「专业模式」解锁多店分权、10 大国内金属行情和大盘公式算价。
-        </p>
-
-        <div class="pain-pills">
-          <span class="pain-pill"><b>极简工作台</b> 5秒滑出开单 · 斤/公斤/颗/盘/一口价</span>
-          <span class="pain-pill"><b>现场拍照留底</b> 拍实货/磅称/芯片标签自动压缩保存</span>
-          <span class="pain-pill"><b>专业模式一键切</b> 电子IC料号分批出库 · 算价公式</span>
-          <span class="pain-pill"><b>10大国内主连</b> 金银铂钯 + 铜锡铝镍锌铅实时看</span>
-          <span class="pain-pill"><b>欠款闭环</b> 高清PNG微信凭证 · 免费试用7天</span>
-        </div>
-
-        <div class="hero-actions">
-          <a class="btn btn-gold" href="./index.html">
-            立即免费试用 7 天 / 在线演示 →
-          </a>
-          <a class="btn btn-outline" href="./downloads/jinpan-scrap-pro-v4.0.apk" download>
-            下载安卓 App（v4.0 APK）
-          </a>
-        </div>
-
-        <div class="hero-meta">
-          <span>免注册演示码：<strong style="color:#FDE6A4">DEMO2026</strong></span>
-          <span>新企业注册立享 <strong style="color:#FDE6A4">7 天全功能试用</strong></span>
-          <a href="#plans" style="color:#FDE6A4;text-decoration:underline;font-weight:600;">查看资费方案 →</a>
-        </div>
+        <div class="demo-note">免注册可直接点「本地演示沙盒」体验 · 演示码 <code>DEMO2026</code></div>
       </div>
 
-      <!-- Right Hero Live 10-Metal Card -->
-      <div class="hero-card">
-        <div class="hc-head">
-          <div class="hc-title">10 大国内金属主连实时行情</div>
-          <span class="hc-tag">上期所 / 广期所</span>
+      <div class="quote-board">
+        <div class="qb-head">
+          <span class="qb-live"><span class="dot-live"></span>国内主连实时参考</span>
+          <span id="intro-quote-time">实时同步中...</span>
         </div>
-        <div class="mini-quotes" id="hero-quotes">
-          <div class="mq-item" data-sym="AU0">
-            <div class="mq-top"><span>沪金主连</span><span class="mq-sym">AU0</span></div>
-            <div class="mq-price num">787.50</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">元/克</span><span class="up num">+0.45%</span></div>
-          </div>
-          <div class="mq-item" data-sym="AG0">
-            <div class="mq-top"><span>沪银主连</span><span class="mq-sym">AG0</span></div>
-            <div class="mq-price num">10,281</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 10.28元/克</span><span class="up num">+1.42%</span></div>
-          </div>
-          <div class="mq-item" data-sym="CU0">
-            <div class="mq-top"><span>沪铜主连</span><span class="mq-sym">CU0</span></div>
-            <div class="mq-price num">93,590</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 93.59元/kg</span><span class="up num">+1.68%</span></div>
-          </div>
-          <div class="mq-item" data-sym="PD0">
-            <div class="mq-top"><span>广期钯主连</span><span class="mq-sym">PD0</span></div>
-            <div class="mq-price num">226.00</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">元/克</span><span class="up num">+0.65%</span></div>
-          </div>
-          <div class="mq-item" data-sym="PT0">
-            <div class="mq-top"><span>广期铂主连</span><span class="mq-sym">PT0</span></div>
-            <div class="mq-price num">340.00</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">元/克</span><span class="up num">+0.95%</span></div>
-          </div>
-          <div class="mq-item" data-sym="SN0">
-            <div class="mq-top"><span>沪锡主连</span><span class="mq-sym">SN0</span></div>
-            <div class="mq-price num">316,880</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 316.88元/kg</span><span class="down num">-1.03%</span></div>
-          </div>
-          <div class="mq-item" data-sym="AL0">
-            <div class="mq-top"><span>沪铝主连</span><span class="mq-sym">AL0</span></div>
-            <div class="mq-price num">18,230</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 18.23元/kg</span><span class="down num">-0.55%</span></div>
-          </div>
-          <div class="mq-item" data-sym="NI0">
-            <div class="mq-top"><span>沪镍主连</span><span class="mq-sym">NI0</span></div>
-            <div class="mq-price num">110,810</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 110.81元/kg</span><span class="down num">-0.96%</span></div>
-          </div>
-          <div class="mq-item" data-sym="ZN0">
-            <div class="mq-top"><span>沪锌主连</span><span class="mq-sym">ZN0</span></div>
-            <div class="mq-price num">24,065</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 24.07元/kg</span><span class="down num">-0.21%</span></div>
-          </div>
-          <div class="mq-item" data-sym="PB0">
-            <div class="mq-top"><span>沪铅主连</span><span class="mq-sym">PB0</span></div>
-            <div class="mq-price num">15,485</div>
-            <div class="mq-sub"><span class="mq-conv" style="color:#94A3B8">折 15.49元/kg</span><span class="down num">-0.39%</span></div>
+        <div class="qb-grid" id="intro-quote-grid">
+          <div class="qb-card"><div class="qb-name"><span>沪金 AU0</span><span class="c-up">--</span></div><div class="qb-price num">--</div><div class="qb-unit">元/克</div></div>
+          <div class="qb-card"><div class="qb-name"><span>沪银 AG0</span><span class="c-up">--</span></div><div class="qb-price num">--</div><div class="qb-unit">元/千克</div></div>
+          <div class="qb-card"><div class="qb-name"><span>沪铜 CU0</span><span class="c-up">--</span></div><div class="qb-price num">--</div><div class="qb-unit">元/吨</div></div>
+          <div class="qb-card"><div class="qb-name"><span>沪锡 SN0</span><span class="c-down">--</span></div><div class="qb-price num">--</div><div class="qb-unit">元/吨</div></div>
+        </div>
+        <div class="qb-foot">内置 10 大主连：金/银/钯/铂 + 沪铜/沪锡(SN0)/沪铝(AL0)/沪镍/沪锌/沪铅</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>不做花架子，只解决一线收货最头疼的 4 件事</h2>
+        <p>默认极简模式 1 分钟上手，需要算价公式或电子料号再一键切专业模式</p>
+      </div>
+      <div class="feat-grid">
+        <div class="feat-item">
+          <div class="feat-badge">01</div>
+          <div>
+            <h3>极速 5 秒开单 · 自动记常用货品</h3>
+            <p>支持斤/公斤/吨/颗/盘/统货一口价，新货品填一次自动记住进快捷栏；支持拍照留底、定金/欠款核销，一键生成带自家档口抬头的 PNG 凭证发微信。</p>
           </div>
         </div>
-        <div class="hc-demo-box">
-          <strong>3 秒免注册体验演示视角（打开首页点一键演示）：</strong>
-          <div class="hc-accounts">
-            <span class="acc-chip">老板 王总：<code class="num">boss / 123456</code></span>
-            <span class="acc-chip">业务员 李明：<code class="num">sales1 / 123456</code></span>
+        <div class="feat-item">
+          <div class="feat-badge">02</div>
+          <div>
+            <h3>10 大国内金属行情 + 自动算价公式</h3>
+            <p>直连国内期货主连（沪金、沪银、广期钯铂、沪铜、沪锡 SN0、沪铝 AL0、沪镍、沪锌、沪铅），附 30 日走势，支持按系数/扣点/加工费一键算出收购价。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <div class="feat-badge">03</div>
+          <div>
+            <h3>二手电子 IC 库存 + 独立日常记账</h3>
+            <p>支持电子料号（如 <code>STM32F103C8T6</code>）、封装、批次 DC、仓位登记与分批出库扣减；另附纯净日常记账本，支持自定义收支分类与月度导出。</p>
+          </div>
+        </div>
+        <div class="feat-item">
+          <div class="feat-badge">04</div>
+          <div>
+            <h3>多门店多业务员分权 · 守住底价客源</h3>
+            <p>老板查看全店利润、配置底价系数；业务员端自动隐藏底价、屏蔽他店单据、默认禁导客户全表，员工离职可一键停用账号。</p>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Dual Industry Spotlight -->
-  <section id="dual-industry">
-    <div class="container">
+  <section id="plans" class="sec sec-white">
+    <div class="wrap">
       <div class="sec-head">
-        <span class="sec-kicker">Simple &amp; Pro Modes</span>
-        <h2>极简模式 1 分钟上手，专业模式随时解锁，全行业收货老板都能用</h2>
-        <p>做减法不减实力：小档口日常称重议价绝不拿复杂功能烦你，团队大老板要的多店管控与电子库存分批出库一点就有！</p>
+        <h2>先免费试 7 天，顺手再买激活码</h2>
+        <p>试用到期后历史账本默认安全保留 90 天可随时查阅导出，输入激活码 1 秒无缝解锁</p>
       </div>
-
-      <div class="industry-grid">
-        <div class="ind-card" style="--ind-accent: linear-gradient(90deg, #D4A648, #B45309)">
-          <span class="ind-badge tag-gold">极简模式（默认开启 · 面向所有收货人）</span>
-          <h3>滑出式收银开单，5 秒记一笔账</h3>
-          <p>适合个体收货老板、废品站、铜铝锡档口、流动收货车以及追求清爽效率的老板。</p>
-          <ul class="ind-list">
-            <li>首页清爽台账一目了然，点「开收货单」滑出收银抽屉，<strong>支持常见货品一键点选</strong></li>
-            <li>接地气单位全覆盖：支持 <strong>斤、公斤、克、吨、颗、盘、箱</strong>，以及 <strong>统货一口价打包收</strong></li>
-            <li>支持<strong>现场拍照留底</strong>（拍实货/磅称/芯片盘自动压缩保存），结款全付/定金/挂账一键点</li>
-            <li>一键出带自家档口名和电话的高清 PNG 入库凭证，微信直发卖货客户</li>
-          </ul>
-        </div>
-
-        <div class="ind-card" style="--ind-accent: linear-gradient(90deg, #2563EB, #7C3AED)">
-          <span class="ind-badge tag-purple">专业模式（顶部一键切换 · 进阶全能管控）</span>
-          <h3>多门店分权 + 二手电子库存 + 10 大主连公式算价</h3>
-          <p>适合带业务员的多店贸易商、二手 IC/贴片电阻库存商，以及需要按金属大盘挂钩算价的回收企业。</p>
-          <ul class="ind-list">
-            <li><strong>二手电子库存专线</strong>：记录料号、品牌、封装、DC、成色与仓位，支持<strong>分批出库自动扣剩余库存</strong></li>
-            <li><strong>10 大国内金属主连行情</strong>：沪金/银/铜/锡/铝/镍/锌/铅 + 广期钯/铂实时盯盘与 30 日 K 线</li>
-            <li><strong>选配行情算价公式</strong>：支持按比例/品位自动折算，业务员端严格脱敏隐藏底价系数</li>
-            <li><strong>多店严密防泄密</strong>：按人/门店隔离单据，禁删单、禁导全表客户与 JSON 备份</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Interactive High-Fidelity UI Preview -->
-  <section id="preview" class="section-white">
-    <div class="container">
-      <div class="sec-head">
-        <span class="sec-kicker">Interactive Preview</span>
-        <h2>滑两下看懂核心界面：真实业务场景交互预览</h2>
-        <p>点击下方五个标签，直观体验 10 大国内主连行情、二手电子库存分批出库、废料收货、欠款对账与权限隔离。</p>
-      </div>
-
-      <div class="showcase-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="market" role="tab" aria-selected="true">10大主连行情 &amp; 算价器</button>
-        <button class="tab-btn" data-tab="inventory" role="tab" aria-selected="false">电子库存（IC/阻容/分批出库）</button>
-        <button class="tab-btn" data-tab="receiving" role="tab" aria-selected="false">废料收货与动态货区</button>
-        <button class="tab-btn" data-tab="finance" role="tab" aria-selected="false">收款与欠款对账</button>
-        <button class="tab-btn" data-tab="rbac" role="tab" aria-selected="false">老板 vs 业务员分权</button>
-      </div>
-
-      <div class="browser-frame">
-        <div class="browser-bar">
-          <div class="dots"><i></i><i></i><i></i></div>
-          <div class="browser-url" id="preview-url">金算盘 Pro v4.0 · 10大国内期货主连 &amp; 一键策略估价器</div>
-          <div class="browser-role" id="preview-role">演示租户：宏盛贵金属与电子库存 (DEMO2026)</div>
-        </div>
-
-        <!-- Panel 1: 10-Metal Domestic Futures & Live Interactive Calculator -->
-        <div class="preview-panel active" id="panel-market">
-          <div class="mk-grid-5">
-            <div class="mk-card" data-mk-sym="AU0">
-              <div class="mk-name"><span>沪金 AU0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num up-light">787.50</div>
-              <div class="mk-unit">元/克</div>
-              <span class="mk-pill r num">+0.45%</span>
-            </div>
-            <div class="mk-card" data-mk-sym="AG0">
-              <div class="mk-name"><span>沪银 AG0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num up-light">10,281</div>
-              <div class="mk-unit">元/千克 · 10.28元/g</div>
-              <span class="mk-pill r num">+1.42%</span>
-            </div>
-            <div class="mk-card" data-mk-sym="PD0">
-              <div class="mk-name"><span>广期钯 PD0</span><span class="mk-ex">广期所</span></div>
-              <div class="mk-val num up-light">226.00</div>
-              <div class="mk-unit">元/克</div>
-              <span class="mk-pill r num">+0.65%</span>
-            </div>
-            <div class="mk-card" data-mk-sym="PT0">
-              <div class="mk-name"><span>广期铂 PT0</span><span class="mk-ex">广期所</span></div>
-              <div class="mk-val num up-light">340.00</div>
-              <div class="mk-unit">元/克</div>
-              <span class="mk-pill r num">+0.95%</span>
-            </div>
-            <div class="mk-card" data-mk-sym="CU0">
-              <div class="mk-name"><span>沪铜 CU0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num up-light">93,590</div>
-              <div class="mk-unit">元/吨 · 93.59元/kg</div>
-              <span class="mk-pill r num">+1.68%</span>
-            </div>
-            <div class="mk-card" data-mk-sym="SN0">
-              <div class="mk-name"><span>沪锡 SN0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num down-light">316,880</div>
-              <div class="mk-unit">元/吨 · 316.88元/kg</div>
-              <span class="mk-pill g num">-1.03%</span>
-            </div>
-            <div class="mk-card" data-mk-sym="AL0">
-              <div class="mk-name"><span>沪铝 AL0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num down-light">18,230</div>
-              <div class="mk-unit">元/吨 · 18.23元/kg</div>
-              <span class="mk-pill g num">-0.55%</span>
-            </div>
-            <div class="mk-card" data-mk-sym="NI0">
-              <div class="mk-name"><span>沪镍 NI0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num down-light">110,810</div>
-              <div class="mk-unit">元/吨 · 110.81元/kg</div>
-              <span class="mk-pill g num">-0.96%</span>
-            </div>
-            <div class="mk-card" data-mk-sym="ZN0">
-              <div class="mk-name"><span>沪锌 ZN0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num down-light">24,065</div>
-              <div class="mk-unit">元/吨 · 24.07元/kg</div>
-              <span class="mk-pill g num">-0.21%</span>
-            </div>
-            <div class="mk-card" data-mk-sym="PB0">
-              <div class="mk-name"><span>沪铅 PB0</span><span class="mk-ex">上期所</span></div>
-              <div class="mk-val num down-light">15,485</div>
-              <div class="mk-unit">元/吨 · 15.49元/kg</div>
-              <span class="mk-pill g num">-0.39%</span>
-            </div>
-          </div>
-
-          <!-- Interactive Mini Quote Calculator -->
-          <div class="calc-widget">
-            <div>
-              <div style="font-weight:800;font-size:15px;color:#0B172A;margin-bottom:10px;">选配工具试算（专业模式）：按大盘算价秒出单价（日常议价直接手填即可）</div>
-              <div class="calc-controls">
-                <div class="field">
-                  <label for="demo-strategy">选择定价策略（挂钩10大主连）</label>
-                  <select id="demo-strategy">
-                    <option value="au_ic">镀金IC芯片 · 沪金联动 (AU0)</option>
-                    <option value="ag_contact">银触点废料 · 沪银联动 (AG0)</option>
-                    <option value="cu_cable">光亮杂铜 · 沪铜联动 (CU0)</option>
-                    <option value="sn_dross">无铅锡渣/锡条 · 沪锡联动 (SN0)</option>
-                    <option value="al_sink">铝散热片/铝壳 · 沪铝联动 (AL0)</option>
-                    <option value="pd_mlcc">含钯MLCC电容 · 广期钯联动 (PD0)</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="demo-grade" id="demo-grade-label">含金品位 (克/公斤)</label>
-                  <input id="demo-grade" type="number" step="0.1" value="2.2" />
-                </div>
-                <div class="field">
-                  <label for="demo-weight">过磅重量 (kg)</label>
-                  <input id="demo-weight" type="number" step="0.5" value="42.5" />
-                </div>
-                <div class="field">
-                  <label for="demo-tier">客户等级</label>
-                  <select id="demo-tier">
-                    <option value="normal">普通供货商</option>
-                    <option value="vip" selected>VIP 大客户 (+1.0% 加成)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div class="calc-result">
-              <div class="calc-res-label">系统建议收购单价（自动联动主连）</div>
-              <div class="calc-res-price num" id="demo-unit-price">¥ 1,618.58 / kg</div>
-              <div style="font-size:12px;color:#94A3B8" id="demo-formula-note">挂钩 AU0@787.50元/克（含VIP +1%） · 业务员端自动隐藏底价系数</div>
-              <div class="calc-res-sub">
-                <span>预估总货款：<strong class="num" style="color:#FDE6A4" id="demo-total-amt">¥ 68,789.65</strong></span>
-                <a href="./index.html" style="color:#FDE6A4;text-decoration:underline">带入真系统开单 →</a>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Panel 2: Electronic Component Inventory (IC / Resistor / MLCC + Partial Outbound) -->
-        <div class="preview-panel" id="panel-inventory">
-          <div class="zone-strip">
-            <div class="zone-card" style="--z-color:#7C3AED">
-              <div class="zt"><span>IC芯片库存</span><span class="zs">原装/呆滞/拆机IC</span></div>
-              <div class="zv num">余 2,000 pcs · ¥12,000</div>
-            </div>
-            <div class="zone-card" style="--z-color:#0284C7">
-              <div class="zt"><span>阻容感尾货</span><span class="zs">贴片电阻/MLCC电容</span></div>
-              <div class="zv num">120 盘 + 850 K</div>
-            </div>
-            <div class="zone-card" style="--z-color:#059669">
-              <div class="zt"><span>支持分批出库</span><span class="zs">自动扣减剩余库存</span></div>
-              <div class="zv num">出库同步记回款</div>
-            </div>
-            <div class="zone-card" style="--z-color:#D97706">
-              <div class="zt"><span>料号秒查仓位</span><span class="zs">货架号一键定位</span></div>
-              <div class="zv num">A1-03 / B2-11 / C1-05</div>
-            </div>
-          </div>
-          <div class="mock-table-wrap">
-            <table class="mock-tbl">
-              <thead>
-                <tr>
-                  <th>单号 / 货区</th><th>料号 (Part No.) / 货品</th><th>品牌 / 封装 / 批次DC</th><th>仓位 / 成色</th><th>入库数 / 剩余库存</th><th>金额与分批出库</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong class="num">KC202612260001</strong><br><span class="tag tag-purple">IC芯片库存</span></td>
-                  <td><strong class="num" style="color:#1D4ED8">STM32F103C8T6</strong><br><span style="font-size:12px;color:#475569">ST 32位单片机主控IC</span></td>
-                  <td>ST 意法 · <strong>LQFP-48</strong><br><span style="font-size:11.5px;color:#64748B">DC: 2324+</span></td>
-                  <td><span class="tag tag-blue num">A1-03</span><br><span style="font-size:11.5px;color:#059669">全新原装</span></td>
-                  <td class="num">入 2,500 pcs<br><strong style="color:#D97706">余 2,000 pcs</strong></td>
-                  <td><strong class="num">¥12,000.00</strong> <span class="tag tag-amber">部分出货</span><br><span style="font-size:11.5px;color:#1D4ED8">📤 点此继续分批出库</span></td>
-                </tr>
-                <tr>
-                  <td><strong class="num">KC202612250002</strong><br><span class="tag tag-blue">阻容感尾货</span></td>
-                  <td><strong class="num" style="color:#1D4ED8">RC0603FR-0710KL</strong><br><span style="font-size:12px;color:#475569">0603 10K 1% 贴片电阻整盘</span></td>
-                  <td>YAGEO 国巨 · <strong>0603</strong><br><span style="font-size:11.5px;color:#64748B">DC: 2408+</span></td>
-                  <td><span class="tag tag-blue num">B2-11</span><br><span style="font-size:11.5px;color:#059669">全新原装</span></td>
-                  <td class="num">入 120 盘<br><strong style="color:#059669">余 120 盘</strong></td>
-                  <td><strong class="num">¥2,220.00</strong> <span class="tag tag-green">在库</span><br><span style="font-size:11.5px;color:#DC2626">已付定金 ¥1,000</span></td>
-                </tr>
-                <tr>
-                  <td><strong class="num">KC202612240003</strong><br><span class="tag tag-blue">阻容感尾货</span></td>
-                  <td><strong class="num" style="color:#1D4ED8">GRM155R71C104KA88D</strong><br><span style="font-size:12px;color:#475569">0402 100nF 16V 贴片电容</span></td>
-                  <td>Murata 村田 · <strong>0402</strong><br><span style="font-size:11.5px;color:#64748B">DC: 2340+</span></td>
-                  <td><span class="tag tag-blue num">C1-05</span><br><span style="font-size:11.5px;color:#D97706">散新/尾数</span></td>
-                  <td class="num">入 850 K<br><strong style="color:#059669">余 850 K</strong></td>
-                  <td><strong class="num">¥5,270.00</strong> <span class="tag tag-green">在库</span><br><span style="font-size:11.5px;color:#1D4ED8">🖼 一键生成PNG入库单</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Panel 3: Scrap Receiving & Zones -->
-        <div class="preview-panel" id="panel-receiving">
-          <div class="zone-strip">
-            <div class="zone-card" style="--z-color:#D97706">
-              <div class="zt"><span>下炉料</span><span class="zs">熔炼入炉</span></div>
-              <div class="zv num">186.5 kg · ¥84,210</div>
-            </div>
-            <div class="zone-card" style="--z-color:#2563EB">
-              <div class="zt"><span>非下炉料</span><span class="zs">拆解/铜锡铝</span></div>
-              <div class="zv num">680.0 kg · ¥52,480</div>
-            </div>
-            <div class="zone-card" style="--z-color:#7C3AED">
-              <div class="zt"><span>分金料</span><span class="zs">提纯精炼</span></div>
-              <div class="zv num">94.8 kg · ¥168,940</div>
-            </div>
-            <div class="zone-card" style="--z-color:#059669">
-              <div class="zt"><span>钯金专线</span><span class="zs">MLCC/催化剂</span></div>
-              <div class="zv num">25.1 kg · ¥81,093</div>
-            </div>
-          </div>
-          <div class="mock-table-wrap">
-            <table class="mock-tbl">
-              <thead>
-                <tr>
-                  <th>单号 / 日期</th><th>门店 / 经手人</th><th>货区 / 货品</th><th>重量 / 单价</th><th>货款 / 欠款</th><th>状态与凭证</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong class="num">SH202612260001</strong><br><span style="font-size:11.5px;color:#64748B">2026-12-26</span></td>
-                  <td>深圳华强总店<br><span style="font-size:11.5px;color:#64748B">李明</span></td>
-                  <td><span class="tag tag-gold">分金料</span> <strong>镀金BGA芯片</strong><br><span style="font-size:11.5px;color:#64748B">AU0联动 · 参考含金2.2g/kg</span></td>
-                  <td class="num">42.5 kg<br>¥1,618.40/kg</td>
-                  <td class="num"><strong>¥68,782.00</strong><br><span style="color:#DC2626">欠 ¥38,782.00</span></td>
-                  <td><span class="tag tag-amber">已付定金</span> <span class="tag tag-blue">在库</span><br><span style="font-size:11.5px;color:#1D4ED8">🖼 一键生成PNG凭证</span></td>
-                </tr>
-                <tr>
-                  <td><strong class="num">SH202612260002</strong><br><span style="font-size:11.5px;color:#64748B">2026-12-26</span></td>
-                  <td>深圳华强总店<br><span style="font-size:11.5px;color:#64748B">李明</span></td>
-                  <td><span class="tag tag-blue">非下炉料</span> <strong>一号光亮紫铜线</strong><br><span style="font-size:11.5px;color:#64748B">CU0联动 · 含铜96%</span></td>
-                  <td class="num">680 kg<br>¥65.48/kg</td>
-                  <td class="num"><strong>¥44,526.40</strong><br><span style="color:#059669">已结清</span></td>
-                  <td><span class="tag tag-green">已结清</span> <span class="tag tag-blue">在库</span><br><span style="font-size:11.5px;color:#1D4ED8">📤 微信直发客户</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Panel 4: Finance & Debt -->
-        <div class="preview-panel" id="panel-finance">
-          <div class="kpi-row">
-            <div class="kpi-box"><span>应付总货款</span><strong class="num">¥366,930</strong></div>
-            <div class="kpi-box"><span>已付总金额</span><strong class="num" style="color:#059669">¥268,400</strong></div>
-            <div class="kpi-box"><span>未结欠款余额</span><strong class="num" style="color:#DC2626">¥98,530</strong></div>
-            <div class="kpi-box"><span>出货回款总计</span><strong class="num" style="color:#1D4ED8">¥312,000</strong></div>
-          </div>
-          <div class="mock-table-wrap">
-            <table class="mock-tbl">
-              <thead>
-                <tr>
-                  <th>供货客户</th><th>交易笔数</th><th>总货款</th><th>已付 (定金/分期)</th><th>待结欠款</th><th>账期提醒 &amp; 快捷操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>深圳华强林老板</strong> <span class="tag tag-gold">VIP</span><br><span style="font-size:11.5px;color:#64748B">139-1234-5678</span></td>
-                  <td class="num">3 笔</td>
-                  <td class="num">¥142,810.63</td>
-                  <td class="num">¥85,000.00</td>
-                  <td class="num" style="color:#DC2626;font-weight:800">¥57,810.63</td>
-                  <td><span class="tag tag-red">1笔临近账期</span> <span class="tag tag-blue">登记打款</span> <span class="tag tag-gold">PNG对账单</span></td>
-                </tr>
-                <tr>
-                  <td><strong>宝安创智SMT代工厂</strong><br><span style="font-size:11.5px;color:#64748B">137-1455-6622</span></td>
-                  <td class="num">2 笔</td>
-                  <td class="num">¥28,450.00</td>
-                  <td class="num">¥10,000.00</td>
-                  <td class="num" style="color:#DC2626;font-weight:800">¥18,450.00</td>
-                  <td><span class="tag tag-amber">部分结款</span> <span class="tag tag-blue">一键结清</span> <span class="tag tag-gold">PNG对账单</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Panel 5: Boss vs Sales RBAC -->
-        <div class="preview-panel" id="panel-rbac">
-          <div class="rbac-split">
-            <div class="rbac-pane">
-              <div class="rbac-hd boss">
-                <span>👑 老板视角（王总 · 超级管理员）</span>
-                <span style="font-size:12px;opacity:.9">全盘掌控</span>
-              </div>
-              <ul class="rbac-list">
-                <li><span class="ic-ok">✓</span><span><strong>全局门店数据：</strong>实时查看深圳总店、东莞分店、佛山分店全部废料与电子库存。</span></li>
-                <li><span class="ic-ok">✓</span><span><strong>定价底牌掌控：</strong>自由配置 10 大金属主连挂钩系数、扣点、加工费与底价保护。</span></li>
-                <li><span class="ic-ok">✓</span><span><strong>员工与权限管控：</strong>随时开户/停用业务员、指定门店、精细勾选 5 项权限开关。</span></li>
-                <li><span class="ic-ok">✓</span><span><strong>财务与删除控制：</strong>唯一拥有删单、撤销流水回滚欠款、导出全量 4 表 Excel 权限。</span></li>
-                <li><span class="ic-ok">✓</span><span><strong>企业品牌自定义：</strong>随时修改公司名、入库凭证抬头、落款电话，及导入旧账本。</span></li>
-              </ul>
-            </div>
-            <div class="rbac-pane">
-              <div class="rbac-hd sales">
-                <span>👤 业务员视角（李明 · 深圳华强总店）</span>
-                <span style="font-size:12px">安全防泄密</span>
-              </div>
-              <ul class="rbac-list">
-                <li><span class="ic-lock">🔒</span><span><strong>单据严格隔离：</strong>默认仅看本人经手单据（或由老板授权看本门店），看不到他店客户。</span></li>
-                <li><span class="ic-lock">🔒</span><span><strong>底价系数脱敏：</strong>系统双重隐藏折扣系数/扣点明细，只能“选策略+输含量”拿对外报价。</span></li>
-                <li><span class="ic-ok">✓</span><span><strong>高效前线收货：</strong>支持废料开单、电子IC录料号仓位、分批出库、微信直发 PNG 凭证。</span></li>
-                <li><span class="ic-no">✕</span><span><strong>严禁篡改与删单：</strong>已结清单据不可改，严禁删除历史单据或撤销财务流水。</span></li>
-                <li><span class="ic-no">✕</span><span><strong>防客户资料外泄：</strong>默认禁止全量导出 Excel / CSV 台账，防止核心老客户名单流失。</span></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 6 Core Capabilities -->
-  <section id="features">
-    <div class="container">
-      <div class="sec-head">
-        <span class="sec-kicker">6 Core Capabilities</span>
-        <h2>六大核心能力，专为一线回收档口与贸易团队打磨</h2>
-        <p>没有臃肿无用的财务术语，每个按钮都踩在每天收货、算价、找库存、对欠款的刚需上。</p>
-      </div>
-
-      <div class="features-grid">
-        <article class="feat-card">
-          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
-          <h3>1. 10 大国内金属主连实时盯盘</h3>
-          <p>覆盖上期所沪金 AU0、沪银 AG0、沪铜 CU0、沪锡 SN0、沪铝 AL0、沪镍 NI0、沪锌 ZN0、沪铅 PB0 与广期所钯 PD0、铂 PT0。</p>
-          <ul class="feat-points">
-            <li>支持贵金属 / 沪有色分类筛选与 30 日 K 线走势</li>
-            <li>自动折算元/克与元/公斤，开单无需另开行情软件</li>
-            <li>红涨绿跌中国金融习惯，断网保留最近行情快照</li>
-          </ul>
-        </article>
-
-        <article class="feat-card">
-          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></div>
-          <h3>2. 二手电子库存专属管理</h3>
-          <p>一键切入「二手电子库存」模式，完美管理芯片 IC、贴片电阻、MLCC 电容、二三极管与工厂呆滞尾货。</p>
-          <ul class="feat-points">
-            <li>完整记录料号、品牌、封装、批次 DC、成色与仓位</li>
-            <li>支持 pcs / K / 盘 / 箱 / 批 计件核算，按料号秒搜现货</li>
-            <li>支持「分批出库」自动扣减余量，可选同步登记出货回款</li>
-          </ul>
-        </article>
-
-        <article class="feat-card">
-          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg></div>
-          <h3>3. 老板可配动态价格策略</h3>
-          <p>废料行情一天三变也不怕报亏！挂钩 10 大主连自动折算公斤收购价，支持品位挂钩与直接打折公式。</p>
-          <ul class="feat-points">
-            <li>支持 g/kg 或 % 品位、加工费、VIP 加成与底价红线</li>
-            <li>镀金/银触点/紫铜/锡渣/铝片全都能配专属公式</li>
-            <li>业务员端严格隐藏底价系数，只给对外报价</li>
-          </ul>
-        </article>
-
-        <article class="feat-card">
-          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-          <h3>4. 多门店 + 多业务员严密分权</h3>
-          <p>一个老板带多个档口或外勤收货员，数据云端实时汇给老板，员工之间彼此隔离，离职带不走老客户。</p>
-          <ul class="feat-points">
-            <li>按「本人单据 / 本门店单据」细粒度控制可见范围</li>
-            <li>防删单、防私改已结清账目、默认禁导全表客户</li>
-            <li>独立企业空间隔离，每家企业拥有专属邀请码</li>
-          </ul>
-        </article>
-
-        <article class="feat-card">
-          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg></div>
-          <h3>5. 定金/欠款闭环与 PNG 凭证</h3>
-          <p>定金、分期打款、一次结清与下游出货回款全链路联动，自动更新单据结算状态与客户欠款余额。</p>
-          <ul class="feat-points">
-            <li>按客户汇总欠款与账期逾期标红提醒，不错一分钱</li>
-            <li>一键生成带自家公司抬头与电话的高清 PNG 入库单/对账单</li>
-            <li>开单支持现场拍照留底，废料与电子库存全适配</li>
-          </ul>
-        </article>
-
-        <article class="feat-card">
-          <div class="feat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></div>
-          <h3>6. 电脑 PWA + 安卓 APK 离线云同步</h3>
-          <p>档口电脑宽屏录单导报表，外勤手机 App 跑工厂开单发微信；地下室没信号照常开单，有网自动同步。</p>
-          <ul class="feat-points">
-            <li>一键导出 4 表 Excel 财务台账与 UTF-8 CSV 明细</li>
-            <li>支持老板一键迁入旧版单机历史账本（.dat / .xml）</li>
-            <li>无需购买服务器，开通账号即享高可用企业云同步</li>
-          </ul>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Pain Point Comparison Table -->
-  <section id="compare" class="section-white">
-    <div class="container">
-      <div class="sec-head">
-        <span class="sec-kicker">Why Upgrade</span>
-        <h2>传统 Excel / 手写货单 vs 金算盘 Pro v4.0</h2>
-        <p>做回收和尾货最怕「报高亏本、压货忘卖、欠款算糊涂、员工带走客户」，一套趁手的工具每天帮你把漏洞全堵上。</p>
-      </div>
-
-      <div class="compare-wrap">
-        <table class="compare-tbl">
-          <thead>
-            <tr>
-              <th style="width:18%">核心业务场景</th>
-              <th style="width:39%">传统 Excel / 纸质单 / 老旧单机软件</th>
-              <th class="hl" style="width:43%">金算盘 Pro v4.0 云台账</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>行情算价</strong></td>
-              <td class="bad">来回切行情 App 查金银铜锡铝价，拿计算器逐笔按，行情急跌容易报高亏本</td>
-              <td class="hl good">内置 10 大国内主连实时价，套策略填含量 1 秒出公斤价，带底价红线保护</td>
-            </tr>
-            <tr>
-              <td><strong>电子库存管理</strong></td>
-              <td class="bad">废料软件记不了 IC 料号封装，另建 Excel 表格卖散一半根本对不上剩余库存</td>
-              <td class="hl good">专属电子库存模式记料号/品牌/封装/DC/仓位，支持 pcs/K/盘/箱与分批出库自动扣库存</td>
-            </tr>
-            <tr>
-              <td><strong>底价与客户保密</strong></td>
-              <td class="bad">Excel 发给员工，收购系数和老客户电话一览无余，离职容易带走客源</td>
-              <td class="hl good">业务员端隐藏底价系数、屏蔽他店单据、默认禁导全表 Excel，核心机密牢牢锁住</td>
-            </tr>
-            <tr>
-              <td><strong>定金与欠款对账</strong></td>
-              <td class="bad">定金记微信聊天记录、尾款记本子，分两三次打款极易对错账、漏算欠款</td>
-              <td class="hl good">每笔付款自动抵减单据欠款，客户欠款汇总 + 账期预警 + PNG 对账单微信直发</td>
-            </tr>
-            <tr>
-              <td><strong>双端协同与发单</strong></td>
-              <td class="bad">电脑打单拍照模糊发微信，或者只能手机记、月底算总账对到半夜</td>
-              <td class="hl good">电脑端 PWA + 安卓原生 APK 实时云同步，高清带公司抬头的 PNG 凭证一键发微信</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- Dual-Platform Installation Guide -->
-  <section id="install-guide" class="section-dark">
-    <div class="container">
-      <div class="sec-head">
-        <span class="sec-kicker">PC + Android</span>
-        <h2>手机安卓 APK + 电脑端 PWA 双端极速上手</h2>
-        <p>不用找 IT 装服务器，2 分钟完成全员手机和档口电脑部署；两套终端数据实时云同步。</p>
-      </div>
-
-      <div class="install-grid">
-        <div class="install-card">
-          <h3>安卓手机端安装（原生 APK）</h3>
-          <p>内置 10 大主连行情直连引擎、系统相册存凭证、微信一键分享与断网离线缓存，适配主流安卓手机与平板。</p>
-          <ol class="step-list">
-            <li>点击下方按钮下载 <code>jinpan-scrap-pro-v4.0.apk</code>（若在微信内打开，请点右上角「⋯ → 在浏览器中打开」下载）。</li>
-            <li>安装时如系统提示「允许安装未知来源应用」，勾选允许即可完成安装（应用名：<strong>金算盘收货Pro</strong>）。</li>
-            <li>打开 App 后点「免费试用 7 天」创建自己的企业空间，或先点「立即体验」浏览演示数据。</li>
-          </ol>
-          <div style="display:flex;flex-wrap:wrap;gap:10px">
-            <a class="btn btn-gold" href="./downloads/jinpan-scrap-pro-v4.0.apk" download>下载安卓 APK（v4.0）</a>
-            <a class="btn btn-outline" href="./index.html">先在手机网页体验</a>
-          </div>
-        </div>
-
-        <div class="install-card">
-          <h3>电脑端安装说明（PWA 桌面应用）</h3>
-          <p>Windows / macOS 电脑无需下载庞大安装包，用 Chrome 或 Edge 浏览器打开即可一键安装成独立桌面软件。</p>
-          <ol class="step-list">
-            <li>在电脑端用 <strong>Edge</strong> 或 <strong>Chrome</strong> 浏览器打开下方「在线系统入口」。</li>
-            <li>点击浏览器地址栏右侧的 <strong>「安装应用」</strong> 图标，或点击系统侧边栏底部的 <strong>「安装桌面版」</strong>。</li>
-            <li>桌面即刻生成「金算盘 Pro」快捷图标，双击全屏运行，支持宽屏录单、4 表 Excel 导出与打印凭证。</li>
-          </ol>
-          <div style="display:flex;flex-wrap:wrap;gap:10px">
-            <a class="btn btn-gold" href="./index.html">打开电脑端 Web / PWA</a>
-            <a class="btn btn-outline" href="#plans">查看正式版资费</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Commercial Trial & Pricing Plans -->
-  <section id="plans">
-    <div class="container">
-      <div class="sec-head">
-        <span class="sec-kicker">Trial &amp; Pricing</span>
-        <h2>先免费用 7 天，真顺手再买激活码升级</h2>
-        <p>无任何隐藏月租套路：试用满 7 天后历史账本默认免费保留 90 天随时可查可导出，输入激活码 1 秒无缝解锁正式版！</p>
-      </div>
-
       <div class="plans-grid">
-        <div class="plan-card">
-          <div class="plan-name">7天全功能试用</div>
-          <div class="plan-desc">注册即享 7 天完整云同步与双模式体验，零门槛先试后买。</div>
-          <div class="plan-tag">¥0 <small>/ 7 天</small></div>
-          <ul class="plan-list">
-            <li>支持最多 2 家门店、3 个账号体验</li>
-            <li>10 大国内主连 + 极简/专业双模式全开放</li>
-            <li>支持高清 PNG 凭证、拍照留底与 Excel 导出</li>
-            <li>到期历史数据不丢失，随时输码续费</li>
+        <div class="plan">
+          <h3>7 天全功能试用</h3>
+          <div class="plan-price num">¥0 <small>/ 7 天</small></div>
+          <ul>
+            <li>最多 2 家门店 · 3 个账号体验</li>
+            <li>极简/专业双模式与 10 大行情全开放</li>
+            <li>高清微信凭证、拍照留底与报表导出</li>
           </ul>
-          <a class="btn btn-ghost" style="color:#0B172A;border-color:#CBD5E1;background:#F8FAFC" href="./index.html">立即注册免费试用 →</a>
+          <a class="btn btn-outline" href="./index.html">免费注册试用</a>
         </div>
 
-        <div class="plan-card">
-          <div class="plan-name">个体老板版</div>
-          <div class="plan-desc">适合单人档口、流动收货老板或个人电子尾货贸易商。</div>
-          <div class="plan-tag num">¥199 <small>/ 年（约¥16.5/月）</small></div>
-          <ul class="plan-list">
+        <div class="plan">
+          <h3>个体老板版</h3>
+          <div class="plan-price num">¥199 <small>/ 年（约¥16.5/月）</small></div>
+          <ul>
             <li>1 家门店 · 1 个老板全权账号</li>
-            <li>手机 APK + 电脑 PWA 实时云同步</li>
-            <li>10 大国内期货主连 + 策略自动算价</li>
-            <li>电子 IC/电阻库存料号与分批出库</li>
-            <li>自定义公司抬头/电话 PNG 凭证</li>
+            <li>安卓 APK + 电脑端实时云同步</li>
+            <li>自定义档口抬头凭证 + 日常记账</li>
           </ul>
-          <a class="btn btn-ghost" style="color:#0B172A;border-color:#CBD5E1;background:#F8FAFC" href="./index.html">先试用再激活 →</a>
+          <a class="btn btn-outline" href="./index.html">先试后买</a>
         </div>
 
-        <div class="plan-card featured">
-          <div class="plan-ribbon">同行首选</div>
-          <div class="plan-name">团队多店版</div>
-          <div class="plan-desc">适合多门店档口、带多名收货业务员的回收公司与电子库存团队。</div>
-          <div class="plan-tag num">¥580 <small>/ 年</small></div>
-          <ul class="plan-list">
-            <li>支持高达 <strong>10 家门店 · 30 个员工账号</strong></li>
-            <li>老板暗控底价系数，业务员严密分权隔离</li>
-            <li>防删单、防篡改、防员工导出客户名单</li>
-            <li>多店业绩排行 + 客户欠款账期自动预警</li>
-            <li>免费协助迁入旧版单机历史账本</li>
+        <div class="plan hot">
+          <span class="plan-tag">团队首选</span>
+          <h3>团队多店版</h3>
+          <div class="plan-price num">¥580 <small>/ 年</small></div>
+          <ul>
+            <li>高达 <strong>10 家门店 · 30 个员工账号</strong></li>
+            <li>老板暗控底价，业务员严密分权隔离</li>
+            <li>多店业绩报表 + 客户欠款账期预警</li>
           </ul>
-          <a class="btn btn-gold" href="./index.html">马上开通试用 →</a>
-        </div>
-
-        <div class="plan-card">
-          <div class="plan-name">旗舰定制版</div>
-          <div class="plan-desc">适合大型回收贸易集团、需要专属品牌形象与 1 对 1 服务。</div>
-          <div class="plan-tag num">¥1,980 <small>/ 年起</small></div>
-          <ul class="plan-list">
-            <li>支持 <strong>99 家门店 · 200 个员工账号</strong></li>
-            <li>专属企业品牌名、App 图标与凭证定制</li>
-            <li>专属定制货区模板与行业报表字段</li>
-            <li>1 对 1 微信技术顾问与老账本无损迁入</li>
-            <li>支持按需定制本地离线版买断与独立部署方案</li>
-          </ul>
-          <a class="btn btn-ghost" style="color:#0B172A;border-color:#CBD5E1;background:#F8FAFC" href="./index.html">进入系统联系客服 →</a>
+          <a class="btn btn-gold" href="./index.html">立即试用 7 天</a>
         </div>
       </div>
-
-      <div class="contact-banner" id="live-contact-banner">
-        购买正式版激活码或定制专属企业抬头，请先免费注册试用并在软件顶部点击 <strong>「体验版 / 试用」</strong> 查看客服微信；<span id="live-wechat-span">下单后发您专属激活码，输入即可 1 秒自动生效！</span>
+      <div class="contact-bar" id="live-contact-banner">
+        如需大型团队 <strong>旗舰定制版（¥1,980/年起，支持本地离线买断与专属定制）</strong> 或购买激活码，请在软件内点击「试用/套餐」查看官方客服微信。<span id="live-wechat-span"></span>
       </div>
     </div>
   </section>
 
-  <!-- FAQ Accordion -->
-  <section id="faq" class="section-white">
-    <div class="container">
-      <div class="sec-head">
-        <span class="sec-kicker">FAQ</span>
-        <h2>同行最关心的 6 个问题</h2>
+  <section id="install" class="sec">
+    <div class="wrap split-2">
+      <div class="panel-box">
+        <h3 style="font-size:16px;font-weight:800;color:var(--navy-900);margin-bottom:10px;">双端安装（2 分钟上手）</h3>
+        <div class="seg" id="inst-tabs">
+          <button type="button" class="active" data-p="apk">安卓手机 APK</button>
+          <button type="button" data-p="web">电脑 / 苹果手机</button>
+        </div>
+        <div id="inst-apk">
+          <ol class="steps">
+            <li>点下方下载 <strong>金算盘收货Pro</strong> 安卓安装包（微信内请点右上角「⋯ → 浏览器打开」）。</li>
+            <li>允许安装未知来源应用，完成后打开即可用（支持离线缓存与微信发凭证）。</li>
+            <li>点「免费试用 7 天」创建自己的专属企业号，手机电脑自动同步。</li>
+          </ol>
+          <a class="btn btn-gold" style="width:100%;" href="./downloads/jinpan-scrap-pro-v4.0.apk" download>下载安卓安装包 APK</a>
+        </div>
+        <div id="inst-web" style="display:none;">
+          <ol class="steps">
+            <li>电脑用 Chrome / Edge 或苹果手机用 Safari 打开在线入口。</li>
+            <li>电脑点地址栏右侧「安装应用」，苹果手机点底部分享 →「添加到主屏幕」。</li>
+            <li>登录同一企业号，电脑大屏导 Excel、手机现场拍照开单实时互通。</li>
+          </ol>
+          <a class="btn btn-gold" style="width:100%;" href="./index.html">打开在线版 / PWA</a>
+        </div>
       </div>
 
-      <div class="faq-list">
-        <div class="faq-item open">
-          <button class="faq-q" type="button">
-            <span>1. 行情数据支持哪些金属？做锡渣、铝散热片、电子废料也能看吗？</span>
-            <span class="arrow">+</span>
-          </button>
-          <div class="faq-a">
-            全部支持！v4.0 内置国内废料与电子行业最核心的 <strong>10 大国内期货主连</strong>：<strong>贵金属 4 种</strong>（沪金 AU0、沪银 AG0、广期钯 PD0、广期铂 PT0）+ <strong>沪有色 6 种</strong>（沪铜 CU0、沪锡 SN0、沪铝 AL0、沪镍 NI0、沪锌 ZN0、沪铅 PB0），并自动折算克价/公斤价，附带近 30 日 K 线走势。
+      <div class="panel-box">
+        <h3 style="font-size:16px;font-weight:800;color:var(--navy-900);margin-bottom:10px;">同行常见疑问</h3>
+        <div class="faq-list">
+          <div class="faq-item">
+            <button class="faq-q" type="button"><span>没有光谱仪、只收普通废铜废铝杂货能用吗？</span><span>+</span></button>
+            <div class="faq-a">完全适用！默认就是极简模式，选个货品、填斤数和单价（或直接一口价）5 秒出单，不需要填任何品位或复杂参数。</div>
           </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" type="button">
-            <span>2. 我收的是二手电子元器件（IC芯片、贴片电阻、MLCC电容尾货），怎么记库存和卖货？</span>
-            <span class="arrow">+</span>
-          </button>
-          <div class="faq-a">
-            在「快速收货」顶部一键切换到 <strong>「🧩 二手电子库存」</strong> 模式即可：直接填写完整料号（如 <code>STM32F103C8T6</code>、<code>RC0603FR-0710KL</code>）、原厂品牌、封装（0603 / LQFP-48 等）、批次 DC、成色（全新原装/散新/拆机）和货架仓位，按 <code>pcs / K / 盘 / 箱 / 批</code> 计价。日后把这批货拆开分批卖给不同买家时，点单据上的 <strong>「📤 分批出库」</strong> 输入本次出货数量，系统自动扣减剩余库存，还能顺手记一笔出货回款！
+          <div class="faq-item">
+            <button class="faq-q" type="button">去仓库地下室没信号能开单吗？</span><span>+</span></button>
+            <div class="faq-a">可以！采用本地优先缓存架构，断网照常开单、算价和保存收货凭证，恢复信号后自动增量同步。</div>
           </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" type="button">
-            <span>3. 7天免费试用期到了，我录进去的账单和客户数据会丢失吗？</span>
-            <span class="arrow">+</span>
-          </button>
-          <div class="faq-a">
-            绝对不会丢失！试用到期后，您之前录入的全部历史单据、库存和客户欠款依然安全保存并随时可以查阅；只是暂时暂停新增开单和修改操作。联系客服获取正式版激活码，在软件顶部粘贴核销，1 秒钟立即恢复正常使用，原有数据无缝衔接！
+          <div class="faq-item">
+            <button class="faq-q" type="button">7 天试用期到了，录入的账单会丢吗？</span><span>+</span></button>
+            <div class="faq-a">不会！试用到期后历史账本默认免费保留 90 天，期间随时可以登录查阅和导出 Excel，输激活码 1 秒继续开单。</div>
           </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" type="button">
-            <span>4. 怎么防止业务员看到我的真实收购底价系数，或者偷偷导出全部客户？</span>
-            <span class="arrow">+</span>
-          </button>
-          <div class="faq-a">
-            系统内置严格的老板/业务员分权体系：业务员账号默认开启底价脱敏，系统只展示策略名称和算出来的对外报价，不展示任何折扣系数、扣点与加工费细节；同时默认关闭全量导出 Excel 权限和删单权限，业务员仅能查看本人经手单据并分享单笔 PNG 凭证。
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" type="button">
-            <span>5. 去工厂仓库或地下室收货没有手机信号，还能开单算价吗？</span>
-            <span class="arrow">+</span>
-          </button>
-          <div class="faq-a">
-            完全可以！金算盘 Pro 采用离线优先架构：行情快照、价格策略、货区和台账都在本机安全缓存，断网时照常算价、开单、录定金并生成高清 PNG 收货凭证；恢复 4G/5G/Wi-Fi 后自动增量同步到云端，电脑和老板手机瞬间看到新单。
-          </div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" type="button">
-            <span>6. 凭证上可以换成我们自己公司的名字、电话和广告语吗？旧单机账本能导进来吗？</span>
-            <span class="arrow">+</span>
-          </button>
-          <div class="faq-a">
-            都可以！每位老板在「系统管理 → 企业品牌设置」里随时修改自己的公司名称、收货入库凭证抬头、联系电话和服务落款，之后生成的每一张 PNG 凭证都会印上贵司专属信息；同时支持一键导入旧版桌面工具的 <code>.dat</code> / <code>.xml</code> 历史账本，自动去重合并。
+          <div class="faq-item">
+            <button class="faq-q" type="button">凭证能印自己档口的名字和电话吗？</span><span>+</span></button>
+            <div class="faq-a">可以，在「系统设置」中自由修改公司抬头、联系电话和底部落款，并支持一键导入旧版单机 .dat/.xml 账本。</div>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Commercial Legal Notice & Disclaimers -->
-  <section id="disclaimer" style="padding:44px 0;background:#F8FAFC;border-top:1px solid #E2E8F0;">
-    <div class="container">
-      <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:24px 26px;box-shadow:0 2px 10px rgba(11,23,42,0.04);">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-          <h3 style="font-size:16px;font-weight:800;color:#0B172A;margin:0;">使用须知、商业免责与隐私保障声明</h3>
-          <span style="font-size:12px;color:#64748B;">商事经营辅助工具（B2B）· 版本 v2026.12</span>
+  <section id="disclaimer" class="sec" style="padding-top:0;">
+    <div class="wrap">
+      <div class="legal-box">
+        <div class="legal-head">
+          <h3>使用须知、商业免责与隐私保障声明</h3>
+          <span>商事经营辅助工具（B2B）· 版本 v2026.12</span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 22px;font-size:12.5px;color:#475569;line-height:1.75;">
-          <div>
-            <strong style="color:#0B172A;">1. 行情与算价免责：</strong>软件内国内金属主连行情源自公开市场数据，仅供内部参考，可能因网络或休市存在延迟，不构成正式报价、交易承诺或投资建议；实际收购价以买卖双方当面商定为准，盈亏自负。
-          </div>
-          <div>
-            <strong style="color:#0B172A;">2. 纯记账工具与定期备份：</strong>本软件为商业经营记账辅助工具，不提供资金代收或交易撮合，亦不替代正规发票、会计凭证或书面合同；建议定期导出 Excel / JSON 备份，到期历史账本默认保留 90 日供查阅导出。
-          </div>
-          <div>
-            <strong style="color:#0B172A;">3. 合法合规经营承诺：</strong>仅限年满 18 周岁商业经营者使用，须确保所从事业务合法合规，严禁记录或协助任何违法违规交易；请勿在备注中录入身份证号或银行卡密码等敏感信息。
-          </div>
-          <div>
-            <strong style="color:#0B172A;">4. 试用与数字卡密规则：</strong>提供 7 天免费全功能试用，满意后再购激活码；数字激活码一经核销绑定即交付完成，除核心功能无法使用且无法修复外不支持七天无理由退换，严禁逆向破解或非法倒卖。
-          </div>
-          <div>
-            <strong style="color:#0B172A;">5. 停服保障与责任上限：</strong>如未来停止云端服务，将提前至少 30 日公告并保障完整导出数据，对未到期付费用户按剩余天数比例退费；运营方累计赔偿上限不超过近 12 个月实付软件费，不承担间接经营损失。
-          </div>
-          <div>
-            <strong style="color:#0B172A;">6. 零广告隐私与管辖约定：</strong>本软件零广告、零行为追踪、绝不索取定位/通讯录/短信等无关权限，支持随时申请注销并 15 个工作日内清除云端数据；争议协商不成的由运营方所在地有管辖权法院管辖。
-          </div>
+        <div class="legal-grid">
+          <div><b>1. 行情与算价免责：</b>国内金属主连行情源自公开市场，仅供参考，可能存在延迟，不构成报价承诺或投资建议；实际收购价以当面商定为准，盈亏自负。</div>
+          <div><b>2. 纯记账与定期备份：</b>本软件仅作内部记账辅助，不提供资金代收或交易撮合，不替代正规发票与书面合同；请定期导出 Excel/JSON 备份，到期历史数据默认保留 90 日。</div>
+          <div><b>3. 合规经营与卡密规则：</b>仅限年满 18 周岁商业经营者合法使用，禁录身份证号或银行密码；免费试用满意后再购码，激活码一经核销绑定即交付完成，不支持七天无理由退换。</div>
+          <div><b>4. 停服保障、赔付上限与隐私：</b>如未来停服将提前 30 日公告并保障导出、未到期付费用户按剩余天数退费；累计赔付上限不超过近 12 个月实付软件费。零广告零追踪、绝不索取定位/通讯录等无关权限，支持 15 个工作日内注销清除；争议由运营方所在地法院管辖。</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Footer -->
   <footer>
-    <div class="container foot-inner">
-      <div>
-        <strong style="color:#FDE6A4">金算盘 Pro v4.0 · 商业收货与库存云台账</strong>
-        <div style="margin-top:4px">极简/专业双模式 · 10大国内主连行情 · 二手IC/阻容库存管理 · 多店多业务员分权 · 双端云同步</div>
-      </div>
-      <div style="display:flex;gap:16px;flex-wrap:wrap">
-        <a href="./index.html" style="color:#FDE6A4">免费试用入口</a>
+    <div class="wrap foot-in">
+      <div><strong style="color:var(--gold-300)">金算盘 Pro v5.0</strong> · 商业收货、电子库存与日常记账云台账</div>
+      <div class="foot-links">
+        <a href="./index.html" style="color:var(--gold-300)">免费试用入口</a>
         <a href="./downloads/jinpan-scrap-pro-v4.0.apk" download>安卓 APK 下载</a>
-        <a href="#plans">资费方案</a>
+        <a href="#plans">套餐资费</a>
       </div>
     </div>
   </footer>
 
-  <!-- Sticky Bottom Quick-Try Bar -->
-  <div class="bottom-bar" role="region" aria-label="快速体验操作栏">
-    <div class="bottom-bar-inner">
-      <div class="bb-text">
-        <b>金算盘 Pro v4.0</b> · 注册免费试用 <b>7 天</b> · 演示码 <code>DEMO2026</code>（极简/专业双模式）
-      </div>
-      <div class="bb-btns">
-        <a class="bb-btn bb-btn-gold" href="./index.html">免费试用 / 演示</a>
-        <a class="bb-btn bb-btn-dark" href="./downloads/jinpan-scrap-pro-v4.0.apk" download>下载安卓 APK</a>
-      </div>
-    </div>
-  </div>
-
   <script>
     (function () {
-      // 1. Interactive Preview Tabs
-      var tabMeta = {
-        market: {
-          url: "金算盘 Pro v4.0 · 10大国内期货主连 & 一键策略估价器",
-          role: "贵金属(金银铂钯) + 沪有色(铜锡铝镍锌铅)"
-        },
-        inventory: {
-          url: "金算盘 Pro v4.0 · 二手电子库存 (IC/贴片电阻/MLCC电容)",
-          role: "料号/品牌/封装/DC/仓位 + 分批出库"
-        },
-        receiving: {
-          url: "金算盘 Pro v4.0 · 废料收货台账 & 8色动态货区",
-          role: "支持 斤/kg/t 换算 & 高清 PNG 凭证"
-        },
-        finance: {
-          url: "金算盘 Pro v4.0 · 收付款流水 & 客户欠款对账闭环",
-          role: "定金 / 分期 / 结清 / 出货回款"
-        },
-        rbac: {
-          url: "金算盘 Pro v4.0 · 多门店多业务员 RBAC 权限矩阵",
-          role: "前后端 + 数据库三重隔离"
-        }
-      };
+      var API_BASE = "https://dvwgitdlfkemcdcvijfh.supabase.co/functions/v1/api";
 
-      var tabBtns = document.querySelectorAll(".tab-btn");
-      var panels = document.querySelectorAll(".preview-panel");
-      var urlEl = document.getElementById("preview-url");
-      var roleEl = document.getElementById("preview-role");
+      // Install tabs
+      document.querySelectorAll("#inst-tabs button").forEach(function (b) {
+        b.onclick = function () {
+          document.querySelectorAll("#inst-tabs button").forEach(function (x) { x.classList.toggle("active", x === b); });
+          var p = b.getAttribute("data-p");
+          document.getElementById("inst-apk").style.display = p === "apk" ? "block" : "none";
+          document.getElementById("inst-web").style.display = p === "web" ? "block" : "none";
+        };
+      });
 
-      tabBtns.forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var key = btn.getAttribute("data-tab");
-          tabBtns.forEach(function (b) {
-            var active = b === btn;
-            b.classList.toggle("active", active);
-            b.setAttribute("aria-selected", active ? "true" : "false");
-          });
-          panels.forEach(function (p) {
-            p.classList.toggle("active", p.id === "panel-" + key);
-          });
-          if (tabMeta[key]) {
-            urlEl.textContent = tabMeta[key].url;
-            roleEl.textContent = tabMeta[key].role;
+      // FAQ accordion
+      document.querySelectorAll(".faq-q").forEach(function (q) {
+        q.onclick = function () { q.parentElement.classList.toggle("open"); };
+      });
+
+      // Load live 4-metal quotes into hero board
+      fetch(API_BASE + "/api/v1/market/quotes?refresh=0&_t=" + Date.now())
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !Array.isArray(data.quotes)) return;
+          var picks = ["AU0", "AG0", "CU0", "SN0"];
+          var map = {};
+          data.quotes.forEach(function (q) { map[q.symbol] = q; });
+          var grid = document.getElementById("intro-quote-grid");
+          if (grid) {
+            grid.innerHTML = picks.map(function (sym) {
+              var q = map[sym];
+              if (!q) return "";
+              var up = q.change >= 0;
+              var cls = up ? "c-up" : "c-down";
+              var sign = up ? "+" : "";
+              var pStr = (sym === "AU0") ? Number(q.price).toFixed(2) : Math.round(Number(q.price)).toLocaleString("zh-CN");
+              return '<div class="qb-card">' +
+                '<div class="qb-name"><span>' + q.short + ' ' + q.symbol + '</span><span class="num ' + cls + '">' + sign + Number(q.change_pct || 0).toFixed(2) + '%</span></div>' +
+                '<div class="qb-price num">' + pStr + '</div>' +
+                '<div class="qb-unit">' + q.unit + '</div>' +
+              '</div>';
+            }).join("");
           }
-        });
-      });
-
-      // 2. Interactive Strategy Quote Preview (10 domestic metals)
-      var BASE_METALS = { CU0: 1, SN0: 1, AL0: 1, NI0: 1, ZN0: 1, PB0: 1 };
-      var quotes = {
-        AU0: { price: 787.50, perGram: 787.50, perKg: 787500, unit: "元/克" },
-        AG0: { price: 10281.0, perGram: 10.281, perKg: 10281, unit: "元/千克" },
-        CU0: { price: 93590.0, perGram: 0.09359, perKg: 93.59, unit: "元/吨" },
-        PD0: { price: 226.00, perGram: 226.00, perKg: 226000, unit: "元/克" },
-        PT0: { price: 340.00, perGram: 340.00, perKg: 340000, unit: "元/克" },
-        SN0: { price: 316880.0, perGram: 0.31688, perKg: 316.88, unit: "元/吨" },
-        AL0: { price: 18230.0, perGram: 0.01823, perKg: 18.23, unit: "元/吨" },
-        NI0: { price: 110810.0, perGram: 0.11081, perKg: 110.81, unit: "元/吨" },
-        ZN0: { price: 24065.0, perGram: 0.024065, perKg: 24.065, unit: "元/吨" },
-        PB0: { price: 15485.0, perGram: 0.015485, perKg: 15.485, unit: "元/吨" }
-      };
-
-      var strategies = {
-        au_ic: { sym: "AU0", mode: "gram", gradeLabel: "含金品位 (克/公斤)", defaultGrade: 2.2, coeff: 0.94, deduct: 5.0, processFee: 15.0, vipBonus: 1.0, floor: 0 },
-        ag_contact: { sym: "AG0", mode: "gram", gradeLabel: "含银品位 (克/公斤)", defaultGrade: 450, coeff: 0.92, deduct: 0.15, processFee: 25.0, vipBonus: 1.0, floor: 0 },
-        cu_cable: { sym: "CU0", mode: "base_pct", gradeLabel: "含铜百分比 (%)", defaultGrade: 96, coeff: 0.93, deduct: 1.2, processFee: 0.5, vipBonus: 0.8, floor: 0 },
-        sn_dross: { sym: "SN0", mode: "base_pct", gradeLabel: "含锡百分比 (%)", defaultGrade: 96.5, coeff: 0.86, deduct: 5.0, processFee: 3.0, vipBonus: 0.8, floor: 0 },
-        al_sink: { sym: "AL0", mode: "base_pct", gradeLabel: "含铝百分比 (%)", defaultGrade: 95, coeff: 0.85, deduct: 0.5, processFee: 0.3, vipBonus: 0.5, floor: 0 },
-        pd_mlcc: { sym: "PD0", mode: "gram", gradeLabel: "含钯品位 (克/公斤)", defaultGrade: 4.5, coeff: 0.91, deduct: 3.0, processFee: 20.0, vipBonus: 1.0, floor: 0 }
-      };
-
-      var stSel = document.getElementById("demo-strategy");
-      var gradeEl = document.getElementById("demo-grade");
-      var gradeLbl = document.getElementById("demo-grade-label");
-      var weightEl = document.getElementById("demo-weight");
-      var tierEl = document.getElementById("demo-tier");
-      var unitOut = document.getElementById("demo-unit-price");
-      var totalOut = document.getElementById("demo-total-amt");
-      var noteOut = document.getElementById("demo-formula-note");
-
-      function fmtMoney(n) {
-        return "¥ " + Number(n || 0).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-
-      function recalcDemo() {
-        var cfg = strategies[stSel.value];
-        var q = quotes[cfg.sym];
-        var grade = Math.max(0, parseFloat(gradeEl.value) || 0);
-        var weight = Math.max(0, parseFloat(weightEl.value) || 0);
-        var isVip = tierEl.value === "vip";
-        var unitPrice = 0;
-
-        if (cfg.mode === "gram") {
-          var eff = Math.max(0, q.perGram * cfg.coeff - cfg.deduct);
-          unitPrice = Math.max(cfg.floor, grade * eff - cfg.processFee);
-        } else {
-          var effBase = Math.max(0, q.perKg * cfg.coeff - cfg.deduct);
-          unitPrice = Math.max(cfg.floor, (grade / 100.0) * effBase - cfg.processFee);
-        }
-        if (isVip) unitPrice = unitPrice * (1 + cfg.vipBonus / 100.0);
-        unitPrice = Math.round(unitPrice * 100) / 100;
-        var total = Math.round(unitPrice * weight * 100) / 100;
-
-        unitOut.textContent = fmtMoney(unitPrice) + " / kg";
-        totalOut.textContent = fmtMoney(total);
-        noteOut.textContent = "挂钩 " + cfg.sym + "@" + q.price + q.unit +
-          (isVip ? "（含VIP +" + cfg.vipBonus + "%）" : "（普通客单）") +
-          " · 业务员端自动隐藏底价系数";
-      }
-
-      stSel.addEventListener("change", function () {
-        var cfg = strategies[stSel.value];
-        gradeLbl.textContent = cfg.gradeLabel;
-        gradeEl.value = cfg.defaultGrade;
-        recalcDemo();
-      });
-      gradeEl.addEventListener("input", recalcDemo);
-      weightEl.addEventListener("input", recalcDemo);
-      tierEl.addEventListener("change", recalcDemo);
-      recalcDemo();
-
-      // 3. Non-blocking live 10-metal hydration from local snapshot
-      if (typeof fetch === "function") {
-        fetch("./data/market_quotes.json").then(function (r) {
-          if (!r.ok) throw new Error("skip");
-          return r.json();
-        }).then(function (data) {
-          if (!data || !Array.isArray(data.quotes) || !data.quotes.length) return;
-          data.quotes.forEach(function (q) {
-            if (!q.symbol || !quotes[q.symbol] || typeof q.price !== "number" || q.price <= 0) return;
-            quotes[q.symbol].price = q.price;
-            if (q.per_gram) quotes[q.symbol].perGram = q.per_gram;
-            if (q.per_kg) quotes[q.symbol].perKg = q.per_kg;
-            var isInt = q.symbol === "AG0" || !!BASE_METALS[q.symbol];
-            var fmtVal = isInt ? Math.round(q.price).toLocaleString("zh-CN") : Number(q.price).toFixed(2);
-            var isUp = (typeof q.change_pct === "number" ? q.change_pct : 0) >= 0;
-            var pctText = typeof q.change_pct === "number" ? ((isUp ? "+" : "") + q.change_pct.toFixed(2) + "%") : "0.00%";
-
-            var card = document.querySelector('.mq-item[data-sym="' + q.symbol + '"]');
-            if (card) {
-              var pEl = card.querySelector(".mq-price");
-              var convEl = card.querySelector(".mq-conv");
-              var subEl = card.querySelector(".mq-sub span:last-child");
-              if (pEl) pEl.textContent = fmtVal;
-              if (convEl) {
-                if (q.symbol === "AG0") convEl.textContent = "折 " + (q.price / 1000).toFixed(2) + " 元/克";
-                else if (BASE_METALS[q.symbol]) convEl.textContent = "折 " + (q.price / 1000).toFixed(2) + " 元/kg";
-              }
-              if (subEl) {
-                subEl.className = (isUp ? "up" : "down") + " num";
-                subEl.textContent = pctText;
-              }
-            }
-
-            var mkCard = document.querySelector('.mk-card[data-mk-sym="' + q.symbol + '"]');
-            if (mkCard) {
-              var mkVal = mkCard.querySelector(".mk-val");
-              var mkUnit = mkCard.querySelector(".mk-unit");
-              var mkPill = mkCard.querySelector(".mk-pill");
-              if (mkVal) {
-                mkVal.className = "mk-val num " + (isUp ? "up-light" : "down-light");
-                mkVal.textContent = fmtVal;
-              }
-              if (mkUnit) {
-                if (q.symbol === "AG0") mkUnit.textContent = "元/千克 · " + (q.price / 1000).toFixed(2) + "元/g";
-                else if (BASE_METALS[q.symbol]) mkUnit.textContent = "元/吨 · " + (q.price / 1000).toFixed(2) + "元/kg";
-                else mkUnit.textContent = "元/克";
-              }
-              if (mkPill) {
-                mkPill.className = "mk-pill " + (isUp ? "r" : "g") + " num";
-                mkPill.textContent = pctText;
-              }
-            }
-          });
-          recalcDemo();
+          var tm = document.getElementById("intro-quote-time");
+          if (tm && data.updated_at) {
+            var d = new Date(data.updated_at);
+            tm.textContent = isNaN(d.getTime()) ? "新浪实时" : ("实时 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0"));
+          }
         }).catch(function () {});
 
-        // 4. Optional live founder contact hydration from Supabase public settings
-        fetch("https://dvwgitdlfkemcdcvijfh.supabase.co/functions/v1/api/api/v1/platform/public")
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (pub) {
-            if (!pub) return;
-            var wx = (pub.contact_wechat || "").trim();
-            var ph = (pub.contact_phone || "").trim();
-            if (ph.indexOf("请在制作者后台") !== -1 || ph.indexOf("待设置") !== -1) ph = "";
-            if (wx && wx.indexOf("请联系") === -1 && wx.indexOf("请在制作者后台") === -1 && wx.indexOf("待设置") === -1) {
-              var sp = document.getElementById("live-wechat-span");
-              if (sp) {
-                sp.innerHTML = '客服微信号：<strong style="color:#0B172A">' +
-                  wx.replace(/</g, "&lt;").replace(/>/g, "&gt;") +
-                  '</strong>' + (ph ? (' · 电话：' + ph.replace(/</g, "&lt;")) : '') +
-                  '，付款即发专属激活码秒解锁！';
-              }
-            }
-          }).catch(function () {});
-      }
-
-      // 5. FAQ Accordion
-      document.querySelectorAll(".faq-q").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          btn.parentElement.classList.toggle("open");
-        });
-      });
+      // Load live official WeChat contact
+      fetch(API_BASE + "/api/v1/platform/public")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (pub) {
+          if (!pub) return;
+          var wx = String(pub.contact_wechat || "").trim();
+          var span = document.getElementById("live-wechat-span");
+          if (span && wx && wx.indexOf("请在制作者后台") === -1) {
+            span.innerHTML = " 官方客服微信：<strong>" + wx.replace(/</g, "&lt;") + "</strong>";
+          }
+        }).catch(function () {});
     })();
   </script>
 </body>

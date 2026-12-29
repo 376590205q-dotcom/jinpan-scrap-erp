@@ -1078,10 +1078,10 @@
           '</div>' +
           (specLine ? ('<div style="font-size:12px;color:#0F766E;font-weight:600;margin-bottom:6px;">' + U.escHtml(specLine) + '</div>') : '') +
           '<div class="record-card-grid">' +
-            '<div class="record-card-kv"><span>数量 / 重量</span><strong>' + r.weight_value + ' ' + U.escHtml(dispUnit) + (qtySub ? (' (' + U.escHtml(qtySub) + ')') : '') + '</strong></div>' +
+            '<div class="record-card-kv"><span>数量 / 重量</span><strong>' + r.weight_value + ' ' + U.escHtml(dispUnit) + (qtySub ? (' · ' + U.escHtml(qtySub)) : '') + '</strong></div>' +
             '<div class="record-card-kv"><span>货款总额</span><strong>' + U.fmtMoney(r.amount) + '</strong></div>' +
             '<div class="record-card-kv"><span>卖货客户</span><strong>' + U.escHtml(r.client_name || '散客') + (isPro && r.client_tier === 'vip' ? ' [VIP]' : '') + '</strong></div>' +
-            '<div class="record-card-kv"><span>已付 / 欠款</span><strong class="' + (r.debt_amount > 0 ? 'up' : '') + '">' + U.fmtMoney(r.paid_amount) + ' / 欠 ' + U.fmtMoney(r.debt_amount) + '</strong></div>' +
+            '<div class="record-card-kv"><span>结款情况</span><strong class="' + (r.debt_amount > 0 ? 'up' : 'down') + '">' + (r.debt_amount > 0 ? ('欠 ' + U.fmtMoney(r.debt_amount)) : '已全额结清') + '</strong></div>' +
           '</div>' +
           (r.notes ? ('<div style="font-size:12px;color:#475569;margin-top:6px;">备注：' + U.escHtml(r.notes) + '</div>') : '') +
           '<div class="record-card-actions">' + actionsHtml + '</div>' +
@@ -1155,7 +1155,10 @@
     var filteredAmt = filtered.reduce(function (a, r) { return a + U.num(r.amount, 0); }, 0);
 
     root.innerHTML =
-      // 1) Calm 3-Card Executive KPI Strip
+      // 0) Mobile-only non-sticky 3-metal live mini ribbon (scrolls naturally, zero sticky bloat)
+      '<div class="mobile-mini-ticker" id="mobile-mini-ticker"></div>' +
+
+      // 1) Calm 3-Card Executive KPI Strip (Desktop: 3 cols | Mobile: 1 Hero + 2 Tiles)
       '<div class="exec-kpi-grid">' +
         '<div class="exec-kpi-card">' +
           '<div>' +
@@ -1237,6 +1240,9 @@
       '</div>';
 
     // Bind KPI unpaid quick toggle
+    if (JinPan.Market && JinPan.Market.renderMobileMiniTicker) {
+      JinPan.Market.renderMobileMiniTicker();
+    }
     var ekUnpaid = root.querySelector('#ek-unpaid-card');
     if (ekUnpaid) {
       ekUnpaid.onclick = function () {
