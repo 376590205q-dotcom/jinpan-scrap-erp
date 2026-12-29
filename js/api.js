@@ -895,7 +895,7 @@
     var now = U.nowIso();
     if (isNew && !lic.is_demo) {
       var curStores = (bucket.stores || []).filter(function (s) { return !s.deleted; });
-      var maxStores = Number(lic.max_stores) || Number(bucket.tenant && bucket.tenant.max_stores) || 2;
+      var maxStores = Number(lic.max_stores) || Number(bucket.tenant && bucket.tenant.max_stores) || 1;
       if (curStores.length >= maxStores) {
         return Promise.reject(new Error('当前套餐（' + (lic.plan_label || '试用版') + '）最多支持 ' + maxStores + ' 家门店，请升级套餐解锁更多门店'));
       }
@@ -941,7 +941,7 @@
     var bucket = State.getTenantBucket();
     var lic = State.getLicense();
     var now = U.nowIso();
-    var maxUsers = Number(lic.max_users) || Number(bucket.tenant && bucket.tenant.max_users) || 3;
+    var maxUsers = Number(lic.max_users) || Number(bucket.tenant && bucket.tenant.max_users) || 2;
     var activeUsers = (bucket.users || []).filter(function (u) { return u.status !== 'disabled'; });
     if (isNew && !lic.is_demo && activeUsers.length >= maxUsers) {
       return Promise.reject(new Error('当前套餐（' + (lic.plan_label || '试用版') + '）最多支持 ' + maxUsers + ' 个启用账号，请升级套餐解锁更多名额'));

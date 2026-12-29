@@ -24,7 +24,7 @@
     var lic = State.getLicense();
     var bucket = State.getTenantBucket();
     var curStores = ((bucket && bucket.stores) || []).filter(function (s) { return !s.deleted; });
-    var maxStores = Number(lic.max_stores) || 2;
+    var maxStores = Number(lic.max_stores) || 1;
     if (!existing && !lic.is_demo && curStores.length >= maxStores) {
       U.toast('当前套餐（' + (lic.plan_label || '试用版') + '）最多支持 ' + maxStores + ' 家门店，请升级套餐解锁更多门店', 'warn');
       if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(false);
@@ -77,7 +77,7 @@
     var lic = State.getLicense();
     var bucket = State.getTenantBucket();
     var activeUsers = ((bucket && bucket.users) || []).filter(function (x) { return x.status !== 'disabled'; });
-    var maxUsers = Number(lic.max_users) || 3;
+    var maxUsers = Number(lic.max_users) || 2;
     if (!existing && !lic.is_demo && activeUsers.length >= maxUsers) {
       U.toast('当前套餐（' + (lic.plan_label || '试用版') + '）最多支持 ' + maxUsers + ' 个启用账号，请升级套餐解锁更多名额', 'warn');
       if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(false);
@@ -261,10 +261,10 @@
     var lic = State.getLicense();
     if (_subTab === 'stores' && boss) {
       var allNonDelStores = (bucket.stores || []).filter(function (s) { return !s.deleted; });
-      var storeQuotaTxt = lic.is_demo ? (allNonDelStores.length + ' 家') : ('已用 ' + allNonDelStores.length + ' / 上限 ' + (lic.max_stores || 2) + ' 家');
+      var storeQuotaTxt = lic.is_demo ? (allNonDelStores.length + ' 家') : ('已用 ' + allNonDelStores.length + ' / 上限 ' + (lic.max_stores || 1) + ' 家');
       contentHtml =
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">' + U.icon('store', 16) + ' 多门店管理 <span class="badge ' + (!lic.is_demo && allNonDelStores.length >= (lic.max_stores || 2) ? 'badge-amber' : 'badge-gold') + '">' + storeQuotaTxt + '</span></div><button class="btn btn-gold btn-sm" id="btn-add-store">' + U.icon('plus', 14) + ' 新增门店</button></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('store', 16) + ' 多门店管理 <span class="badge ' + (!lic.is_demo && allNonDelStores.length >= (lic.max_stores || 1) ? 'badge-amber' : 'badge-gold') + '">' + storeQuotaTxt + '</span></div><button class="btn btn-gold btn-sm" id="btn-add-store">' + U.icon('plus', 14) + ' 新增门店</button></div>' +
           '<div class="table-wrap desktop-table-only"><table class="data-table">' +
             '<thead><tr><th>门店名称</th><th>地址</th><th>联系电话</th><th>状态</th><th>操作</th></tr></thead>' +
             '<tbody>' + stores.map(function (s) {
@@ -294,10 +294,10 @@
     } else if (_subTab === 'users' && boss) {
       var users = bucket.users || [];
       var enabledUserCnt = users.filter(function (x) { return x.status !== 'disabled'; }).length;
-      var userQuotaTxt = lic.is_demo ? (users.length + ' 人') : ('已启用 ' + enabledUserCnt + ' / 上限 ' + (lic.max_users || 3) + ' 人');
+      var userQuotaTxt = lic.is_demo ? (users.length + ' 人') : ('已启用 ' + enabledUserCnt + ' / 上限 ' + (lic.max_users || 2) + ' 人');
       contentHtml =
         '<div class="card">' +
-          '<div class="card-header"><div class="card-title">' + U.icon('users', 16) + ' 员工与权限管理 <span class="badge ' + (!lic.is_demo && enabledUserCnt >= (lic.max_users || 3) ? 'badge-amber' : 'badge-gold') + '">' + userQuotaTxt + '</span></div><button class="btn btn-gold btn-sm" id="btn-add-user">' + U.icon('plus', 14) + ' 新增业务员</button></div>' +
+          '<div class="card-header"><div class="card-title">' + U.icon('users', 16) + ' 员工与权限管理 <span class="badge ' + (!lic.is_demo && enabledUserCnt >= (lic.max_users || 2) ? 'badge-amber' : 'badge-gold') + '">' + userQuotaTxt + '</span></div><button class="btn btn-gold btn-sm" id="btn-add-user">' + U.icon('plus', 14) + ' 新增业务员</button></div>' +
           '<div class="table-wrap desktop-table-only"><table class="data-table">' +
             '<thead><tr><th>姓名 / 账号</th><th>角色</th><th>所属门店</th><th>权限矩阵</th><th>状态</th><th>操作</th></tr></thead>' +
             '<tbody>' + users.map(function (usr) {

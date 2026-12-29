@@ -399,8 +399,8 @@
                 <div class="field">
                   <label for="cg-plan">套餐档位</label>
                   <select id="cg-plan">
-                    <option value="monthly">30天体验月卡（2店 / 3人 · ¥29）</option>
-                    <option value="personal">个体老板版（1店 / 1人 · ¥199/年）</option>
+                    <option value="monthly">30天体验月卡（1店 / 2人 · ¥29）</option>
+                    <option value="personal">个体档口版（1店 / 2人 · ¥199/年）</option>
                     <option value="team" selected>团队多店版（10店 / 30人 · ¥580/年）</option>
                     <option value="enterprise">旗舰定制版（99店 / 200人）</option>
                   </select>
@@ -551,7 +551,7 @@
                 </div>
               </div>
               <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:12px;font-size:13px;color:#92400E;margin-bottom:12px;" id="preview-pricing">
-                30天体验月卡 ¥29 · 个体老板版 ¥199/年（1店1人） · 团队多店版 ¥580/年（10店30人） · 旗舰定制版 ¥1980
+                30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号） · 旗舰定制版 ¥1980
               </div>
               <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px;font-size:13.5px;margin-bottom:14px;">
                 <div>📱 购买激活码请联系微信：<strong id="preview-wechat" style="color:#0B172A">待设置</strong></div>
@@ -631,7 +631,7 @@
       var PLAN_LABELS = {
         trial: '3天试用',
         monthly: '30天体验月卡',
-        personal: '个体老板版',
+        personal: '个体档口版',
         team: '团队多店版',
         enterprise: '旗舰定制版'
       };
@@ -799,7 +799,7 @@
             '<td><strong>' + esc(t.company_name) + '</strong><br><span class="badge b-gray num">码: ' + esc(t.invite_code) + '</span></td>' +
             '<td>' + esc(t.boss_name || '老板') + ' (<code class="num">' + esc(t.boss_username || '-') + '</code>)<br><span style="color:#64748B;font-size:12px">' + esc(t.contact_phone || '未填电话') + '</span></td>' +
             '<td><span class="badge b-blue">' + esc(modeName) + '</span></td>' +
-            '<td><span class="badge b-gold">' + esc(planName) + '</span><br><span style="font-size:12px;color:#475569" class="num">门店 ' + t.store_count + '/' + (t.max_stores || 2) + ' · 账号 ' + t.user_count + '/' + (t.max_users || 3) + '</span></td>' +
+            '<td><span class="badge b-gold">' + esc(planName) + '</span><br><span style="font-size:12px;color:#475569" class="num">门店 ' + t.store_count + '/' + (t.max_stores || 1) + ' · 账号 ' + t.user_count + '/' + (t.max_users || 2) + '</span></td>' +
             '<td>' + statusBadge + '<br><span style="font-size:12px;color:#64748B" class="num">至 ' + esc(expDate) + '</span></td>' +
             '<td class="num"><strong>' + (t.record_count || 0) + '</strong> 单<br><span style="font-size:12px;color:#64748B">¥' + Number(t.total_amount || 0).toLocaleString('zh-CN') + '</span></td>' +
             '<td><div class="actions-row">' +
@@ -875,15 +875,15 @@
                 '<div class="field"><label>套餐等级</label><select id="me-plan">' +
                   '<option value="trial"' + (t.plan_tier === 'trial' ? ' selected' : '') + '>3天试用版</option>' +
                   '<option value="monthly"' + (t.plan_tier === 'monthly' ? ' selected' : '') + '>30天体验月卡</option>' +
-                  '<option value="personal"' + (t.plan_tier === 'personal' ? ' selected' : '') + '>个体老板版</option>' +
+                  '<option value="personal"' + (t.plan_tier === 'personal' ? ' selected' : '') + '>个体档口版</option>' +
                   '<option value="team"' + (t.plan_tier === 'team' ? ' selected' : '') + '>团队多店版</option>' +
                   '<option value="enterprise"' + (t.plan_tier === 'enterprise' ? ' selected' : '') + '>旗舰定制版</option>' +
                 '</select></div>' +
                 '<div class="field"><label>指定到期日期</label><input id="me-exp" type="date" value="' + esc(curExp) + '" /></div>' +
               '</div>' +
               '<div class="grid-2">' +
-                '<div class="field"><label>最大门店数</label><input id="me-stores" type="number" min="1" value="' + esc(t.max_stores || 2) + '" /></div>' +
-                '<div class="field"><label>最大员工账号数</label><input id="me-users" type="number" min="1" value="' + esc(t.max_users || 3) + '" /></div>' +
+                '<div class="field"><label>最大门店数</label><input id="me-stores" type="number" min="1" value="' + esc(t.max_stores || 1) + '" /></div>' +
+                '<div class="field"><label>最大员工账号数</label><input id="me-users" type="number" min="1" value="' + esc(t.max_users || 2) + '" /></div>' +
               '</div>' +
               '<div class="modal-foot"><button type="button" class="btn btn-outline" id="m-cancel">取消</button><button type="submit" class="btn btn-gold">保存修改</button></div>' +
             '</form>'
@@ -900,8 +900,8 @@
             var expVal = $('me-exp').value;
             var payload = {
               plan_tier: $('me-plan').value,
-              max_stores: Number($('me-stores').value) || 2,
-              max_users: Number($('me-users').value) || 3
+              max_stores: Number($('me-stores').value) || 1,
+              max_users: Number($('me-users').value) || 2
             };
             if (expVal) payload.expires_at = expVal + 'T23:59:59.000Z';
             apiReq('PUT', '/api/v1/super/tenants/' + encodeURIComponent(id), payload).then(function () {
@@ -935,8 +935,8 @@
             '</div>' +
             '<div class="grid-3">' +
               '<div class="field"><label>套餐档位</label><select id="ct-plan">' +
-                '<option value="monthly">30天体验月卡(2店3人·¥29)</option>' +
-                '<option value="personal">个体老板版(1店1人)</option>' +
+                '<option value="monthly">30天体验月卡(1店2人·¥29)</option>' +
+                '<option value="personal">个体档口版(1店2人·¥199/年)</option>' +
                 '<option value="team" selected>团队多店版(10店30人)</option>' +
                 '<option value="enterprise">旗舰定制版(99店200人)</option>' +
                 '<option value="trial">3天试用版</option>' +
@@ -1106,7 +1106,7 @@
 
       function updatePaywallPreview() {
         $('preview-wechat').textContent = $('set-wechat').value.trim() || '请联系客服获取激活码';
-        $('preview-pricing').textContent = $('set-pricing').value.trim() || '30天体验月卡 ¥29 · 个体老板版 ¥199/年 · 团队多店版 ¥580/年';
+        $('preview-pricing').textContent = $('set-pricing').value.trim() || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号）';
         var ph = $('set-phone').value.trim();
         $('preview-phone-row').style.display = ph ? 'block' : 'none';
         $('preview-phone').textContent = ph;
@@ -1141,7 +1141,7 @@
       // Marketing Copy Generator
       function refreshMarketingCopy(s) {
         var wx = (s && s.contact_wechat) || '拍下后私信发激活码';
-        var priceText = (s && s.pricing_notice) || '30天体验月卡 ¥29 · 个体老板版 ¥199/年 · 团队多店版 ¥580/年';
+        var priceText = (s && s.pricing_notice) || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号）';
         var days = (s && s.default_trial_days) || 3;
 
         $('copy-xianyu').value =

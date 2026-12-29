@@ -17,7 +17,7 @@
     default_trial_days: 3,
     contact_wechat: '请联系软件客服获取激活码',
     contact_phone: '',
-    pricing_notice: '30天体验月卡 ¥29 · 个体老板版 ¥199/年（1店1人） · 团队多店版 ¥580/年（10店30人） · 旗舰定制版 ¥1980',
+    pricing_notice: '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号） · 旗舰定制版 ¥1980',
     allow_public_register: true,
     show_demo_entry: true
   };
@@ -866,8 +866,8 @@
         industry_mode: mode,
         plan_tier: 'trial',
         expires_at: expiresAt,
-        max_stores: 2,
-        max_users: 3,
+        max_stores: 1,
+        max_users: 2,
         status: 'active',
         created_at: now,
         updated_at: now
@@ -939,7 +939,7 @@
     var suspended = status === 'suspended';
     var expired = suspended || (expMs > 0 && expMs <= nowMs);
     var daysLeft = Math.max(0, Math.ceil((expMs - nowMs) / 86400000));
-    var labels = { trial: '3天免费试用版', monthly: '30天体验月卡', personal: '个体老板版', team: '团队多店版', enterprise: '旗舰定制版' };
+    var labels = { trial: '3天免费试用版', monthly: '30天体验月卡', personal: '个体档口版', team: '团队多店版', enterprise: '旗舰定制版' };
     return {
       plan_tier: planTier,
       plan_label: (sessLic && sessLic.plan_label) || labels[planTier] || planTier,
@@ -948,8 +948,8 @@
       expired: expired,
       suspended: suspended,
       is_demo: false,
-      max_stores: (sessLic && sessLic.max_stores) || t.max_stores || 2,
-      max_users: (sessLic && sessLic.max_users) || t.max_users || 3,
+      max_stores: (sessLic && sessLic.max_stores) || t.max_stores || 1,
+      max_users: (sessLic && sessLic.max_users) || t.max_users || 2,
       contact_wechat: (sessLic && sessLic.contact_wechat) || _platformPublic.contact_wechat,
       contact_phone: (sessLic && sessLic.contact_phone) || _platformPublic.contact_phone,
       pricing_notice: (sessLic && sessLic.pricing_notice) || _platformPublic.pricing_notice
