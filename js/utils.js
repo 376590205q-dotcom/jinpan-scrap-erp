@@ -157,6 +157,9 @@
     var inStock = !isShippedOut && remaining > 0.0001;
     var pct = totalQty > 0 ? Math.min(100, Math.max(0, Math.round((shipped / totalQty) * 100))) : (isShippedOut ? 100 : 0);
     var remRatio = totalQty > 0 ? Math.max(0, Math.min(1, remaining / totalQty)) : (isShippedOut ? 0 : 1);
+    var origAmt = round2(num(r && r.amount, 0));
+    var remainingValue = isShippedOut ? 0 : (isPartial ? round2(origAmt * remRatio) : origAmt);
+    var shippedCostValue = isShippedOut ? origAmt : (isPartial ? round2(origAmt - remainingValue) : 0);
     var totalSaleAmt = round2(logs.reduce(function (s, lg) { return s + num(lg && lg.sale_amount, 0); }, 0));
     return {
       totalQty: totalQty,
@@ -169,6 +172,8 @@
       inStock: inStock,
       pct: pct,
       remRatio: remRatio,
+      remainingValue: remainingValue,
+      shippedCostValue: shippedCostValue,
       logs: logs,
       totalSaleAmt: totalSaleAmt
     };
@@ -658,7 +663,7 @@
       if (this.isAndroid() && typeof global.AndroidBridge.getAppInfo === 'function') {
         try { return JSON.parse(global.AndroidBridge.getAppInfo()); } catch (e) {}
       }
-      return { platform: 'web', version: '5.5.0' };
+      return { platform: 'web', version: '5.5.1' };
     },
     setStatusBarStyle: function (darkIcons) {
       if (this.isAndroid() && typeof global.AndroidBridge.setStatusBarStyle === 'function') {

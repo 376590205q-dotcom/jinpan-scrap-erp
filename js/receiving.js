@@ -245,8 +245,8 @@
     var u = State.getCurrentUser();
     var boss = State.isBoss();
     var canUndo = boss || (u && rec.salesperson_id === u.id);
-    var remVal = U.round2(U.num(rec.amount, 0) * st.remRatio);
-    var shippedCost = U.round2(U.num(rec.amount, 0) * (1 - st.remRatio));
+    var remVal = st.remainingValue;
+    var shippedCost = st.shippedCostValue;
 
     var finBanner = '';
     if (st.totalSaleAmt > 0) {
@@ -1336,7 +1336,9 @@
               desktopStockProgHtml +
             '</td>' +
             '<td class="num text-right col-num"><b>' + U.fmtMoney(r.amount) + '</b>' +
-              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#059669;white-space:nowrap;">已结清</div>') + '</td>' +
+              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#059669;white-space:nowrap;">已结清</div>') +
+              (st.isPartial ? ('<div style="font-size:11px;color:#B45309;font-weight:600;white-space:nowrap;" title="按剩余在库数量折算的原单货值">在库余值 ' + U.fmtMoney(st.remainingValue) + '</div>') : '') +
+            '</td>' +
             '<td class="col-client"><div class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + hl(r.client_name || '散客') + '</div></td>' +
             '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div>' + statusStockLine + '</td>' +
             '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
@@ -1361,7 +1363,9 @@
             '</div></td>' +
             '<td class="num text-right col-num"><b>' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(dispUnit) + '</b><div style="font-size:11px;color:#64748B;">' + U.escHtml(proPriceSub) + '</div>' + desktopStockProgHtml + '</td>' +
             '<td class="num text-right col-num"><b>' + U.fmtMoney(r.amount) + '</b>' +
-              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#047857;white-space:nowrap;">已付 ' + U.fmtMoney(r.paid_amount) + '</div>') + '</td>' +
+              (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#047857;white-space:nowrap;">已付 ' + U.fmtMoney(r.paid_amount) + '</div>') +
+              (st.isPartial ? ('<div style="font-size:11px;color:#B45309;font-weight:600;white-space:nowrap;" title="按剩余在库数量折算的原单货值">在库余值 ' + U.fmtMoney(st.remainingValue) + '</div>') : '') +
+            '</td>' +
             '<td class="col-client"><div style="display:flex;align-items:center;gap:4px;"><span class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + hl(r.client_name || '散客') + '</span>' + (r.client_tier === 'vip' ? '<span class="badge badge-gold" style="font-size:10px;padding:1px 5px;">VIP</span>' : '') + '</div><div style="font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">' + U.escHtml(stName) + ' · ' + U.escHtml(r.salesperson_name || '') + '</div></td>' +
             '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div>' + statusStockLine + '</td>' +
             '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
@@ -1377,7 +1381,7 @@
         mobileStockStripHtml =
           '<div class="mobile-stock-strip act-out-history" data-id="' + r.id + '">' +
             '<div class="mss-row">' +
-              '<span>分批出库进度 <b class="num">' + st.pct + '%</b></span>' +
+              '<span>分批出库 <b class="num">' + st.pct + '%</b> · 余值 <b class="num" style="color:#B45309;">' + U.fmtMoney(st.remainingValue) + '</b></span>' +
               '<span class="num">已出 <b>' + U.fmtQty(st.shippedQty) + '</b> · 余 <b style="color:#B45309;">' + U.fmtQty(st.remainingQty) + ' ' + U.escHtml(dispUnit) + '</b></span>' +
             '</div>' +
             '<div class="mss-bar"><div style="width:' + st.pct + '%;"></div></div>' +
@@ -1450,8 +1454,8 @@
       if ((r.receive_date || '').slice(0, 7) === currMonth) { monthAmt += U.num(r.amount, 0); }
       if (st.inStock) {
         stockCnt++;
-        stockAmt += U.num(r.amount, 0) * st.remRatio;
-        stockWt += U.num(r.weight_kg, 0) * st.remRatio;
+        stockAmt = U.round2(stockAmt + st.remainingValue);
+        stockWt = U.round3(stockWt + U.num(r.weight_kg, 0) * st.remRatio);
         if (st.isPartial) partialCnt++;
       }
       if (st.hasOutbound) outboundCnt++;
@@ -1490,7 +1494,32 @@
 
     var isAllChip = _filters.stock_status === 'ALL' && _filters.settle_status === 'ALL' && _filters.business_type === 'ALL';
     var ledger = buildLedgerMarkup(filtered, isPro, u, boss, perms, storeMap);
-    var filteredAmt = filtered.reduce(function (a, r) { return a + U.num(r.amount, 0); }, 0);
+    var filteredAmt = U.round2(filtered.reduce(function (a, r) { return a + U.num(r.amount, 0); }, 0));
+    var filteredRemAmt = U.round2(filtered.reduce(function (a, r) { return a + U.getStockStats(r).remainingValue; }, 0));
+    var filteredShipAmt = U.round2(filtered.reduce(function (a, r) { return a + U.getStockStats(r).shippedCostValue; }, 0));
+    var filteredDebtAmt = U.round2(filtered.reduce(function (a, r) { return a + U.num(r.debt_amount, 0); }, 0));
+
+    // Align toolbar summary metric with the active filter so top KPI & list summary ALWAYS reconcile 100%
+    var summaryLabel = '收货总额';
+    var summaryVal = filteredAmt;
+    var summaryTitle = '';
+    if (_filters.settle_status === 'UNPAID_ANY') {
+      summaryLabel = '未结欠款';
+      summaryVal = filteredDebtAmt;
+      summaryTitle = '所选单据原收货总额 ' + U.fmtMoney(filteredAmt);
+    } else if (_filters.stock_status === 'IN_STOCK_ANY' || _filters.stock_status === '在库') {
+      summaryLabel = '在库余值';
+      summaryVal = filteredRemAmt;
+      if (Math.abs(filteredAmt - filteredRemAmt) > 0.005) {
+        summaryTitle = '按剩余库存折算（原收货单总额 ' + U.fmtMoney(filteredAmt) + '，其中已出部分 ' + U.fmtMoney(U.round2(filteredAmt - filteredRemAmt)) + '）';
+      }
+    } else if (_filters.stock_status === 'OUTBOUND_ANY' || _filters.stock_status === '已出货' || _filters.stock_status === '部分出货') {
+      summaryLabel = '已出成本';
+      summaryVal = filteredShipAmt;
+      if (Math.abs(filteredAmt - filteredShipAmt) > 0.005) {
+        summaryTitle = '仅计已出库部分进货成本（原单总额 ' + U.fmtMoney(filteredAmt) + '，仍在库 ' + U.fmtMoney(filteredRemAmt) + '）';
+      }
+    }
 
     root.innerHTML =
       // 0) Mobile-only non-sticky 3-metal live mini ribbon (scrolls naturally, zero sticky bloat)
@@ -1543,14 +1572,14 @@
             '<button type="button" class="chip-filter ' + (_filters.business_type === 'inventory' ? 'active' : '') + '" data-qchip="inv">电子库存</button>' +
           '</div>' +
           '<div class="flex-row" style="margin-left:auto;">' +
-            (!isPro ? ('<span class="wb-summary-inline num">共 <b>' + filtered.length + '</b> 笔 · 合计 <b>' + U.fmtMoney(filteredAmt) + '</b></span>') : '') +
+            (!isPro ? ('<span class="wb-summary-inline num" title="' + U.escHtml(summaryTitle) + '">共 <b>' + filtered.length + '</b> 笔 · ' + summaryLabel + ' <b>' + U.fmtMoney(summaryVal) + '</b></span>') : '') +
             (isPro && boss ? '<button type="button" class="btn btn-xs btn-outline" id="btn-import-legacy">' + U.icon('upload', 13) + ' 导入旧账</button>' : '') +
           '</div>' +
         '</div>' +
         (_filters.q.trim() ? (
           '<div class="search-result-bar ' + (filtered.length ? '' : 'is-empty') + '">' +
             '<span>' + (filtered.length
-              ? ('搜索「<b>' + U.escHtml(_filters.q.trim()) + '</b>」命中 <b class="num">' + filtered.length + '</b> 条单据 · 合计 <b class="num">' + U.fmtMoney(filteredAmt) + '</b>')
+              ? ('搜索「<b>' + U.escHtml(_filters.q.trim()) + '</b>」命中 <b class="num">' + filtered.length + '</b> 条单据 · ' + summaryLabel + ' <b class="num">' + U.fmtMoney(summaryVal) + '</b>')
               : ('未找到包含「<b>' + U.escHtml(_filters.q.trim()) + '</b>」的单据')) + '</span>' +
             '<button type="button" class="btn btn-xs btn-outline" id="btn-search-reset">清除搜索</button>' +
           '</div>'
@@ -1573,7 +1602,7 @@
             '<input type="date" id="flt-from" value="' + U.escHtml(_filters.date_from) + '" title="起始日期">' +
             '<input type="date" id="flt-to" value="' + U.escHtml(_filters.date_to) + '" title="截止日期">' +
             '<button type="button" class="btn btn-xs btn-outline" id="btn-flt-clear">重置筛选</button>' +
-            '<span class="text-muted num" style="margin-left:auto;font-size:12px;">当前 ' + filtered.length + ' 笔 · 合计 <b>' + U.fmtMoney(filteredAmt) + '</b></span>' +
+            '<span class="text-muted num" style="margin-left:auto;font-size:12px;" title="' + U.escHtml(summaryTitle) + '">当前 ' + filtered.length + ' 笔 · ' + summaryLabel + ' <b>' + U.fmtMoney(summaryVal) + '</b></span>' +
           '</div>'
         ) : '') +
 

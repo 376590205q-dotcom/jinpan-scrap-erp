@@ -254,7 +254,7 @@
           receive_date: today, zone: 'IC芯片库存', item_name: 'ST 32位单片机主控IC',
           weight_value: 5000, weight_unit: 'pcs', weight_kg: 0, shipped_qty: 1000, remaining_qty: 4000,
           outbound_logs: [
-            { id: 'OB2026122601', date: today, qty: 1000, unit: 'pcs', buyer: '华强北宏达贸易商', sale_amount: 6200, pay_method: '微信转账', notes: '先出1000颗样品批，顺丰发走', operator: '王总', payment_id: '', created_at: now }
+            { id: 'OB2026122601', date: today, qty: 1000, unit: 'pcs', buyer: '华强北宏达贸易商', sale_amount: 6200, pay_method: '微信转账', notes: '先出1000颗样品批，顺丰发走', operator: '王总', payment_id: 'PAY202612260012', created_at: now }
           ],
           strategy_id: '', strategy_snapshot: '', metal_grade: 0,
           unit_price_per_kg: 4.80, amount: 24000.00, paid_amount: 24000.00, debt_amount: 0,
@@ -269,7 +269,7 @@
           receive_date: d1, zone: '阻容感尾货', item_name: '0603 10K 1% 贴片电阻整盘',
           weight_value: 100, weight_unit: '盘', weight_kg: 0, shipped_qty: 50, remaining_qty: 50,
           outbound_logs: [
-            { id: 'OB2026122501', date: today, qty: 50, unit: '盘', buyer: '赛格老陈电子', sale_amount: 1450, pay_method: '微信转账', notes: '先提50盘现货，余50盘留仓', operator: '李明', payment_id: '', created_at: now }
+            { id: 'OB2026122501', date: today, qty: 50, unit: '盘', buyer: '赛格老陈电子', sale_amount: 1450, pay_method: '微信转账', notes: '先提50盘现货，余50盘留仓', operator: '李明', payment_id: 'PAY202612250013', created_at: now }
           ],
           strategy_id: '', strategy_snapshot: '', metal_grade: 0,
           unit_price_per_kg: 20.00, amount: 2000.00, paid_amount: 1000.00, debt_amount: 1000.00,
@@ -338,6 +338,36 @@
           client_name: '清远有色金属精炼中心', direction: 'receivable_in', pay_type: 'collection',
           amount: 168000.00, pay_method: '银行卡', pay_date: today,
           operator_id: 'usr_boss', operator_name: '王总', notes: '基站主板与紫铜批次出货回款', version: 1, created_at: now, updated_at: now, deleted: 0
+        },
+        {
+          id: 'PAY202612260009', tenant_id: 'ten_demo', store_id: 'st_sz', record_id: 'KC202612260001',
+          client_name: '华强北鑫源电子', direction: 'payable_out', pay_type: 'full',
+          amount: 24000.00, pay_method: '银行卡', pay_date: today,
+          operator_id: 'usr_sales1', operator_name: '李明', notes: 'STM32 5000颗整批收货结清', version: 1, created_at: now, updated_at: now, deleted: 0
+        },
+        {
+          id: 'PAY202612250010', tenant_id: 'ten_demo', store_id: 'st_sz', record_id: 'KC202612250002',
+          client_name: '宝安创智SMT代工厂', direction: 'payable_out', pay_type: 'deposit',
+          amount: 1000.00, pay_method: '微信转账', pay_date: d1,
+          operator_id: 'usr_sales1', operator_name: '李明', notes: '0603贴片电阻100盘首笔定金', version: 1, created_at: now, updated_at: now, deleted: 0
+        },
+        {
+          id: 'PAY202612240011', tenant_id: 'ten_demo', store_id: 'st_dg', record_id: 'KC202612240003',
+          client_name: '东莞松山湖电子仓', direction: 'payable_out', pay_type: 'full',
+          amount: 5270.00, pay_method: '微信转账', pay_date: d2,
+          operator_id: 'usr_sales2', operator_name: '陈强', notes: '村田电容850K当场结清', version: 1, created_at: now, updated_at: now, deleted: 0
+        },
+        {
+          id: 'PAY202612260012', tenant_id: 'ten_demo', store_id: 'st_sz', record_id: 'KC202612260001',
+          client_name: '华强北宏达贸易商', direction: 'receivable_in', pay_type: 'collection',
+          amount: 6200.00, pay_method: '微信转账', pay_date: today,
+          operator_id: 'usr_boss', operator_name: '王总', notes: '分批出库 1,000 pcs（STM32F103C8T6） · 先出1000颗样品批，顺丰发走', version: 1, created_at: now, updated_at: now, deleted: 0
+        },
+        {
+          id: 'PAY202612250013', tenant_id: 'ten_demo', store_id: 'st_sz', record_id: 'KC202612250002',
+          client_name: '赛格老陈电子', direction: 'receivable_in', pay_type: 'collection',
+          amount: 1450.00, pay_method: '微信转账', pay_date: today,
+          operator_id: 'usr_sales1', operator_name: '李明', notes: '分批出库 50 盘（RC0603FR-0710KL） · 先提50盘现货，余50盘留仓', version: 1, created_at: now, updated_at: now, deleted: 0
         }
       ],
       daily_ledger: [
@@ -347,7 +377,7 @@
         { id: 'DL202612260004', tenant_id: 'ten_demo', user_id: 'usr_boss', entry_type: 'income', category: '生意零收', amount: 180.00, account: '现金', entry_date: d1, note: '零星拆机铜屑当场现金出', version: 1, created_at: now, updated_at: now, deleted: 0 }
       ],
       server_version: 1,
-      _sandbox_v: 430,
+      _sandbox_v: 551,
       pending_ops: [],
       conflicts: []
     };
@@ -359,7 +389,7 @@
       try {
         var parsed = JSON.parse(raw);
         if (parsed && parsed.tenants) {
-          if (!parsed.tenants.DEMO2026 || parsed.tenants.DEMO2026._sandbox_v !== 430) {
+          if (!parsed.tenants.DEMO2026 || parsed.tenants.DEMO2026._sandbox_v !== 551) {
             parsed.tenants.DEMO2026 = createDemoTenantData();
           }
           return parsed;
