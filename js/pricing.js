@@ -131,6 +131,7 @@
     ) : '';
 
     U.openModal({
+      preventBackdropClose: true,
       title: existing ? ('编辑算价公式 — ' + existing.name) : '新增算价公式（4步极简配好）',
       bodyHtml:
         presetsBar +
@@ -336,11 +337,16 @@
             U.toast('手动自填牌价模式请填写大于 0 的牌价', 'warn');
             return;
           }
+          var saveBtn = root.querySelector('#st-save');
+          if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '保存中...'; }
           Api.saveStrategy(draft, !existing).then(function () {
             U.closeModal();
             U.toast(existing ? '算价公式已更新' : '新算价公式已保存', 'success');
             renderView();
-          }).catch(function (e) { U.toast(e.message, 'error'); });
+          }).catch(function (e) {
+            if (saveBtn) { saveBtn.disabled = false; saveBtn.innerHTML = U.icon('check', 15) + ' 保存公式'; }
+            U.toast(e.message, 'error');
+          });
         };
       }
     });

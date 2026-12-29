@@ -146,6 +146,34 @@
     .feat-card h3 { font-size: 15px; font-weight: 800; color: var(--navy-900); line-height: 1.35; }
     .feat-card p { font-size: 13px; color: var(--sub); line-height: 1.65; }
 
+    /* High-Customizability Showcase */
+    .custom-strip {
+      margin-top: 20px;
+      background: linear-gradient(135deg, #0F1E36 0%, #172E52 100%);
+      border: 1px solid rgba(212, 166, 72, 0.35);
+      border-radius: 16px;
+      padding: 20px;
+      color: #FFF;
+    }
+    .custom-hd {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .custom-hd h3 { font-size: 17px; font-weight: 800; color: var(--gold-300); }
+    .custom-hd span { font-size: 12px; color: #CBD5E1; }
+    .custom-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    }
+    .custom-pill {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 11px;
+      padding: 11px 12px;
+      min-width: 0;
+    }
+    .custom-pill b { display: block; font-size: 13.5px; color: #FFF; margin-bottom: 3px; }
+    .custom-pill p { font-size: 12px; color: #CBD5E1; line-height: 1.5; }
+
     /* Dual-Mode Comparison */
     .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .mode-card {
@@ -238,6 +266,7 @@
     /* Tablet */
     @media (max-width: 960px) {
       .feat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .custom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .plans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
@@ -260,7 +289,8 @@
       .sec-head { margin-bottom: 18px; }
       .sec-head h2 { font-size: 20px; }
       .sec-head p { font-size: 13px; }
-      .feat-grid, .plans-grid, .mode-grid, .split-2, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
+      .feat-grid, .custom-grid, .plans-grid, .mode-grid, .split-2, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
+      .custom-strip { padding: 15px; }
       .feat-card, .mode-card, .panel-box { padding: 15px; }
       .plan { padding: 17px 15px; }
       .btn-pair { grid-template-columns: 1fr; }
@@ -374,6 +404,39 @@
             <h3>多店分权防泄密 + 离线可用</h3>
           </div>
           <p>老板掌控公式折扣与全部利润，业务员看不到公司底价、不能删单和导出客户表；仓库地下室没网照常开单，有网自动云同步。</p>
+        </div>
+      </div>
+
+      <div class="custom-strip" id="custom">
+        <div class="custom-hd">
+          <h3>高度可自定义 · 千店千面，按您自己的习惯随心改</h3>
+          <span>不强迫您适应软件，让软件贴合您的档口流程</span>
+        </div>
+        <div class="custom-grid">
+          <div class="custom-pill">
+            <b>1. 自定义快捷货品</b>
+            <p>列表没有的新货品填一次自动记住，常用料随时删改排序，开单越用越顺手。</p>
+          </div>
+          <div class="custom-pill">
+            <b>2. 自定义 8 色动态货区</b>
+            <p>按自己仓库分金料、下炉料、杂铜区、电子仓自由改名、选配色与调整顺序。</p>
+          </div>
+          <div class="custom-pill">
+            <b>3. 自定义公式与本店点差</b>
+            <p>挂钩 24h 现货/期货或手填水贝厂价，折扣、加工费、每克回购点差全部老板自定。</p>
+          </div>
+          <div class="custom-pill">
+            <b>4. 自定义日常记账分类</b>
+            <p>不限死板模板，烟酒茶水、伙食油费、档口维修等收支分类随时自由新建与配色。</p>
+          </div>
+          <div class="custom-pill">
+            <b>5. 自定义微信凭证招牌</b>
+            <p>抬头公司名、联系电话、底部落款全可自定义，发给客户的每张图都是您自己的牌子。</p>
+          </div>
+          <div class="custom-pill">
+            <b>6. 自定义多店员工权限</b>
+            <p>每个业务员独立勾选：看本店还是仅本人、可否看底价、可否记收付、可否导报表。</p>
+          </div>
         </div>
       </div>
     </div>
@@ -537,13 +600,13 @@
       <div class="legal-box">
         <div class="legal-head">
           <h3>使用须知、商业免责与隐私保障声明</h3>
-          <span>商事经营辅助工具（B2B）· 版本 v2026.12</span>
+          <span>商事经营辅助工具（B2B）· 版本 v2026.12 商用加固版</span>
         </div>
         <div class="legal-grid">
-          <div><b>1. 行情与算价免责：</b>国内期货、上金所现货及国际折算行情均源自公开市场数据，仅供参考且可能存在网络或休市延迟，不构成正式报价或交易承诺；实际收购价与盈亏由买卖双方当面商定并自行承担。</div>
-          <div><b>2. 纯记账与定期备份：</b>本软件仅作内部记账辅助，不提供资金代收或交易撮合，不替代正规发票与书面合同；请定期导出 Excel/JSON 备份，到期历史数据默认保留 90 日。</div>
-          <div><b>3. 合规经营与卡密规则：</b>仅限年满 18 周岁商业经营者合法使用，禁录身份证号或银行密码；免费试用满意后再购码，激活码一经核销绑定即交付完成，不支持七天无理由退换。</div>
-          <div><b>4. 停服保障、赔付上限与隐私：</b>如未来停服将提前 30 日公告并保障导出、未到期付费用户按剩余天数退费；累计赔付上限不超过近 12 个月实付软件费。零广告零追踪、绝不索取定位/通讯录等无关权限，支持 15 个工作日内注销清除；争议由运营方所在地法院管辖。</div>
+          <div><b>1. 行情与点差免责：</b>国内期货、上金所现货及 24h 国际折算行情均源自公开市场数据，受汇率、国内税差及自定义点差影响，仅供内部参考，不构成交易承诺；实际收购价与盈亏由买卖双方当面商定并自负。</div>
+          <div><b>2. 按现状提供与备份义务：</b>本软件仅作内部记账辅助，不替代正规发票与书面合同，不承诺适配所有老旧/魔改系统；请定期导出 Excel/JSON 备份，因清理缓存或未备份卸载致本地照片/数据丢失由使用方自担，到期云端数据默认保留 90 日。</div>
+          <div><b>3. 版权归属、合规与卡密：</b>仅限年满 18 周岁商业经营者合法使用，禁录身份证号或银行密码；本软件全部知识产权归制作者本人所有，严禁转租、破解或倒卖；激活码核销即交付完成，不支持七天无理由退换。</div>
+          <div><b>4. 停服保障、赔付上限与解释权：</b>如未来停服将提前 30 日公告并保障导出、未到期付费用户按剩余天数退费；累计赔付上限不超过近 12 个月实付软件费。零广告零追踪、支持 15 个工作日内注销清除；争议由运营方所在地法院管辖，在法律允许范围内本协议及功能规则的说明与修订权归制作者及运营方本人所有。</div>
         </div>
       </div>
     </div>

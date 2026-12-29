@@ -443,44 +443,105 @@
     });
   }
 
-  var _modalOpen = false;
+  var _modalStack = [];
+  var _escBound = false;
+
+  function syncBodyModalLock() {
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle('modal-open', _modalStack.length > 0);
+    }
+  }
+
+  function ensureEscListener() {
+    if (_escBound || typeof document === 'undefined') return;
+    _escBound = true;
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && _modalStack.length > 0) {
+        closeModal();
+      }
+    });
+  }
+
   function openModal(opts) {
-    var root = document.getElementById('modal-root');
-    if (!root) return;
-    _modalOpen = true;
-    root.classList.remove('hidden');
-    root.classList.toggle('is-drawer', !!opts.drawer);
+    var baseRoot = document.getElementById('modal-root');
+    if (!baseRoot) return;
+    ensureEscListener();
+
+    var depth = _modalStack.length;
+    var layer;
+    var isBase = depth === 0;
+    if (isBase) {
+      layer = baseRoot;
+      layer.classList.remove('hidden');
+      layer.style.zIndex = '2000';
+    } else {
+      layer = document.createElement('div');
+      layer.className = 'modal-backdrop modal-stack-layer';
+      layer.style.zIndex = String(2000 + depth * 20);
+      document.body.appendChild(layer);
+    }
+
+    layer.classList.toggle('is-drawer', !!opts.drawer);
     var dlgClass = opts.drawer ? 'modal-dialog drawer-sheet' : ('modal-dialog ' + (opts.large ? 'modal-lg' : ''));
-    root.innerHTML =
+    layer.innerHTML =
       '<div class="' + dlgClass + '">' +
         '<div class="modal-header">' +
           '<div class="modal-title">' + escHtml(opts.title || '提示') + '</div>' +
-          '<button class="modal-close" id="modal-close-x" title="关闭">' + icon('x', 18) + '</button>' +
+          '<button type="button" class="modal-close" id="modal-close-x" title="关闭">' + icon('x', 18) + '</button>' +
         '</div>' +
         '<div class="modal-body" id="modal-body-slot">' + (opts.bodyHtml || '') + '</div>' +
         (opts.footerHtml ? ('<div class="modal-footer" id="modal-footer-slot">' + opts.footerHtml + '</div>') : '') +
       '</div>';
 
-    root.querySelector('#modal-close-x').onclick = closeModal;
-    root.onclick = function (e) {
-      if (e.target === root) closeModal();
+    var entry = { el: layer, isBase: isBase, onClose: opts.onClose };
+    _modalStack.push(entry);
+    syncBodyModalLock();
+
+    var closeThis = function () { closeModal(entry); };
+    var closeBtn = layer.querySelector('#modal-close-x');
+    if (closeBtn) closeBtn.onclick = closeThis;
+    layer.onclick = function (e) {
+      if (e.target === layer && !opts.preventBackdropClose) {
+        closeThis();
+      }
     };
     if (typeof opts.onMount === 'function') {
-      opts.onMount(root);
+      opts.onMount(layer);
     }
   }
 
-  function closeModal() {
-    var root = document.getElementById('modal-root');
-    if (!root) return;
-    _modalOpen = false;
-    root.classList.add('hidden');
-    root.classList.remove('is-drawer');
-    root.innerHTML = '';
+  function closeModal(targetEntry) {
+    if (!_modalStack.length) return;
+    var entry = null;
+    if (targetEntry && targetEntry.el) {
+      var idx = _modalStack.indexOf(targetEntry);
+      if (idx === -1) return;
+      entry = _modalStack.splice(idx, 1)[0];
+    } else {
+      entry = _modalStack.pop();
+    }
+    if (!entry) return;
+    if (entry.isBase) {
+      entry.el.classList.add('hidden');
+      entry.el.classList.remove('is-drawer');
+      entry.el.innerHTML = '';
+    } else if (entry.el && entry.el.parentNode) {
+      entry.el.parentNode.removeChild(entry.el);
+    }
+    syncBodyModalLock();
+    if (typeof entry.onClose === 'function') {
+      try { entry.onClose(); } catch (e) {}
+    }
+  }
+
+  function closeAllModals() {
+    while (_modalStack.length > 0) {
+      closeModal();
+    }
   }
 
   function isModalOpen() {
-    return _modalOpen;
+    return _modalStack.length > 0;
   }
 
   /* ---------- Android Native Bridge Wrapper ---------- */
@@ -492,7 +553,7 @@
       if (this.isAndroid() && typeof global.AndroidBridge.getAppInfo === 'function') {
         try { return JSON.parse(global.AndroidBridge.getAppInfo()); } catch (e) {}
       }
-      return { platform: 'web', version: '5.0.0' };
+      return { platform: 'web', version: '5.3.2' };
     },
     setStatusBarStyle: function (darkIcons) {
       if (this.isAndroid() && typeof global.AndroidBridge.setStatusBarStyle === 'function') {
@@ -1031,6 +1092,7 @@
     toast: toast,
     openModal: openModal,
     closeModal: closeModal,
+    closeAllModals: closeAllModals,
     isModalOpen: isModalOpen
   };
 

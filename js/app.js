@@ -108,28 +108,29 @@
       }
       return (
         '<div class="legal-doc">' +
-          '<div class="legal-version-bar"><span>版本：v2026.12</span><span>生效日期：2026 年 12 月 27 日</span></div>' +
+          '<div class="legal-version-bar"><span>版本：v2026.12 商用加固版</span><span>生效日期：2026 年 12 月 29 日</span></div>' +
           '<div class="legal-highlight-box">' +
             '<b>重要条款显著提示（请务必加粗阅读）：</b>' +
             '① 本软件为<b>商业生产经营辅助工具（B2B）</b>，仅限年满 18 周岁完全民事行为能力人使用；' +
-            '② 行情与算价公式<b>仅供参考</b>，实际买卖盈亏由使用方自负；' +
-            '③ <b>责任上限：</b>运营方对任何争议的累计赔偿总额<b>不超过争议前 12 个月内您实际支付的软件服务费总额</b>（免费试用用户上限为 ¥0），且不承担间接经营损失；' +
-            '④ <b>停服保障：</b>如未来停止云端服务，运营方将<b>提前至少 30 日公告</b>，保障免费完整导出数据，并对未到期付费用户按剩余天数折算退费；' +
-            '⑤ 数字激活码一经核销绑定即交付完成，<b>不支持七天无理由退换</b>；' +
-            '⑥ 争议协商不成的，由<b>软件运营方所在地有管辖权的人民法院</b>管辖。' +
+            '② 24h 国际折算、上金所现货、期货行情与自设点差/公式<b>仅供内部参考</b>，实际买卖盈亏由使用方自负；' +
+            '③ 本软件按“现状”提供，<b>请定期导出备份</b>，因清理手机缓存、卸载未备份或设备损坏致本地数据/照片丢失的由使用方自担；' +
+            '④ <b>责任上限：</b>运营方累计赔偿总额<b>不超过争议前 12 个月内实付软件服务费</b>（免费试用用户上限 ¥0），不承担间接经营损失；' +
+            '⑤ <b>停服保障：</b>如未来停服将<b>提前至少 30 日公告</b>，保障免费导出，未到期付费用户按剩余天数退费；' +
+            '⑥ 激活码核销即交付完成，<b>不支持七天无理由退换</b>；著作权归制作者本人所有，严禁转租、破解或倒卖；' +
+            '⑦ 争议由<b>软件运营方所在地人民法院</b>管辖；在法律允许范围内，本协议及功能规则的说明与修订权归制作者及运营方所有。' +
           '</div>' +
 
           '<h4>一、软件性质与适用对象（商事经营工具声明）</h4>' +
           '<p>1. 「金算盘 Pro」（以下简称“本软件”）是一款面向企业、个体工商户及回收/库存贸易从业者的<strong>商业生产经营与内部记账辅助工具（B2B）</strong>，不面向未成年人及纯个人消费金融场景。您注册或使用本软件，即确认您已年满 <strong>18 周岁</strong>、具备完全民事行为能力，且系基于商业经营管理需要使用本软件。</p>' +
           '<p>2. 本软件仅为纯记录型效率工具，<strong>不提供任何资金代收、资金托管、支付结算、撮合交易或担保服务</strong>；一切货款往来均由买卖双方线下或通过各自合法支付渠道自行完成。</p>' +
 
-          '<h4>二、行情数据与算价公式免责声明</h4>' +
-          '<p>1. 本软件展示的国内金属期货主连行情（含沪金、沪银、沪铜、沪锡、沪铝、沪镍、沪锌、沪铅、广期钯、广期铂等）源自公开市场信息源，<strong>仅作内部参考，可能因网络状况、交易所休市或第三方数据源波动存在延迟、中断或偏差</strong>。</p>' +
-          '<p>2. 本软件内的参考行情、价格策略公式及试算结果<strong>不构成任何交易承诺、投资建议、价格担保或正式报价依据</strong>。实际收购单价、品位成色认定与货款结算应以买卖双方当面验货并协商一致的结果为准，<strong>因参考行情或公式计算产生的经营盈亏均由使用方自行承担，软件运营方不承担任何直接或间接赔偿责任</strong>。</p>' +
+          '<h4>二、行情数据（含 24h 国际折算 / 现货 / 期货）与算价公式免责声明</h4>' +
+          '<p>1. 本软件展示的国内金属期货主连（沪金、沪银、沪铜、沪锡、沪铝、沪镍、沪锌、沪铅、广期钯、广期铂）、上金所现货及 <strong>24 小时国际贵金属折算人民币参考价</strong>，均源自公开市场数据并结合公开汇率按通用公式换算，<strong>仅作内部参考，可能因网络状况、汇率波动、国内增值税率差异（如铂钯内外盘税差）、交易所休市或第三方接口波动存在延迟、偏差或中断</strong>。</p>' +
+          '<p>2. 本软件内的参考行情、老板自设回购点差、价格策略公式及试算结果<strong>不构成任何交易承诺、投资建议、价格担保或正式报价依据</strong>。实际收购单价、品位成色认定与货款结算应以买卖双方当面验货并协商一致的结果为准，<strong>因参考行情、点差或公式计算产生的经营盈亏均由使用方自行承担，软件制作及运营方不承担任何直接或间接赔偿责任</strong>。</p>' +
 
-          '<h4>三、台账辅助性质、定期备份与到期数据留存规则</h4>' +
+          '<h4>三、台账辅助性质、设备兼容与定期备份规则</h4>' +
           '<p>1. 本软件（含收货台账、电子库存、往来欠款、日常记账及生成的 PNG 凭证/对账单）仅作为日常内部记账与对账辅助工具，<strong>不替代国家规定的正规税务发票、法定会计凭证、书面买卖合同或行业监管备案文件</strong>。</p>' +
-          '<p>2. <strong>定期备份义务：</strong>尽管系统提供本地缓存与云端同步，但受不可抗力、电信网络故障、第三方云服务中断、设备遗失损坏或误操作等客观因素影响，任何互联网软件均无法保证绝对零故障。<strong>使用方务必定期通过「导出 Excel / 导出全量 JSON 备份」做好本地多份备份</strong>。</p>' +
+          '<p>2. <strong>“按现状”提供与本地数据备份义务：</strong>本软件按现有技术条件“按现状”提供，不承诺适配所有老旧、深度定制或魔改终端系统。受不可抗力、电信网络故障、第三方云服务波动或设备问题影响，任何软件均无法保证绝对零故障。<strong>使用方务必定期通过「导出 Excel / 导出全量 JSON 备份」做好本地多份存档；因用户自行清理浏览器/手机缓存、使用无痕模式、卸载重装前未备份、设备遗失损坏或误删操作导致的本地照片或缓存数据丢失，由使用方自行承担责任。</strong></p>' +
           '<p>3. <strong>到期留存与清理规则：</strong>免费试用期或付费套餐到期后，您的历史数据将<strong>默认免费安全保留至少 90 日</strong>（期间可随时登录只读查阅及导出备份，仅暂停新增和修改）。<strong>对于到期超过 90 日仍未续费且长期不活跃的免费试用账套，运营方有权提前通知后予以清理以释放云存储资源。</strong></p>' +
 
           '<h4>四、合法合规经营承诺与货源免责</h4>' +
@@ -140,17 +141,18 @@
           '<p>1. 本软件为新注册企业提供免费试用期，请您在试用期内充分体验各项功能、确认完全符合业务需求后再自愿购买正式版激活码。</p>' +
           '<p>2. <strong>数字卡密交付规则：激活码（卡密）属于一次性数字化虚拟商品，一经输入核销并绑定企业账套即视为服务交付完成；除经核实存在软件核心功能完全无法使用且运营方在合理期限内无法修复的情形外，不支持七天无理由退换或折现。</strong></p>' +
           '<p>3. <strong>非永久云端承诺说明：</strong>年费套餐仅涵盖约定有效期内的软件使用与云端同步服务；如未来提供本地离线买断方案，亦仅指当前版本在用户本地设备上的使用授权，不代表永久免费无限期提供云端服务器托管。</p>' +
-          '<p>4. 严禁对本软件进行逆向工程、反编译破解、恶意攻击服务器、非法倒卖他人激活码或利用技术手段绕过授权校验，违者运营方有权依法立即停用其账号且不予退费，并保留追究法律责任的权利。</p>' +
+          '<p>4. <strong>知识产权与严禁倒卖声明：</strong>本软件全部程序代码、界面设计、图标文案、算价引擎及安卓安装包的完整知识产权与著作权均归<strong>软件制作者本人</strong>所有。用户仅获得约定有效期内的合法使用许可；<strong>严禁对本软件进行逆向工程、反编译破解、恶意攻击/爬取接口、篡改名称冒充自有软件、共享转租账号或二次打包倒卖</strong>，违者运营方有权立即停用账号且不予退费，并依法追究法律责任。</p>' +
 
           '<h4>六、服务变更、有序停服退出机制与责任上限</h4>' +
           '<p>1. <strong>有序停服保障机制：</strong>如因运营方业务战略调整、不可抗力、法律法规变化或运营成本等原因需要终止本软件云端服务的，运营方承诺<strong>至少提前 30 日</strong>在软件登录页及顶栏显著位置发布公告；在 30 日过渡期内保障用户免费完整导出全部账本数据（Excel / CSV / 全量 JSON）并提供本地离线使用指引。</p>' +
           '<p>2. <strong>停服剩余费用退还规则：</strong>如发生上述主动终止云端服务情形，对<strong>仍在付费有效期内的周期套餐用户</strong>，运营方将按<strong>「剩余未服务天数 ÷ 套餐总天数 × 该期实付软件费」</strong>折算退还剩余费用（或由用户自愿选择转为本地离线版本继续使用）。上述退费或离线交付完成后，双方基于本协议的全部权利义务即告终止，运营方不再承担其他违约金或额外赔偿。</p>' +
           '<p>3. <strong>最高赔偿责任上限：除中国大陆法律法规另有强制性规定外，因本软件服务中断、数据延误/异常或其他任何事由导致运营方需向您承担违约或赔偿责任的，运营方的累计赔偿总额最高不超过争议发生前 12 个月内您就本软件实际支付给运营方的软件服务费总额（免费试用用户累计赔偿上限为人民币 0 元），且在任何情况下均不包含您的预期利润、营业额损失、客户流失、商誉损害或其他任何间接、附带或惩罚性损失。</strong></p>' +
 
-          '<h4>七、法律适用、争议管辖与协议生效</h4>' +
+          '<h4>七、法律适用、争议管辖、解释修订权与可分割性</h4>' +
           '<p>1. 本协议的订立、执行、解释及争议解决均适用<strong>中华人民共和国大陆地区法律</strong>（不含冲突法规则）。</p>' +
           '<p>2. <strong>争议解决与管辖约定：因本协议或使用本软件产生的任何争议，双方应首先本着诚实信用原则友好协商解决；协商不成的，任何一方均同意提交至软件运营方所在地有管辖权的人民法院通过诉讼解决。</strong></p>' +
-          '<p>3. 运营方有权根据法律法规变化或产品升级适时修订本协议并更新版本号，修订后的协议将在软件内公示；若您在公示后继续使用本软件，即视为接受修订后的协议。</p>' +
+          '<p>3. <strong>解释说明与适时修订权：</strong>在中华人民共和国法律允许的范围内，<strong>本协议及本软件各项功能规则、套餐说明与版本更新的解释说明及修订权归软件制作者及运营方本人所有</strong>。运营方有权根据法律法规变化或产品升级适时修订本协议并更新版本号，修订后在软件内公示；若您在公示后继续使用本软件，即视为接受修订后的协议。</p>' +
+          '<p>4. <strong>条款可分割性：</strong>若本协议中的任何条款在特定情形下被司法机关认定为无效或不可执行，不影响本协议其余条款的继续有效与履行。</p>' +
         '</div>'
       );
     }
@@ -166,7 +168,7 @@
         '<div id="legal-content-slot">' + renderBody(tab) + '</div>',
       footerHtml: '<button type="button" class="btn btn-primary" id="legal-ok">我已充分阅读并知悉</button>',
       onMount: function (root) {
-        root.querySelector('#legal-ok').onclick = U.closeModal;
+        root.querySelector('#legal-ok').onclick = function () { U.closeModal(); };
         root.querySelectorAll('#legal-tabs .sub-tab').forEach(function (b) {
           b.onclick = function () {
             var next = b.getAttribute('data-lt');
@@ -244,8 +246,8 @@
             '<form id="login-form">' +
               '<div class="field mb-12"><label>企业号 / 账套码' + (showDemo ? '（演示码 DEMO2026）' : '') + '</label><input type="text" id="lg-code" value="' + (showDemo ? 'DEMO2026' : '') + '" placeholder="输入专属企业号" required></div>' +
               '<div class="field mb-12"><label>登录账号 / 手机号</label><input type="text" id="lg-user" value="' + (showDemo ? 'boss' : '') + '" placeholder="输入登录账号或手机号" required></div>' +
-              '<div class="field mb-12"><label>登录密码</label><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required></div>' +
-              '<button type="submit" class="btn btn-primary btn-lg" style="width:100%;">登录工作台</button>' +
+              '<div class="field mb-12"><label>登录密码</label><div class="pwd-input-wrap"><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required><button type="button" class="pwd-eye-btn" data-pwd-target="lg-pwd">显示</button></div></div>' +
+              '<button type="submit" class="btn btn-primary btn-lg" id="lg-submit-btn" style="width:100%;">登录工作台</button>' +
               (showDemo ? (
                 '<div class="mobile-demo-cta">' +
                   '<div class="mdc-divider"><span>或免注册直接试玩</span></div>' +
@@ -259,7 +261,7 @@
               '<div class="reg-fast-tip">3 步 10 秒建账 · 注册即送 <b>' + trialDays + ' 天</b> 全功能免费试用</div>' +
               '<div class="field mb-12"><label>档口 / 企业名称 *</label><input type="text" id="rg-company" placeholder="如：旺达金属回收 / 鑫源电子" required></div>' +
               '<div class="field mb-12"><label>手机号 / 登录账号 *</label><input type="text" id="rg-user" placeholder="填手机号或字母数字（用于登录）" required></div>' +
-              '<div class="field mb-12"><label>设置登录密码 *</label><input type="password" id="rg-pwd" placeholder="至少 4 位，建议好记的密码" required></div>' +
+              '<div class="field mb-12"><label>设置登录密码 *</label><div class="pwd-input-wrap"><input type="password" id="rg-pwd" placeholder="至少 4 位，建议好记的密码" required><button type="button" class="pwd-eye-btn" data-pwd-target="rg-pwd">显示</button></div></div>' +
               '<details class="reg-more-opts mb-12">' +
                 '<summary>选填：自定义企业号 / 老板称呼</summary>' +
                 '<div class="form-grid-2 mt-8">' +
@@ -268,7 +270,7 @@
                 '</div>' +
               '</details>' +
               '<label class="legal-agree-row"><input type="checkbox" id="rg-agree" required><span>我已满 18 周岁用于商业记账，同意 <a href="javascript:void(0)" class="act-open-terms">《用户服务协议与免责声明》</a>（含加粗的<b>责任上限、停服退费、卡密及管辖条款</b>）与 <a href="javascript:void(0)" class="act-open-privacy">《隐私指引》</a></span></label>' +
-              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">免费注册并试用 ' + trialDays + ' 天</button>' +
+              '<button type="submit" class="btn btn-gold btn-lg" id="rg-submit-btn" style="width:100%;">免费注册并试用 ' + trialDays + ' 天</button>' +
               (showDemo ? (
                 '<div class="mobile-demo-cta">' +
                   '<div class="mdc-divider"><span>想先免注册逛逛？</span></div>' +
@@ -299,10 +301,23 @@
       };
     });
 
+    authEl.querySelectorAll('.pwd-eye-btn').forEach(function (eye) {
+      eye.onclick = function () {
+        var inp = authEl.querySelector('#' + eye.getAttribute('data-pwd-target'));
+        if (!inp) return;
+        var show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        eye.textContent = show ? '隐藏' : '显示';
+      };
+    });
+
     var lgForm = authEl.querySelector('#login-form');
     if (lgForm) {
       lgForm.onsubmit = function (ev) {
         ev.preventDefault();
+        var btn = authEl.querySelector('#lg-submit-btn');
+        if (btn && btn.disabled) return;
+        if (btn) { btn.disabled = true; btn.textContent = '正在登录...'; }
         Api.login(
           authEl.querySelector('#lg-code').value,
           authEl.querySelector('#lg-user').value,
@@ -310,7 +325,10 @@
         ).then(function () {
           U.toast('登录成功，欢迎回来', 'success');
           enterMainApp();
-        }).catch(function (err) { U.toast(err.message, 'error'); });
+        }).catch(function (err) {
+          if (btn) { btn.disabled = false; btn.textContent = '登录工作台'; }
+          U.toast(err.message, 'error');
+        });
       };
     }
 
@@ -339,6 +357,9 @@
         if (!userVal) { U.toast('请填写手机号或登录账号', 'warn'); return; }
         if (pwd.length < 4) { U.toast('登录密码至少 4 位', 'warn'); return; }
         var isPhone = /^1\d{10}$/.test(userVal);
+        var rgBtn = authEl.querySelector('#rg-submit-btn');
+        if (rgBtn && rgBtn.disabled) return;
+        if (rgBtn) { rgBtn.disabled = true; rgBtn.textContent = '正在开通账本...'; }
         Api.register({
           company_name: companyVal,
           invite_code: codeEl ? codeEl.value.trim() : '',
@@ -369,12 +390,15 @@
                   mr.querySelector('#reg-ok-copy').onclick = function () {
                     JinPan.Bridge.copyText('金算盘Pro 登录信息\n企业号：' + newCode + '\n账号：' + userVal + '\n网址：https://jinpan-pro.github.io/');
                   };
-                  mr.querySelector('#reg-ok-go').onclick = U.closeModal;
+                  mr.querySelector('#reg-ok-go').onclick = function () { U.closeModal(); };
                 }
               });
             }, 250);
           }
-        }).catch(function (err) { U.toast(err.message, 'error'); });
+        }).catch(function (err) {
+          if (rgBtn) { rgBtn.disabled = false; rgBtn.textContent = '免费注册并试用 ' + trialDays + ' 天'; }
+          U.toast(err.message, 'error');
+        });
       };
     }
   }
@@ -661,6 +685,7 @@
     var rawPh = String(lic.contact_phone || '').trim();
     var phDisplay = (!rawPh || rawPh.indexOf('请在制作者后台') !== -1) ? '' : rawPh;
     U.openModal({
+      preventBackdropClose: true,
       title: isExpiredPrompt ? '试用或套餐已到期 — 输入激活码解锁' : (lic.is_demo ? '开通专属企业账本' : '套餐授权与激活码续期'),
       bodyHtml:
         '<div class="notice-banner ' + (lic.expired ? 'notice-red' : 'notice-gold') + '">' +
@@ -691,13 +716,13 @@
         ? '<button class="btn btn-outline" id="lic-close">继续体验</button><button class="btn btn-gold" id="lic-go-reg">免费开通专属账本（试3天）</button>'
         : '<button class="btn btn-outline" id="lic-close">稍后再说</button><button class="btn btn-gold" id="lic-submit">' + U.icon('key', 14) + ' 立即激活解锁</button>',
       onMount: function (root) {
-        root.querySelector('#lic-close').onclick = U.closeModal;
+        root.querySelector('#lic-close').onclick = function () { U.closeModal(); };
         var licLegal = root.querySelector('#lic-open-legal');
         if (licLegal) licLegal.onclick = function () { openLegalModal('terms'); };
         var goReg = root.querySelector('#lic-go-reg');
         if (goReg) {
           goReg.onclick = function () {
-            U.closeModal();
+            U.closeAllModals();
             if (Market && Market.stopPolling) Market.stopPolling();
             State.clearSession();
             renderAuthScreen('register');
@@ -781,6 +806,7 @@
   }
 
   function logout() {
+    if (U.closeAllModals) U.closeAllModals();
     if (Market && Market.stopPolling) Market.stopPolling();
     State.clearSession();
     renderAuthScreen('login');

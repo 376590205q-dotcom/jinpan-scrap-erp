@@ -564,6 +564,7 @@
 
     U.openModal({
       drawer: true,
+      preventBackdropClose: true,
       title: editRec ? ('编辑收货单 · ' + editRec.id) : '开收货单',
       bodyHtml: bodyHtml,
       footerHtml:
@@ -903,8 +904,10 @@
           updateLiveBanner();
         }
 
-        // Submit handler (Save or Save & Show Receipt)
+        // Submit handler (Save or Save & Show Receipt) with double-submit guard
+        var _savingOrder = false;
         function handleSubmit(openReceiptAfter) {
+          if (_savingOrder) return;
           var partVal = root.querySelector('#dr-part') ? root.querySelector('#dr-part').value.trim() : '';
           var item = fItem.value.trim() || partVal;
           var unit = fUnit.value;
@@ -961,7 +964,13 @@
             if (payAmt > 0) initPayObj = { amount: payAmt, pay_method: method };
           }
 
+          _savingOrder = true;
+          var btnSave1 = root.querySelector('#dr-save-only');
+          var btnSave2 = root.querySelector('#dr-save-receipt');
+          if (btnSave1) btnSave1.disabled = true;
+          if (btnSave2) btnSave2.disabled = true;
           Api.saveRecord(recData, !editRec, initPayObj).then(function (savedRec) {
+            _savingOrder = false;
             var remembered = State.rememberQuickItem(recData.item_name, recData.weight_unit, quickBizKey);
             Bridge.haptic('success');
             U.closeModal();
@@ -975,7 +984,12 @@
             if (openReceiptAfter && savedRec) {
               setTimeout(function () { showReceiptPreviewModal(savedRec); }, 80);
             }
-          }).catch(function (err) { U.toast(err.message || '保存失败', 'error'); });
+          }).catch(function (err) {
+            _savingOrder = false;
+            if (btnSave1) btnSave1.disabled = false;
+            if (btnSave2) btnSave2.disabled = false;
+            U.toast(err.message || '保存失败', 'error');
+          });
         }
 
         root.querySelector('#dr-cancel').onclick = U.closeModal;

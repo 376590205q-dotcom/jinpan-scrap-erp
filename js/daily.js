@@ -265,6 +265,7 @@
 
     U.openModal({
       drawer: true,
+      preventBackdropClose: true,
       title: edit ? '编辑日常账目' : '记一笔日常账',
       bodyHtml: bodyHtml,
       footerHtml:

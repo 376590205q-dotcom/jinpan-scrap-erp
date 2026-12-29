@@ -2534,3 +2534,43 @@ button, .btn, .topbar, .sidebar, .badge, .exec-kpi-card, .mk-mob-row, .qi-chip, 
   color: #DC2626;
   font-weight: 600;
 }
+
+/* ---------- v5.3.2 Modal Stack Scroll Lock & Password Visibility Toggle ---------- */
+body.modal-open {
+  overflow: hidden;
+  touch-action: none;
+}
+.modal-stack-layer {
+  animation: modalFadeIn 0.14s ease-out;
+}
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.pwd-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.pwd-input-wrap input {
+  padding-right: 54px !important;
+}
+.pwd-eye-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.pwd-eye-btn:hover {
+  color: var(--navy-900);
+  background: #F1F5F9;
+}

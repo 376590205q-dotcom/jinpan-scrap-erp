@@ -110,8 +110,8 @@
 
   /* ---------- Auth: Login & Register ---------- */
   function login(companyCode, username, password) {
-    var code = (companyCode || 'DEMO2026').trim().toUpperCase();
-    var uname = (username || '').trim();
+    var code = String(companyCode || 'DEMO2026').replace(/\s+/g, '').toUpperCase();
+    var uname = String(username || '').trim();
     var pwd = String(password || '');
 
     // DEMO2026 runs strictly as an isolated Pure Local Sandbox (zero cloud pollution or quota usage)
@@ -395,7 +395,7 @@
   }
 
   function redeemActivationCode(code) {
-    var clean = String(code || '').trim().toUpperCase();
+    var clean = String(code || '').replace(/\s+/g, '').toUpperCase();
     if (!clean) return Promise.reject(new Error('请输入激活码'));
     if (!isCloudMode()) {
       return detectCloudServer(DEFAULT_CLOUD_API_BASE).then(function (d) {
