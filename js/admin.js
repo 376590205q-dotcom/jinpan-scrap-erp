@@ -227,7 +227,7 @@
       contentHtml =
         '<div class="card">' +
           '<div class="card-header"><div class="card-title">' + U.icon('store', 16) + ' 多门店管理 (' + stores.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-store">' + U.icon('plus', 14) + ' 新增门店</button></div>' +
-          '<div class="table-wrap"><table class="data-table">' +
+          '<div class="table-wrap desktop-table-only"><table class="data-table">' +
             '<thead><tr><th>门店名称</th><th>地址</th><th>联系电话</th><th>状态</th><th>操作</th></tr></thead>' +
             '<tbody>' + stores.map(function (s) {
               return '<tr>' +
@@ -239,13 +239,26 @@
               '</tr>';
             }).join('') + '</tbody>' +
           '</table></div>' +
+          '<div class="mobile-cards" style="padding:10px 12px;">' + stores.map(function (s) {
+            return '<div class="st-mob-card">' +
+              '<div class="st-mob-top">' +
+                '<div class="st-mob-name">' + U.escHtml(s.name) + '</div>' +
+                '<span class="badge ' + (s.status !== 'disabled' ? 'badge-green' : 'badge-gray') + '">' + (s.status !== 'disabled' ? '营业中' : '已停用') + '</span>' +
+              '</div>' +
+              '<div class="st-mob-rule">' + U.escHtml(s.address || '未填地址') + '</div>' +
+              '<div class="st-mob-foot">' +
+                '<span class="text-muted num" style="font-size:12.5px;">电话：' + U.escHtml(s.phone || '—') + '</span>' +
+                '<button class="btn btn-xs btn-outline act-edit-store" data-id="' + s.id + '">编辑门店</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>' +
         '</div>';
     } else if (_subTab === 'users' && boss) {
       var users = bucket.users || [];
       contentHtml =
         '<div class="card">' +
           '<div class="card-header"><div class="card-title">' + U.icon('users', 16) + ' 员工与权限管理 (' + users.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-user">' + U.icon('plus', 14) + ' 新增业务员</button></div>' +
-          '<div class="table-wrap"><table class="data-table">' +
+          '<div class="table-wrap desktop-table-only"><table class="data-table">' +
             '<thead><tr><th>姓名 / 账号</th><th>角色</th><th>所属门店</th><th>权限矩阵</th><th>状态</th><th>操作</th></tr></thead>' +
             '<tbody>' + users.map(function (usr) {
               var p = usr.permissions || {};
@@ -265,13 +278,32 @@
               '</tr>';
             }).join('') + '</tbody>' +
           '</table></div>' +
+          '<div class="mobile-cards" style="padding:10px 12px;">' + users.map(function (usr) {
+            var p = usr.permissions || {};
+            var permTags = usr.role === 'boss'
+              ? '<span class="badge badge-gold">全部权限 · 底价可配</span>'
+              : '<span class="badge badge-blue">' + (p.view_scope === 'store' ? '看本店' : '仅看本人') + '</span> ' +
+                '<span class="badge ' + (p.can_view_cost_strategy ? 'badge-amber' : 'badge-gray') + '">' + (p.can_view_cost_strategy ? '可见底价' : '隐藏底价') + '</span> ' +
+                '<span class="badge ' + (p.can_export ? 'badge-green' : 'badge-gray') + '">' + (p.can_export ? '可导出' : '禁导出') + '</span>';
+            return '<div class="st-mob-card">' +
+              '<div class="st-mob-top">' +
+                '<div class="st-mob-name">' + U.escHtml(usr.display_name) + ' <span class="text-muted" style="font-size:12px;font-weight:500;">(' + U.escHtml(usr.username) + ')</span></div>' +
+                '<span class="badge ' + (usr.status !== 'disabled' ? 'badge-green' : 'badge-red') + '">' + (usr.status !== 'disabled' ? '启用' : '停用') + '</span>' +
+              '</div>' +
+              '<div class="st-mob-rule">' + (usr.role === 'boss' ? '老板' : '业务员') + ' · ' + U.escHtml((storeMap[usr.store_id] && storeMap[usr.store_id].name) || '全部门店') + '</div>' +
+              '<div class="st-mob-foot">' +
+                '<div style="display:flex;flex-wrap:wrap;gap:4px;">' + permTags + '</div>' +
+                '<button class="btn btn-xs btn-outline act-edit-user" data-id="' + usr.id + '">权限 / 改密</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>' +
         '</div>';
     } else if (_subTab === 'zones' && boss) {
       var allRecs = State.getVisibleRecords();
       contentHtml =
         '<div class="card">' +
           '<div class="card-header"><div class="card-title">' + U.icon('layers', 16) + ' 动态货区管理 (' + zones.length + ')</div><button class="btn btn-gold btn-sm" id="btn-add-zone">' + U.icon('plus', 14) + ' 新增货区</button></div>' +
-          '<div class="table-wrap"><table class="data-table">' +
+          '<div class="table-wrap desktop-table-only"><table class="data-table">' +
             '<thead><tr><th>排序</th><th>货区名称与配色</th><th>副标题</th><th class="text-right">关联单据数</th><th>操作</th></tr></thead>' +
             '<tbody>' + zones.map(function (z, idx) {
               var th = U.getZoneTheme(z.color_index);
@@ -291,6 +323,27 @@
               '</tr>';
             }).join('') + '</tbody>' +
           '</table></div>' +
+          '<div class="mobile-cards" style="padding:10px 12px;">' + zones.map(function (z, idx) {
+            var th = U.getZoneTheme(z.color_index);
+            var cnt = allRecs.filter(function (r) { return r.zone === z.name; }).length;
+            return '<div class="st-mob-card">' +
+              '<div class="st-mob-top">' +
+                '<span class="badge" style="background:' + th.bg + ';color:' + th.title + ';border:1px solid ' + th.border + ';font-size:13px;padding:4px 10px;">' + th.symbol + ' ' + U.escHtml(z.name) + '</span>' +
+                '<span class="text-muted num" style="font-size:12px;">' + cnt + ' 笔单据</span>' +
+              '</div>' +
+              '<div class="st-mob-rule">' + U.escHtml(z.subtitle || th.name) + '</div>' +
+              '<div class="st-mob-foot">' +
+                '<div class="action-btns">' +
+                  '<button class="btn btn-xs btn-outline act-z-up" data-idx="' + idx + '" ' + (idx === 0 ? 'disabled' : '') + '>上移</button>' +
+                  '<button class="btn btn-xs btn-outline act-z-down" data-idx="' + idx + '" ' + (idx === zones.length - 1 ? 'disabled' : '') + '>下移</button>' +
+                '</div>' +
+                '<div class="action-btns">' +
+                  '<button class="btn btn-xs btn-outline act-edit-zone" data-id="' + z.id + '">编辑</button>' +
+                  (zones.length > 1 ? ('<button class="btn btn-xs btn-soft-danger act-del-zone" data-id="' + z.id + '" data-cnt="' + cnt + '">删除</button>') : '') +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>' +
         '</div>';
     } else if (_subTab === 'brand' && boss) {
       var t = bucket.tenant || {};
