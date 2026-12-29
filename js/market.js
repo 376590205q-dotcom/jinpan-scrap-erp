@@ -11,14 +11,35 @@
   var Bridge = JinPan.Bridge;
 
   var ALLOWED_SYMBOLS = ['AU0', 'AG0', 'CU0', 'PD0', 'PT0', 'SN0', 'AL0', 'NI0', 'ZN0', 'PB0'];
+  var SPOT_SYMBOLS = ['XAU_CNY', 'XAG_CNY', 'XPT_CNY', 'XPD_CNY', 'SGE_AU9999', 'SGE_AGTD'];
   var DEFAULT_CLOUD_BASE = 'https://dvwgitdlfkemcdcvijfh.supabase.co/functions/v1/api';
+  var SPREAD_KEY = 'jinpan_buyback_spread_v1';
+  var DEFAULT_SPREADS = { gold: -2, silver: -0.1, platinum: -5, palladium: -5, baseMode: 'intl24' };
   var _marketData = null;
   var _selectedSymbol = 'AU0';
   var _catFilter = 'ALL';
+  var _spreadEditorOpen = false;
   var _pollTimer = null;
   var _pollingActive = false;
   var _inFlight = null;
   var _visBound = false;
+
+  function loadSpreads() {
+    try {
+      var raw = localStorage.getItem(SPREAD_KEY);
+      if (raw) {
+        var obj = JSON.parse(raw);
+        if (obj && typeof obj === 'object') {
+          return Object.assign({}, DEFAULT_SPREADS, obj);
+        }
+      }
+    } catch (e) {}
+    return Object.assign({}, DEFAULT_SPREADS);
+  }
+
+  function saveSpreads(sp) {
+    try { localStorage.setItem(SPREAD_KEY, JSON.stringify(sp)); } catch (e) {}
+  }
 
   function formatLocalTime(isoStr) {
     if (!isoStr) return '--:--:--';
@@ -171,10 +192,93 @@
     var ordered = ALLOWED_SYMBOLS.map(function (sym) {
       return map[sym] || fb.quotes.find(function (x) { return x.symbol === sym; });
     });
+
+    // Normalize 24h International Spot & SGE Domestic Spot quotes
+    var spotMap = {};
+    if (Array.isArray(raw.spot_quotes)) {
+      raw.spot_quotes.forEach(function (sq) {
+        if (sq && SPOT_SYMBOLS.indexOf(sq.symbol) !== -1 && U.num(sq.price, 0) > 0) {
+          var sm = U.SPOT_METAL_META[sq.symbol] || {};
+          var sp = U.round2(sq.price);
+          var pg = U.num(sq.per_gram, 0) || sp;
+          spotMap[sq.symbol] = Object.assign({
+            symbol: sq.symbol,
+            name: sm.name || sq.name,
+            short: sm.short || sq.short,
+            metal: sm.metal || sq.metal,
+            category: 'spot',
+            exchange: sm.exchange || sq.exchange,
+            unit: '元/克',
+            is_24h: !!sm.is_24h
+          }, sq, {
+            price: sp,
+            per_gram: pg,
+            per_kg: U.round2(pg * 1000),
+            change: U.round2(sq.change || 0),
+            change_pct: U.round2(sq.change_pct || 0)
+          });
+        }
+      });
+    }
+    var fx = (raw.fx && U.num(raw.fx.usdcny, 0) > 0)
+      ? raw.fx
+      : { usdcny: 7.25, trade_time: '', trade_date: U.todayStr() };
+
+    // Graceful offline synthesis if spot_quotes absent (keeps 24h board populated even offline)
+    var orderedSpots = [];
+    var auRef = map.AU0 || ordered[0];
+    var agRef = map.AG0 || ordered[1];
+    var ptRef = map.PT0 || ordered[4];
+    var pdRef = map.PD0 || ordered[3];
+    var synthDefaults = {
+      XAU_CNY: auRef ? U.round2(Math.max(1, auRef.per_gram - 2.5)) : 785.00,
+      XAG_CNY: agRef ? U.round2(Math.max(0.5, agRef.per_gram - 0.08)) : 10.20,
+      XPT_CNY: ptRef ? U.round2(Math.max(1, ptRef.per_gram - 3.0)) : 337.00,
+      XPD_CNY: pdRef ? U.round2(Math.max(1, pdRef.per_gram - 3.0)) : 223.00,
+      SGE_AU9999: auRef ? U.round2(Math.max(1, auRef.per_gram - 1.5)) : 786.00,
+      SGE_AGTD: agRef ? U.round2(Math.max(0.5, agRef.per_gram - 0.04)) : 10.24
+    };
+    SPOT_SYMBOLS.forEach(function (sym) {
+      if (spotMap[sym]) {
+        orderedSpots.push(spotMap[sym]);
+      } else {
+        var sm = U.SPOT_METAL_META[sym];
+        var fp = synthDefaults[sym] || 0;
+        if (fp > 0) {
+          orderedSpots.push({
+            symbol: sym,
+            name: sm.name,
+            short: sm.short,
+            metal: sm.metal,
+            category: 'spot',
+            exchange: sm.exchange,
+            is_24h: !!sm.is_24h,
+            estimated: true,
+            price: fp,
+            unit: '元/克',
+            per_gram: fp,
+            per_kg: U.round2(fp * 1000),
+            usd_oz: sm.is_24h ? U.round2((fp * 31.1034768) / fx.usdcny) : 0,
+            prev_settle: fp,
+            open: fp,
+            high: fp,
+            low: fp,
+            change: 0,
+            change_pct: 0,
+            trade_date: U.todayStr(),
+            trade_time: '',
+            history: []
+          });
+        }
+      }
+    });
+
     return {
       updated_at: raw.updated_at || U.nowIso(),
       source: raw.source || 'snapshot',
-      quotes: ordered
+      fx: fx,
+      quotes: ordered,
+      spot_quotes: orderedSpots
     };
   }
 
@@ -263,12 +367,31 @@
   }
 
   function getQuote(symbol) {
-    var data = _marketData || getFallbackQuotes();
+    var data = _marketData || normalizeMarketPayload(getFallbackQuotes());
+    if (Array.isArray(data.spot_quotes)) {
+      var sq = data.spot_quotes.find(function (q) { return q.symbol === symbol; });
+      if (sq) return sq;
+    }
     return data.quotes.find(function (q) { return q.symbol === symbol; }) || data.quotes[0];
   }
 
   function getAllQuotes() {
-    return (_marketData || getFallbackQuotes()).quotes;
+    var data = _marketData || normalizeMarketPayload(getFallbackQuotes());
+    return data.quotes;
+  }
+
+  function getSpotQuotes() {
+    var data = _marketData || normalizeMarketPayload(getFallbackQuotes());
+    return Array.isArray(data.spot_quotes) ? data.spot_quotes : [];
+  }
+
+  function getFx() {
+    var data = _marketData || normalizeMarketPayload(getFallbackQuotes());
+    return data.fx || { usdcny: 7.25 };
+  }
+
+  function getAllPricingQuotes() {
+    return getSpotQuotes().concat(getAllQuotes());
   }
 
   function getSourceLabel(src) {
@@ -395,7 +518,11 @@
   function renderView() {
     var root = document.getElementById('view-market');
     if (!root) return;
-    var data = _marketData || getFallbackQuotes();
+    var data = _marketData || normalizeMarketPayload(getFallbackQuotes());
+    var spots = Array.isArray(data.spot_quotes) ? data.spot_quotes : [];
+    var fx = data.fx || { usdcny: 7.25 };
+    var spreads = loadSpreads();
+
     var visibleQuotes = data.quotes.filter(function (q) {
       if (_catFilter === 'ALL') return true;
       var meta = U.METAL_META[q.symbol] || {};
@@ -404,6 +531,100 @@
     var selected = visibleQuotes.find(function (q) { return q.symbol === _selectedSymbol; }) || data.quotes.find(function (q) { return q.symbol === _selectedSymbol; }) || visibleQuotes[0] || data.quotes[0];
     var strategies = State.getStrategies(false);
     var defaultStrat = strategies.find(function (s) { return s.metal_symbol === selected.symbol; }) || strategies[0];
+
+    // Build 24h Live Spot & Shop Reference Buyback Board (Gold / Silver / Platinum / Palladium)
+    function findSpot(sym) { return spots.find(function (s) { return s.symbol === sym; }) || null; }
+    function findFut(sym) { return data.quotes.find(function (q) { return q.symbol === sym; }) || null; }
+    var spotDefs = [
+      { key: 'gold', label: '黄金 Au', intlSym: 'XAU_CNY', sgeSym: 'SGE_AU9999', sgeLabel: '上金所 Au99.99', futSym: 'AU0', futLabel: '沪金 AU0' },
+      { key: 'silver', label: '白银 Ag', intlSym: 'XAG_CNY', sgeSym: 'SGE_AGTD', sgeLabel: '上金所 Ag(T+D)', futSym: 'AG0', futLabel: '沪银 AG0' },
+      { key: 'platinum', label: '铂金 Pt', intlSym: 'XPT_CNY', sgeSym: '', sgeLabel: '', futSym: 'PT0', futLabel: '广期铂 PT0' },
+      { key: 'palladium', label: '钯金 Pd', intlSym: 'XPD_CNY', sgeSym: '', sgeLabel: '', futSym: 'PD0', futLabel: '广期钯 PD0' }
+    ];
+
+    var spotCardsHtml = spotDefs.map(function (def) {
+      var intlQ = findSpot(def.intlSym);
+      var sgeQ = def.sgeSym ? findSpot(def.sgeSym) : null;
+      var futQ = findFut(def.futSym);
+      var primaryQ = intlQ || sgeQ || futQ;
+      var spVal = U.num(spreads[def.key], DEFAULT_SPREADS[def.key]);
+      var useSgeBase = spreads.baseMode === 'sge' && sgeQ && !sgeQ.estimated && sgeQ.price > 0;
+      var baseQ = useSgeBase ? sgeQ : primaryQ;
+      var basePrice = baseQ ? U.num(baseQ.per_gram || baseQ.price, 0) : 0;
+      var buybackPrice = U.round2(Math.max(0, basePrice + spVal));
+      var cls = primaryQ && primaryQ.change > 0 ? 'up' : (primaryQ && primaryQ.change < 0 ? 'down' : 'flat');
+      var sign = primaryQ && primaryQ.change > 0 ? '+' : '';
+      var pctText = primaryQ ? (sign + U.num(primaryQ.change_pct, 0).toFixed(2) + '%') : '0.00%';
+      var usdTxt = (intlQ && intlQ.usd_oz > 0) ? ('$' + U.fmtPrice(intlQ.usd_oz, 2) + '/oz') : '';
+      var compLine = '';
+      if (sgeQ && sgeQ.price > 0) {
+        compLine = def.sgeLabel + ' <b>¥' + U.fmtPrice(sgeQ.price, 2) + '</b>';
+      } else if (futQ && futQ.per_gram > 0) {
+        compLine = def.futLabel + ' <b>¥' + U.fmtPrice(futQ.per_gram, 2) + '</b>';
+      }
+      var spreadTag = (spVal >= 0 ? '+' : '') + spVal + '元';
+
+      return (
+        '<div class="spot-tile" data-metal="' + def.key + '" data-buyback="' + buybackPrice.toFixed(2) + '" data-label="' + U.escHtml(def.label) + '" data-intl-sym="' + def.intlSym + '">' +
+          '<div class="spot-tile-top">' +
+            '<span class="spot-tile-title">' + def.label + ' <span class="spot-tag-24h">24h</span></span>' +
+            '<span class="spot-tile-pct num ' + cls + '">' + pctText + '</span>' +
+          '</div>' +
+          '<div class="spot-tile-price num ' + cls + '">' +
+            '¥' + U.fmtPrice(primaryQ ? (primaryQ.per_gram || primaryQ.price) : 0, 2) +
+            '<span class="spot-tile-unit">/克</span>' +
+          '</div>' +
+          '<div class="spot-tile-sub num">' +
+            '<span>' + (compLine || '—') + '</span>' +
+            (usdTxt ? '<span class="spot-usd">' + usdTxt + '</span>' : '') +
+          '</div>' +
+          '<button type="button" class="spot-buyback-bar act-use-buyback" title="点击把本店参考回购价带入下方估价器">' +
+            '<span class="sbb-lbl">参考回购 <em>(' + spreadTag + ')</em></span>' +
+            '<b class="sbb-val num">¥' + U.fmtPrice(buybackPrice, 2) + '</b>' +
+          '</button>' +
+        '</div>'
+      );
+    }).join('');
+
+    var spreadEditorHtml = _spreadEditorOpen ? (
+      '<div class="spot-spread-bar" id="spot-spread-bar">' +
+        '<div class="ssb-row">' +
+          '<div class="ssb-field"><label>黄金点差 (元/克)</label><input type="number" step="0.5" id="sp-gold" value="' + spreads.gold + '"></div>' +
+          '<div class="ssb-field"><label>白银点差 (元/克)</label><input type="number" step="0.05" id="sp-silver" value="' + spreads.silver + '"></div>' +
+          '<div class="ssb-field"><label>铂金点差 (元/克)</label><input type="number" step="1" id="sp-platinum" value="' + spreads.platinum + '"></div>' +
+          '<div class="ssb-field"><label>钯金点差 (元/克)</label><input type="number" step="1" id="sp-palladium" value="' + spreads.palladium + '"></div>' +
+          '<div class="ssb-field"><label>回购换算基准</label>' +
+            '<select id="sp-base-mode">' +
+              '<option value="intl24" ' + (spreads.baseMode !== 'sge' ? 'selected' : '') + '>国际24h折算优先（收盘不停）</option>' +
+              '<option value="sge" ' + (spreads.baseMode === 'sge' ? 'selected' : '') + '>上金所现货优先（休市走国际）</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ssb-foot">' +
+          '<span class="text-muted" style="font-size:11.5px;">提示：填负数如 -2 表示比大盘少 2 元/克回购；仅保存在您的设备，点任意「参考回购」可直接带入下方估价。</span>' +
+          '<button type="button" class="btn btn-xs btn-outline" id="btn-spread-reset">恢复默认</button>' +
+        '</div>' +
+      '</div>'
+    ) : '';
+
+    var spotBoardHtml =
+      '<div class="card spot-board-card">' +
+        '<div class="card-header spot-board-header">' +
+          '<div class="spot-board-title-group">' +
+            '<span class="live-pulse-dot"></span>' +
+            '<span class="card-title">24小时实时现货参考 &amp; 本店回购价</span>' +
+            '<span class="badge badge-teal num">USD/CNY ' + U.fmtPrice(fx.usdcny, 4) + '</span>' +
+          '</div>' +
+          '<button type="button" class="btn btn-xs ' + (_spreadEditorOpen ? 'btn-gold' : 'btn-outline') + '" id="btn-toggle-spread">' +
+            U.icon('sliders', 13) + (_spreadEditorOpen ? ' 收起点差设置' : ' 调本店点差') +
+          '</button>' +
+        '</div>' +
+        spreadEditorHtml +
+        '<div class="card-body" style="padding:12px 14px;">' +
+          '<div class="spot-board-grid">' + spotCardsHtml + '</div>' +
+          '<div class="spot-board-note">说明：24小时国际折算价 = 伦敦现货 × 实时汇率 ÷ 31.1035，下午 15:00-21:00 沪盘休市仍实时跳动；上金所现货无期货升水更贴近水贝盘；点击卡片下方「参考回购」可一键带入估价。</div>' +
+        '</div>' +
+      '</div>';
 
     var cardsHtml = visibleQuotes.map(function (q) {
       var cls = q.change > 0 ? 'up' : (q.change < 0 ? 'down' : 'flat');
@@ -473,16 +694,17 @@
     var isLiveSrc = data.source && (data.source.indexOf('sina') !== -1 || data.source.indexOf('android') !== -1);
 
     var stratOpts = strategies.map(function (s) {
-      var tag = s.price_source === 'manual' ? '自填价' : s.metal_symbol;
+      var tag = s.price_source === 'manual' ? '自填价' : (U.isSpotSymbol(s.metal_symbol) ? ((U.METAL_META[s.metal_symbol] && U.METAL_META[s.metal_symbol].short) || s.metal_symbol) : s.metal_symbol);
       return '<option value="' + U.escHtml(s.id) + '" ' + (defaultStrat && defaultStrat.id === s.id ? 'selected' : '') + '>' +
         '[' + tag + '] ' + U.escHtml(s.name) + '</option>';
     }).join('');
 
     root.innerHTML =
+      spotBoardHtml +
       '<div class="flex-between mb-12" style="flex-wrap:wrap;gap:8px;">' +
         '<div class="flex-row" style="flex-wrap:wrap;">' +
           '<div class="seg-control" id="mk-cat-tabs">' +
-            '<button type="button" class="seg-btn ' + (_catFilter === 'ALL' ? 'active' : '') + '" data-cat="ALL">全部 (10)</button>' +
+            '<button type="button" class="seg-btn ' + (_catFilter === 'ALL' ? 'active' : '') + '" data-cat="ALL">全部主连 (10)</button>' +
             '<button type="button" class="seg-btn ' + (_catFilter === 'precious' ? 'active' : '') + '" data-cat="precious">贵金属</button>' +
             '<button type="button" class="seg-btn ' + (_catFilter === 'base' ? 'active' : '') + '" data-cat="base">沪有色</button>' +
           '</div>' +
@@ -525,7 +747,7 @@
                   '<select id="est-strategy">' + stratOpts + '</select>' +
                 '</div>' +
                 '<div class="field form-span-full">' +
-                  '<label id="est-base-label">基准牌价（留空取实时主连/公式默认，可手填融通金/水贝价）</label>' +
+                  '<label id="est-base-label">基准牌价（留空取实时行情/公式默认，可手填门店/水贝牌价）</label>' +
                   '<input type="number" step="0.01" id="est-base-override" placeholder="留空自动按实时期货计算">' +
                 '</div>' +
                 '<div class="field">' +
@@ -565,9 +787,77 @@
         '</div>' +
       '</div>' +
       '<div class="legal-disclaimer-bar">' +
-        '<span>' + U.icon('shield', 13) + ' 免责提示：国内金属主连行情源自公开市场数据，仅供参考且可能存在网络或休市延迟，不构成正式报价或交易依据；实际收购单价请以买卖双方当面商定为准。</span>' +
+        '<span>' + U.icon('shield', 13) + ' 免责提示：国内期货、上金所现货及国际折算行情源自公开市场参考数据，仅供参考且可能存在网络或休市延迟，不构成正式报价或交易依据；实际收购单价请以买卖双方当面商定为准。</span>' +
         '<a href="javascript:void(0)" class="act-mk-legal">查看完整免责声明</a>' +
       '</div>';
+
+    // Bind 24h Spot Spread Editor & One-Click Buyback -> Estimator
+    var btnToggleSp = root.querySelector('#btn-toggle-spread');
+    if (btnToggleSp) {
+      btnToggleSp.onclick = function () {
+        _spreadEditorOpen = !_spreadEditorOpen;
+        renderView();
+      };
+    }
+    var spBar = root.querySelector('#spot-spread-bar');
+    if (spBar) {
+      var syncSpreads = function () {
+        var next = {
+          gold: U.num(root.querySelector('#sp-gold').value, DEFAULT_SPREADS.gold),
+          silver: U.num(root.querySelector('#sp-silver').value, DEFAULT_SPREADS.silver),
+          platinum: U.num(root.querySelector('#sp-platinum').value, DEFAULT_SPREADS.platinum),
+          palladium: U.num(root.querySelector('#sp-palladium').value, DEFAULT_SPREADS.palladium),
+          baseMode: root.querySelector('#sp-base-mode').value === 'sge' ? 'sge' : 'intl24'
+        };
+        saveSpreads(next);
+        renderView();
+      };
+      ['#sp-gold', '#sp-silver', '#sp-platinum', '#sp-palladium', '#sp-base-mode'].forEach(function (id) {
+        var el = root.querySelector(id);
+        if (el) el.onchange = syncSpreads;
+      });
+      var btnSpReset = root.querySelector('#btn-spread-reset');
+      if (btnSpReset) {
+        btnSpReset.onclick = function () {
+          saveSpreads(Object.assign({}, DEFAULT_SPREADS));
+          U.toast('已恢复默认回购点差', 'info');
+          renderView();
+        };
+      }
+    }
+    root.querySelectorAll('.spot-tile .act-use-buyback').forEach(function (btn) {
+      btn.onclick = function () {
+        var tile = btn.closest('.spot-tile');
+        if (!tile) return;
+        var metalKey = tile.getAttribute('data-metal');
+        var buyback = U.num(tile.getAttribute('data-buyback'), 0);
+        var lbl = tile.getAttribute('data-label') || '';
+        var selStEl = root.querySelector('#est-strategy');
+        var inpBaseEl = root.querySelector('#est-base-override');
+        if (!selStEl || !inpBaseEl) {
+          U.toast('请先在专业模式配置至少一条算价公式', 'info');
+          return;
+        }
+        // Pick matching strategy for that metal if available (prefer gram-based spot or futures)
+        var matched = strategies.find(function (s) {
+          var mm = U.METAL_META[s.metal_symbol];
+          return mm && mm.metal === metalKey;
+        });
+        if (matched && selStEl.value !== matched.id) {
+          selStEl.value = matched.id;
+          selStEl.dispatchEvent(new Event('change'));
+        }
+        // If matched strategy uses AG0 (元/千克), multiply gram price by 1000 so unit stays exact!
+        var activeSt = strategies.find(function (s) { return s.id === selStEl.value; });
+        var injectVal = (activeSt && activeSt.price_source !== 'manual' && activeSt.metal_symbol === 'AG0')
+          ? U.round2(buyback * 1000)
+          : buyback;
+        inpBaseEl.value = injectVal;
+        inpBaseEl.dispatchEvent(new Event('input'));
+        inpBaseEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        U.toast('已将 ' + lbl + ' 本店参考回购价 ¥' + U.fmtPrice(buyback, 2) + '/克 带入估价器', 'success');
+      };
+    });
 
     // Bind category filter tabs & quote card clicks
     root.querySelectorAll('#mk-cat-tabs .seg-btn').forEach(function (btn) {
@@ -660,8 +950,9 @@
           inpBaseOv.placeholder = '默认 ' + st.custom_base_price + ' ' + uStr;
         } else {
           var qNow = getQuote(st.metal_symbol);
-          lblBaseOv.textContent = '基准牌价（默认实时 ' + st.metal_symbol + ' ' + (qNow ? qNow.price : '') + '，可手填水贝/融通金牌价）';
-          inpBaseOv.placeholder = '留空按实时 ' + st.metal_symbol + ' (' + (qNow ? (qNow.price + ' ' + qNow.unit) : '') + ')';
+          var sLbl = U.isSpotSymbol(st.metal_symbol) ? ((U.METAL_META[st.metal_symbol] && U.METAL_META[st.metal_symbol].short) || st.metal_symbol) : st.metal_symbol;
+          lblBaseOv.textContent = '基准牌价（默认实时 ' + sLbl + ' ' + (qNow ? qNow.price : '') + '，可手填门店/水贝牌价）';
+          inpBaseOv.placeholder = '留空按实时 ' + sLbl + ' (' + (qNow ? (qNow.price + ' ' + qNow.unit) : '') + ')';
         }
       }
       var wt = U.num(inpWt.value, 0);
@@ -748,6 +1039,9 @@
     fetchQuotes: fetchQuotes,
     getQuote: getQuote,
     getAllQuotes: getAllQuotes,
+    getSpotQuotes: getSpotQuotes,
+    getFx: getFx,
+    getAllPricingQuotes: getAllPricingQuotes,
     renderTicker: renderTicker,
     renderMobileMiniTicker: renderMobileMiniTicker,
     renderView: renderView,

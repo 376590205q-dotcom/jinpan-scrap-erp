@@ -44,11 +44,11 @@
       large: true,
       bodyHtml:
         '<div class="form-grid-2">' +
-          '<div class="field form-span-full"><label>策略名称 *</label><input type="text" id="st-name" value="' + U.escHtml(st.name) + '" placeholder="如：镀金芯片 · 沪金94折 或 水贝融通金自填价策略"></div>' +
+          '<div class="field form-span-full"><label>策略名称 *</label><input type="text" id="st-name" value="' + U.escHtml(st.name) + '" placeholder="如：镀金芯片 · 国际金24h 94折 或 水贝自填牌价策略"></div>' +
           '<div class="field"><label>基准价来源 *</label>' +
             '<select id="st-source">' +
-              '<option value="futures" ' + (!isManualInit ? 'selected' : '') + '>挂钩国内期货主连（实时联动）</option>' +
-              '<option value="manual" ' + (isManualInit ? 'selected' : '') + '>手动自定义牌价（如融通金/水贝/厂价）</option>' +
+              '<option value="futures" ' + (!isManualInit ? 'selected' : '') + '>挂钩实时行情（24h现货 / 上金所 / 国内期货）</option>' +
+              '<option value="manual" ' + (isManualInit ? 'selected' : '') + '>手动自定义牌价（如水贝/冶炼厂/门店当日价）</option>' +
             '</select>' +
           '</div>' +
           '<div class="field"><label>关联默认货区</label>' +
@@ -56,16 +56,24 @@
               zones.map(function (z) { return '<option value="' + U.escHtml(z.name) + '" ' + (st.zone_name === z.name ? 'selected' : '') + '>' + U.escHtml(z.name) + '</option>'; }).join('') +
             '</select>' +
           '</div>' +
-          '<div class="field form-span-full ' + (isManualInit ? 'hidden' : '') + '" id="st-futures-wrap"><label>挂钩国内期货主连 (10大沪/广金属) *</label>' +
+          '<div class="field form-span-full ' + (isManualInit ? 'hidden' : '') + '" id="st-futures-wrap"><label>挂钩实时基准行情（24h国际折算 / 上金所现货 / 国内10大期货）*</label>' +
             '<select id="st-metal">' +
-              Object.keys(U.METAL_META).map(function (sym) {
-                var m = U.METAL_META[sym];
-                return '<option value="' + sym + '" ' + (st.metal_symbol === sym ? 'selected' : '') + '>' + sym + ' ' + m.name + ' (' + m.exchange + ' ' + m.unit + ')</option>';
-              }).join('') +
+              '<optgroup label="24小时国际现货折算 &amp; 上金所现货（收盘不断档 · 无期货升水）">' +
+                Object.keys(U.SPOT_METAL_META).map(function (sym) {
+                  var m = U.SPOT_METAL_META[sym];
+                  return '<option value="' + sym + '" ' + (st.metal_symbol === sym ? 'selected' : '') + '>' + m.name + ' (' + m.exchange + ' ' + m.unit + ')</option>';
+                }).join('') +
+              '</optgroup>' +
+              '<optgroup label="国内 10 大金属期货主连（上期所 / 广期所）">' +
+                Object.keys(U.FUTURES_METAL_META).map(function (sym) {
+                  var m = U.FUTURES_METAL_META[sym];
+                  return '<option value="' + sym + '" ' + (st.metal_symbol === sym ? 'selected' : '') + '>' + sym + ' ' + m.name + ' (' + m.exchange + ' ' + m.unit + ')</option>';
+                }).join('') +
+              '</optgroup>' +
             '</select>' +
           '</div>' +
           '<div class="field ' + (!isManualInit ? 'hidden' : '') + '" id="st-manual-price-wrap"><label>自定义基准牌价 *</label>' +
-            '<input type="number" step="0.01" id="st-custom-price" value="' + (st.custom_base_price || '') + '" placeholder="如：782.00（融通金/水贝/冶炼厂牌价）">' +
+            '<input type="number" step="0.01" id="st-custom-price" value="' + (st.custom_base_price || '') + '" placeholder="如：782.00（水贝/冶炼厂/门店当日牌价）">' +
           '</div>' +
           '<div class="field ' + (!isManualInit ? 'hidden' : '') + '" id="st-manual-unit-wrap"><label>牌价计价单位</label>' +
             '<select id="st-custom-unit">' +
@@ -134,9 +142,10 @@
           var q = Market.getQuote(d.metal_symbol);
           var rNorm = U.calcStrategyPrice(d, q, d.default_grade, 'normal');
           var rVip = U.calcStrategyPrice(d, q, d.default_grade, 'vip');
+          var mMeta = U.METAL_META[d.metal_symbol] || {};
           var baseLabel = d.price_source === 'manual'
             ? ('自填牌价 = ' + U.fmtPrice(rNorm.base_price, 2) + ' ' + rNorm.base_unit)
-            : ('当前主连 ' + d.metal_symbol + ' = ' + U.fmtPrice(q.price, 2) + ' ' + q.unit);
+            : ('当前基准 ' + (mMeta.short || d.metal_symbol) + ' = ' + U.fmtPrice(q.price, 2) + ' ' + q.unit);
           root.querySelector('#st-live-preview').innerHTML =
             '<div class="flex-between">' +
               '<div><div style="font-size:12px;color:#CBD5E1;">' + baseLabel + ' · 默认品位 ' + d.default_grade + (d.grade_unit === 'pct' ? '%' : 'g/kg') + '</div>' +
@@ -175,17 +184,29 @@
     var boss = State.isBoss();
     var canSeeCost = State.getPerms().can_view_cost_strategy;
     var strategies = State.getStrategies(boss);
-    var quotes = Market.getAllQuotes();
+    var spotQuotes = Market.getSpotQuotes ? Market.getSpotQuotes() : [];
+    var futuresQuotes = Market.getAllQuotes();
+    var bannerQuotes = [];
+    ['XAU_CNY', 'SGE_AU9999', 'XAG_CNY', 'XPD_CNY'].forEach(function (sym) {
+      var sq = spotQuotes.find(function (x) { return x.symbol === sym; });
+      if (sq) bannerQuotes.push(sq);
+    });
+    ['AU0', 'AG0', 'CU0', 'SN0'].forEach(function (sym) {
+      var fq = futuresQuotes.find(function (x) { return x.symbol === sym; });
+      if (fq) bannerQuotes.push(fq);
+    });
+    if (!bannerQuotes.length) bannerQuotes = futuresQuotes;
 
     var quoteBanner =
       '<div class="kpi-grid">' +
-        quotes.map(function (q) {
+        bannerQuotes.map(function (q) {
           var cls = q.change > 0 ? 'up' : (q.change < 0 ? 'down' : 'flat');
           var isBase = U.isBaseMetal(q.symbol);
-          return '<div class="kpi-card" style="--kpi-accent:#D4A648;">' +
-            '<div class="kpi-label"><span>' + U.escHtml(q.name) + ' (' + q.symbol + ')</span><span class="' + cls + '">' + (q.change >= 0 ? '+' : '') + q.change_pct.toFixed(2) + '%</span></div>' +
+          var isSpot = U.isSpotSymbol(q.symbol);
+          return '<div class="kpi-card" style="--kpi-accent:' + (isSpot ? '#0D9488' : '#D4A648') + ';">' +
+            '<div class="kpi-label"><span>' + U.escHtml(q.short || q.name) + (isSpot ? ' · 现货' : (' (' + q.symbol + ')')) + '</span><span class="' + cls + '">' + (q.change >= 0 ? '+' : '') + q.change_pct.toFixed(2) + '%</span></div>' +
             '<div class="kpi-value ' + cls + '">' + U.fmtPrice(q.price, (isBase || q.symbol === 'AG0') ? 0 : 2) + ' <span style="font-size:12px;font-weight:500;color:#64748B;">' + q.unit + '</span></div>' +
-            '<div class="kpi-sub">折合 ' + (isBase ? (U.fmtMoney(q.per_kg) + '/kg') : (U.fmtMoney(q.per_gram) + '/g')) + '</div>' +
+            '<div class="kpi-sub">' + (isSpot ? (q.exchange + (q.usd_oz ? (' · $' + U.fmtPrice(q.usd_oz, 0) + '/oz') : '')) : ('折合 ' + (isBase ? (U.fmtMoney(q.per_kg) + '/kg') : (U.fmtMoney(q.per_gram) + '/g')))) + '</div>' +
           '</div>';
         }).join('') +
       '</div>';
@@ -206,7 +227,7 @@
               '<div class="form-grid-3">' +
                 '<div class="field"><label>选择公司报价策略</label><select id="sc-strat">' +
                   activeStrats.map(function (s) {
-                    var tag = s.price_source === 'manual' ? '自填价' : s.metal_symbol;
+                    var tag = s.price_source === 'manual' ? '自填价' : (U.isSpotSymbol(s.metal_symbol) ? ((U.METAL_META[s.metal_symbol] && U.METAL_META[s.metal_symbol].short) || s.metal_symbol) : s.metal_symbol);
                     return '<option value="' + s.id + '">[' + tag + '] ' + U.escHtml(s.name) + ' (' + U.escHtml(s.zone_name) + ')</option>';
                   }).join('') +
                 '</select></div>' +
@@ -236,7 +257,7 @@
               var pVip = (isRedacted && typeof s.ref_price_vip === 'number') ? s.ref_price_vip : U.calcStrategyPrice(s, q, s.default_grade, 'vip').unit_price_per_kg;
               return '<tr>' +
                 '<td><b>' + U.escHtml(s.name) + '</b></td>' +
-                '<td><span class="badge badge-navy">' + s.metal_symbol + '</span></td>' +
+                '<td>' + (s.price_source === 'manual' ? '<span class="badge badge-gold">自填牌价</span>' : U.isSpotSymbol(s.metal_symbol) ? ('<span class="badge badge-teal">' + U.escHtml((U.METAL_META[s.metal_symbol] && U.METAL_META[s.metal_symbol].short) || s.metal_symbol) + '</span>') : ('<span class="badge badge-navy">' + s.metal_symbol + '</span>')) + '</td>' +
                 '<td>' + U.escHtml(s.zone_name) + '</td>' +
                 '<td class="num">' + s.default_grade + (s.grade_unit === 'pct' ? '%' : 'g/kg') + '</td>' +
                 '<td class="num text-right text-bold">' + U.fmtMoney(pNorm) + '/kg</td>' +
@@ -314,8 +335,12 @@
       var rV = U.calcStrategyPrice(s, q, s.default_grade, 'vip');
       var unitTxt = s.grade_unit === 'pct' ? '%' : 'g/kg';
       var isMan = s.price_source === 'manual';
+      var isSpot = U.isSpotSymbol(s.metal_symbol);
+      var mInfo = U.METAL_META[s.metal_symbol] || {};
       var srcBadge = isMan
         ? ('<span class="badge badge-gold">自填 ' + U.fmtPrice(rN.base_price, s.custom_base_unit === 'per_ton' ? 0 : 2) + rN.base_unit.replace('元', '') + '</span>')
+        : isSpot
+        ? ('<span class="badge badge-teal">' + U.escHtml(mInfo.short || s.metal_symbol) + '</span>')
         : ('<span class="badge badge-navy">' + s.metal_symbol + '</span>');
       return '<tr>' +
         '<td><b>' + U.escHtml(s.name) + '</b><div style="font-size:11.5px;color:#64748B;">' + U.escHtml(s.notes || '') + '</div></td>' +
@@ -337,7 +362,7 @@
       quoteBanner +
       '<div class="card">' +
         '<div class="card-header">' +
-          '<div class="card-title">' + U.icon('sliders', 16) + ' 算价公式配置中心（支持国内期货联动 或 手动自填牌价）</div>' +
+          '<div class="card-title">' + U.icon('sliders', 16) + ' 算价公式配置中心（支持 24h现货 / 国内期货 / 手动自填牌价）</div>' +
           (boss ? '<button class="btn btn-gold btn-sm" id="btn-add-strategy">' + U.icon('plus', 14) + ' 新增算价公式</button>' : '') +
         '</div>' +
         '<div class="table-wrap"><table class="data-table">' +

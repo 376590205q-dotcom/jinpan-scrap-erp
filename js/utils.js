@@ -18,7 +18,7 @@
     { name: '靛青蓝', symbol: '❖', accent: '#4F46E5', bg: '#EEF2FF', border: '#A5B4FC', title: '#4338CA', value: '#312E81', sub: '#3730A3' }
   ];
 
-  var METAL_META = {
+  var FUTURES_METAL_META = {
     AU0: { symbol: 'AU0', name: '沪金主连', short: '沪金', metal: 'gold', category: 'precious', exchange: '上期所', unit: '元/克' },
     AG0: { symbol: 'AG0', name: '沪银主连', short: '沪银', metal: 'silver', category: 'precious', exchange: '上期所', unit: '元/千克' },
     CU0: { symbol: 'CU0', name: '沪铜主连', short: '沪铜', metal: 'copper', category: 'base', exchange: '上期所', unit: '元/吨' },
@@ -31,8 +31,20 @@
     PB0: { symbol: 'PB0', name: '沪铅主连', short: '沪铅', metal: 'lead', category: 'base', exchange: '上期所', unit: '元/吨' }
   };
 
+  var SPOT_METAL_META = {
+    XAU_CNY: { symbol: 'XAU_CNY', name: '国际现货金 (24h)', short: '国际金24h', metal: 'gold', category: 'spot', exchange: '伦敦金折算', unit: '元/克', is_24h: true },
+    XAG_CNY: { symbol: 'XAG_CNY', name: '国际现货银 (24h)', short: '国际银24h', metal: 'silver', category: 'spot', exchange: '伦敦银折算', unit: '元/克', is_24h: true },
+    XPT_CNY: { symbol: 'XPT_CNY', name: '国际现货铂 (24h)', short: '国际铂24h', metal: 'platinum', category: 'spot', exchange: '伦敦铂折算', unit: '元/克', is_24h: true },
+    XPD_CNY: { symbol: 'XPD_CNY', name: '国际现货钯 (24h)', short: '国际钯24h', metal: 'palladium', category: 'spot', exchange: '伦敦钯折算', unit: '元/克', is_24h: true },
+    SGE_AU9999: { symbol: 'SGE_AU9999', name: '上金所现货金 (Au99.99)', short: '上金所金', metal: 'gold', category: 'spot', exchange: '上金所', unit: '元/克', is_24h: false },
+    SGE_AGTD: { symbol: 'SGE_AGTD', name: '上金所现货银 (Ag T+D)', short: '上金所银', metal: 'silver', category: 'spot', exchange: '上金所', unit: '元/克', is_24h: false }
+  };
+
+  var METAL_META = Object.assign({}, FUTURES_METAL_META, SPOT_METAL_META);
+
   var BASE_METALS = { CU0: 1, SN0: 1, AL0: 1, NI0: 1, ZN0: 1, PB0: 1 };
   function isBaseMetal(sym) { return !!BASE_METALS[String(sym || '').toUpperCase()]; }
+  function isSpotSymbol(sym) { return !!SPOT_METAL_META[String(sym || '').toUpperCase()]; }
   function isWeightUnit(unit) { return unit === 'kg' || unit === 'g' || unit === 't' || unit === 'jin' || unit === '斤'; }
 
   function getZoneTheme(idx) {
@@ -172,7 +184,7 @@
 
   /**
    * Pricing Strategy Formula Engine — Supports BOTH Live Domestic Futures AND Manual Custom Base Price
-   * Also supports optional 5th param `overrideBasePrice` for on-the-fly order override (e.g. 水贝/融通金牌价)
+   * Also supports optional 5th param `overrideBasePrice` for on-the-fly order override (e.g. 水贝/门店牌价)
    */
   function calcStrategyPrice(strategy, quote, gradeInput, clientTier, overrideBasePrice) {
     if (!strategy) {
@@ -986,8 +998,11 @@
 
   JinPan.Utils = {
     ZONE_THEMES: ZONE_THEMES,
+    FUTURES_METAL_META: FUTURES_METAL_META,
+    SPOT_METAL_META: SPOT_METAL_META,
     METAL_META: METAL_META,
     isBaseMetal: isBaseMetal,
+    isSpotSymbol: isSpotSymbol,
     isWeightUnit: isWeightUnit,
     calcQtyForAmount: calcQtyForAmount,
     unitPriceLabel: unitPriceLabel,

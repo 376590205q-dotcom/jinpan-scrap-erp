@@ -335,7 +335,7 @@
 
     var stratOpts = '<option value="">— 直接协商定价（不套公式）—</option>' + strategies.map(function (s) {
       var sel = editRec && editRec.strategy_id === s.id;
-      var tag = s.price_source === 'manual' ? '自填价' : s.metal_symbol;
+      var tag = s.price_source === 'manual' ? '自填价' : (U.isSpotSymbol(s.metal_symbol) ? ((U.METAL_META[s.metal_symbol] && U.METAL_META[s.metal_symbol].short) || s.metal_symbol) : s.metal_symbol);
       return '<option value="' + s.id + '" ' + (sel ? 'selected' : '') + '>[' + tag + '] ' + U.escHtml(s.name) + '</option>';
     }).join('');
 
@@ -492,9 +492,9 @@
 
           // Optional Formula Pricing (Pro + Scrap — Supports Futures OR Manual Base Price Override)
           (isPro && !isInv ? (
-            '<div class="field"><label>算价公式（期货 / 自填价）</label><select id="dr-strategy">' + stratOpts + '</select></div>' +
+            '<div class="field"><label>算价公式（24h现货 / 期货 / 自填价）</label><select id="dr-strategy">' + stratOpts + '</select></div>' +
             '<div class="field"><label id="dr-grade-lbl">含金属量 / 折算比例</label><input type="number" step="0.01" id="dr-grade" placeholder="套公式时填写" value="' + (editRec && editRec.metal_grade ? editRec.metal_grade : '') + '"></div>' +
-            '<div class="field form-span-full hidden" id="dr-base-ov-wrap"><label id="dr-base-ov-lbl">手填基准牌价（留空默认取期货实时价，可手改水贝/融通金牌价）</label><input type="number" step="0.01" id="dr-base-ov" placeholder="留空按实时主连或公式设定价自动算"></div>'
+            '<div class="field form-span-full hidden" id="dr-base-ov-wrap"><label id="dr-base-ov-lbl">手填基准牌价（留空默认取实时行情，可手改门店/水贝牌价）</label><input type="number" step="0.01" id="dr-base-ov" placeholder="留空按实时行情或公式设定价自动算"></div>'
           ) : '') +
 
           '<div class="field ' + (state.lumpSum ? 'hidden' : '') + '" id="dr-price-wrap">' +
@@ -791,8 +791,9 @@
               fBaseOv.placeholder = '默认 ' + st.custom_base_price + ' ' + uLbl;
             } else {
               var qCur = JinPan.Market ? JinPan.Market.getQuote(st.metal_symbol) : null;
-              fBaseOvLbl.textContent = '临时手填基准价（留空按实时 ' + st.metal_symbol + (qCur ? (' ' + qCur.price + qCur.unit) : '') + '，可填水贝/融通金牌价）';
-              fBaseOv.placeholder = '留空默认按实时 ' + st.metal_symbol + ' 自动算';
+              var symLabel = U.isSpotSymbol(st.metal_symbol) ? ((U.METAL_META[st.metal_symbol] && U.METAL_META[st.metal_symbol].short) || st.metal_symbol) : st.metal_symbol;
+              fBaseOvLbl.textContent = '临时手填基准价（留空按实时 ' + symLabel + (qCur ? (' ' + qCur.price + qCur.unit) : '') + '，可填水贝/门店回购价）';
+              fBaseOv.placeholder = '留空默认按实时 ' + symLabel + ' 自动算';
             }
           }
           if (forceDefault && (!fGrade.value || forceDefault === 'force')) fGrade.value = st.default_grade;
