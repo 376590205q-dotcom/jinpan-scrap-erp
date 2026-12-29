@@ -1,5 +1,5 @@
 /* ==========================================================================
-   金算盘 Pro v4.0 — Commercial App Bootstrap, Auth Gate, Router & Shell
+   金算盘 Pro v5.3.0 — Commercial App Bootstrap, Auth Gate, Router & Shell
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -209,10 +209,10 @@
               '<div><h1>金算盘 Pro</h1><div class="sub">通用商业收货与库存云台账 · 双端同步</div></div>' +
             '</div>' +
             '<ul class="auth-features">' +
-              '<li><span class="feat-dot">' + U.icon('zap', 13) + '</span><span><b>极简工作台 · 5秒开单</b>：按斤/公斤/颗/盘/统货一口价随心记，支持现场拍照留底与高清微信凭证。</span></li>' +
-              '<li><span class="feat-dot">' + U.icon('trend', 13) + '</span><span><b>10 大国内金属主连行情</b>：沪金/沪银/沪铜/沪锡/沪铝/沪镍/沪锌/沪铅/广期钯铂实时盘面与 30 日走势。</span></li>' +
-              '<li><span class="feat-dot">' + U.icon('layers', 13) + '</span><span><b>一键切换专业模式</b>：按需解锁二手电子 IC/阻容分批出库、多门店员工分权防泄密与大盘算价公式。</span></li>' +
-              '<li><span class="feat-dot">' + U.icon('shield', 13) + '</span><span><b>免费试用 ' + trialDays + ' 天</b>：到期历史账本默认保留 90 天安全可查可导出，输入激活码立即续期，双端云同步。</span></li>' +
+              '<li><span class="feat-dot">' + U.icon('zap', 13) + '</span><span><b>极简工作台 · 5秒开单</b>：按斤/公斤/颗/盘/一口价随心记，支持拍照留底与高清微信凭证。</span></li>' +
+              '<li><span class="feat-dot">' + U.icon('trend', 13) + '</span><span><b>24h现货 + 10大国内期货</b>：国际金/银/铂/钯折算人民币收盘不断档、上金所现货及本店回购点差。</span></li>' +
+              '<li><span class="feat-dot">' + U.icon('layers', 13) + '</span><span><b>一键切换专业模式</b>：按需开启极简算价公式、二手电子 IC/阻容分批出库与多店分权防泄密。</span></li>' +
+              '<li><span class="feat-dot">' + U.icon('shield', 13) + '</span><span><b>免费注册试用 ' + trialDays + ' 天</b>：到期历史账本默认保留 90 天可查可导出，输激活码 1 秒续期，双端同步。</span></li>' +
             '</ul>' +
           '</div>' +
           (showDemo ? (
@@ -237,44 +237,44 @@
           '<div class="auth-cloud-badge mb-12">' + cloudBadge + '</div>' +
           '<div class="auth-tabs">' +
             '<button class="auth-tab ' + (mode === 'login' ? 'active' : '') + '" data-mode="login">账号登录</button>' +
-            (allowReg ? ('<button class="auth-tab ' + (mode === 'register' ? 'active' : '') + '" data-mode="register">免费试用 ' + trialDays + ' 天</button>') : '') +
+            (allowReg ? ('<button class="auth-tab ' + (mode === 'register' ? 'active' : '') + '" data-mode="register">免费注册试用 ' + trialDays + ' 天</button>') : '') +
           '</div>' +
 
           (mode === 'login' ? (
             '<form id="login-form">' +
               '<div class="field mb-12"><label>企业号 / 账套码' + (showDemo ? '（演示码 DEMO2026）' : '') + '</label><input type="text" id="lg-code" value="' + (showDemo ? 'DEMO2026' : '') + '" placeholder="输入专属企业号" required></div>' +
-              '<div class="field mb-12"><label>登录账号</label><input type="text" id="lg-user" value="' + (showDemo ? 'boss' : '') + '" placeholder="输入登录账号" required></div>' +
+              '<div class="field mb-12"><label>登录账号 / 手机号</label><input type="text" id="lg-user" value="' + (showDemo ? 'boss' : '') + '" placeholder="输入登录账号或手机号" required></div>' +
               '<div class="field mb-12"><label>登录密码</label><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required></div>' +
               '<button type="submit" class="btn btn-primary btn-lg" style="width:100%;">登录工作台</button>' +
               (showDemo ? (
                 '<div class="mobile-demo-cta">' +
-                  '<div class="mdc-divider"><span>或免注册先体验</span></div>' +
-                  '<button type="button" class="btn btn-gold btn-lg" data-demo-user="boss" style="width:100%;">一键逛本地演示沙盒 →</button>' +
+                  '<div class="mdc-divider"><span>或免注册直接试玩</span></div>' +
+                  '<button type="button" class="btn btn-gold btn-lg" data-demo-user="boss" style="width:100%;">立即体验本地演示沙盒 →</button>' +
                 '</div>'
               ) : '') +
               '<div class="legal-agree-hint">登录即代表同意 <a href="javascript:void(0)" class="act-open-terms">《服务协议与免责》</a> 及 <a href="javascript:void(0)" class="act-open-privacy">《隐私指引》</a></div>' +
             '</form>'
           ) : (
             '<form id="register-form">' +
+              '<div class="reg-fast-tip">3 步 10 秒建账 · 注册即送 <b>' + trialDays + ' 天</b> 全功能免费试用</div>' +
               '<div class="field mb-12"><label>档口 / 企业名称 *</label><input type="text" id="rg-company" placeholder="如：旺达金属回收 / 鑫源电子" required></div>' +
-              '<div class="field mb-12"><label>主营业务类型 *</label>' +
-                '<select id="rg-industry">' +
-                  '<option value="both" selected>通用收货（废品 / 金属 / 尾货）</option>' +
-                  '<option value="inventory">二手电子库存（IC / 阻容 / 呆滞）</option>' +
-                  '<option value="scrap">废品与金属回收（铜铝锡 / 贵金属）</option>' +
-                '</select>' +
-              '</div>' +
-              '<div class="form-grid-2 mb-12">' +
-                '<div class="field"><label>自定义企业号（选填）</label><input type="text" id="rg-code" placeholder="留空自动生成"></div>' +
-                '<div class="field"><label>老板称呼 *</label><input type="text" id="rg-name" placeholder="如：张总" required></div>' +
-              '</div>' +
-              '<div class="form-grid-2 mb-12">' +
-                '<div class="field"><label>登录账号 *</label><input type="text" id="rg-user" value="boss" required></div>' +
-                '<div class="field"><label>登录密码 *</label><input type="password" id="rg-pwd" placeholder="至少6位" required></div>' +
-              '</div>' +
-              '<div class="field mb-12"><label>联系电话（印在收货凭证落款）</label><input type="text" id="rg-phone" placeholder="手机号"></div>' +
+              '<div class="field mb-12"><label>手机号 / 登录账号 *</label><input type="text" id="rg-user" placeholder="填手机号或字母数字（用于登录）" required></div>' +
+              '<div class="field mb-12"><label>设置登录密码 *</label><input type="password" id="rg-pwd" placeholder="至少 4 位，建议好记的密码" required></div>' +
+              '<details class="reg-more-opts mb-12">' +
+                '<summary>选填：自定义企业号 / 老板称呼</summary>' +
+                '<div class="form-grid-2 mt-8">' +
+                  '<div class="field"><label>自定义企业号</label><input type="text" id="rg-code" placeholder="留空自动生成"></div>' +
+                  '<div class="field"><label>老板称呼</label><input type="text" id="rg-name" placeholder="默认：老板"></div>' +
+                '</div>' +
+              '</details>' +
               '<label class="legal-agree-row"><input type="checkbox" id="rg-agree" required><span>我已满 18 周岁用于商业记账，同意 <a href="javascript:void(0)" class="act-open-terms">《用户服务协议与免责声明》</a>（含加粗的<b>责任上限、停服退费、卡密及管辖条款</b>）与 <a href="javascript:void(0)" class="act-open-privacy">《隐私指引》</a></span></label>' +
-              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">免费开通专属账本（试 ' + trialDays + ' 天）</button>' +
+              '<button type="submit" class="btn btn-gold btn-lg" style="width:100%;">免费注册并试用 ' + trialDays + ' 天</button>' +
+              (showDemo ? (
+                '<div class="mobile-demo-cta">' +
+                  '<div class="mdc-divider"><span>想先免注册逛逛？</span></div>' +
+                  '<button type="button" class="btn btn-outline btn-lg" data-demo-user="boss" style="width:100%;">进入本地演示沙盒 →</button>' +
+                '</div>'
+              ) : '') +
             '</form>'
           )) +
 
@@ -330,19 +330,50 @@
           U.toast('请先勾选同意《用户服务协议与免责声明》', 'warn');
           return;
         }
+        var companyVal = authEl.querySelector('#rg-company').value.trim();
+        var userVal = authEl.querySelector('#rg-user').value.trim();
         var pwd = authEl.querySelector('#rg-pwd').value;
-        if (pwd.length < 4) { U.toast('密码至少4位', 'warn'); return; }
+        var codeEl = authEl.querySelector('#rg-code');
+        var nameEl = authEl.querySelector('#rg-name');
+        if (!companyVal) { U.toast('请填写档口或企业名称', 'warn'); return; }
+        if (!userVal) { U.toast('请填写手机号或登录账号', 'warn'); return; }
+        if (pwd.length < 4) { U.toast('登录密码至少 4 位', 'warn'); return; }
+        var isPhone = /^1\d{10}$/.test(userVal);
         Api.register({
-          company_name: authEl.querySelector('#rg-company').value.trim(),
-          invite_code: authEl.querySelector('#rg-code').value.trim(),
-          display_name: authEl.querySelector('#rg-name').value.trim(),
-          username: authEl.querySelector('#rg-user').value.trim(),
+          company_name: companyVal,
+          invite_code: codeEl ? codeEl.value.trim() : '',
+          display_name: (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : '老板',
+          username: userVal,
           password: pwd,
-          phone: authEl.querySelector('#rg-phone').value.trim(),
-          industry_mode: authEl.querySelector('#rg-industry') ? authEl.querySelector('#rg-industry').value : 'both'
+          phone: isPhone ? userVal : '',
+          industry_mode: 'both'
         }).then(function (res) {
-          U.toast('企业账本开通成功！邀请码：' + (res.code || (res.tenant && res.tenant.invite_code)), 'success');
+          var newCode = res.code || (res.tenant && res.tenant.invite_code) || '';
           enterMainApp();
+          if (newCode) {
+            setTimeout(function () {
+              U.openModal({
+                title: '开通成功 · 请截图或复制您的登录凭证',
+                bodyHtml:
+                  '<div class="notice-banner notice-gold" style="margin-bottom:12px;">' +
+                    '<span>已赠送 <b>' + trialDays + ' 天</b> 全功能免费试用！电脑和手机均用以下信息同步登录：</span>' +
+                  '</div>' +
+                  '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;font-size:14px;line-height:2;">' +
+                    '<div>企业号 / 账套码：<b class="num" style="color:#0F1E36;font-size:16px;">' + U.escHtml(newCode) + '</b></div>' +
+                    '<div>老板登录账号：<b class="num">' + U.escHtml(userVal) + '</b></div>' +
+                  '</div>',
+                footerHtml:
+                  '<button type="button" class="btn btn-outline" id="reg-ok-copy">一键复制信息</button>' +
+                  '<button type="button" class="btn btn-gold" id="reg-ok-go">立即开始记账 →</button>',
+                onMount: function (mr) {
+                  mr.querySelector('#reg-ok-copy').onclick = function () {
+                    JinPan.Bridge.copyText('金算盘Pro 登录信息\n企业号：' + newCode + '\n账号：' + userVal + '\n网址：https://jinpan-pro.github.io/');
+                  };
+                  mr.querySelector('#reg-ok-go').onclick = U.closeModal;
+                }
+              });
+            }, 250);
+          }
         }).catch(function (err) { U.toast(err.message, 'error'); });
       };
     }
@@ -820,11 +851,59 @@
     bindGlobalShellEvents();
     registerServiceWorker();
 
+    var urlAction = '';
+    try {
+      var sp = new URLSearchParams(global.location.search || '');
+      urlAction = (sp.get('action') || sp.get('tab') || '').toLowerCase();
+      if (sp.get('demo') === '1') urlAction = 'demo';
+      if (urlAction && global.history && global.history.replaceState) {
+        sp.delete('action');
+        sp.delete('tab');
+        sp.delete('demo');
+        var restQs = sp.toString();
+        var cleanUrl = global.location.pathname + (restQs ? ('?' + restQs) : '') + (global.location.hash || '');
+        global.history.replaceState(null, '', cleanUrl);
+      }
+    } catch (e) {}
+
     Promise.all([
       Api.detectCloudServer().catch(function () {}),
       Api.fetchPlatformPublic().catch(function () {})
     ]).then(function () {
       var sess = State.getSession();
+      var hasRealUser = !!(sess && State.getCurrentUser() && !State.isDemoSandbox());
+
+      if (urlAction === 'register') {
+        if (hasRealUser) {
+          enterMainApp();
+          U.toast('您当前已登录正式账本；如需新开其他企业账本，请先退出当前账号', 'info');
+        } else {
+          if (sess) State.clearSession();
+          renderAuthScreen('register');
+        }
+        return;
+      }
+
+      if (urlAction === 'demo') {
+        Api.login('DEMO2026', 'boss', '123456').then(function () {
+          U.toast('已进入本地独立演示沙盒（数据仅存本机）', 'success');
+          enterMainApp();
+        }).catch(function () {
+          renderAuthScreen('login');
+        });
+        return;
+      }
+
+      if (urlAction === 'login') {
+        if (hasRealUser) {
+          enterMainApp();
+        } else {
+          if (sess) State.clearSession();
+          renderAuthScreen('login');
+        }
+        return;
+      }
+
       if (sess && State.getCurrentUser()) {
         enterMainApp();
       } else {
