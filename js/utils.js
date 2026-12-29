@@ -118,6 +118,62 @@
     return n.toLocaleString('zh-CN', { minimumFractionDigits: d, maximumFractionDigits: d });
   }
 
+  function fmtQty(v) {
+    var n = round3(num(v, 0));
+    if (Math.abs(n - Math.round(n)) < 0.0005) return Math.round(n).toLocaleString('zh-CN');
+    return Number(n.toFixed(3)).toLocaleString('zh-CN', { maximumFractionDigits: 3 });
+  }
+
+  function getStockStats(r) {
+    var totalQty = round3(Math.max(0, num(r && r.weight_value, 0)));
+    var unit = (r && r.weight_unit) || 'kg';
+    var dispUnit = (unit === 'jin' || unit === '斤') ? '斤' : unit;
+    var logs = Array.isArray(r && r.outbound_logs) ? r.outbound_logs : [];
+    var shipped;
+    var remaining;
+    if (r && r.shipped_qty !== undefined && r.shipped_qty !== null) {
+      shipped = round3(Math.max(0, Math.min(totalQty, num(r.shipped_qty, 0))));
+      remaining = (r.remaining_qty !== undefined && r.remaining_qty !== null)
+        ? round3(Math.max(0, Math.min(totalQty, num(r.remaining_qty, 0))))
+        : round3(Math.max(0, totalQty - shipped));
+      if (Math.abs((shipped + remaining) - totalQty) > 0.002 && totalQty > 0) {
+        remaining = round3(Math.max(0, totalQty - shipped));
+      }
+    } else if (r && r.remaining_qty !== undefined && r.remaining_qty !== null) {
+      remaining = round3(Math.max(0, Math.min(totalQty, num(r.remaining_qty, 0))));
+      shipped = round3(Math.max(0, totalQty - remaining));
+    } else {
+      var done = r && r.stock_status === '已出货';
+      shipped = done ? totalQty : 0;
+      remaining = done ? 0 : totalQty;
+    }
+    var isShippedOut = (r && r.stock_status === '已出货') || (totalQty > 0 && remaining <= 0.0001 && shipped > 0);
+    if (isShippedOut && totalQty > 0) {
+      remaining = 0;
+      shipped = totalQty;
+    }
+    var isPartial = !isShippedOut && shipped > 0.0001 && remaining > 0.0001;
+    var hasOutbound = isShippedOut || isPartial || logs.length > 0;
+    var inStock = !isShippedOut && remaining > 0.0001;
+    var pct = totalQty > 0 ? Math.min(100, Math.max(0, Math.round((shipped / totalQty) * 100))) : (isShippedOut ? 100 : 0);
+    var remRatio = totalQty > 0 ? Math.max(0, Math.min(1, remaining / totalQty)) : (isShippedOut ? 0 : 1);
+    var totalSaleAmt = round2(logs.reduce(function (s, lg) { return s + num(lg && lg.sale_amount, 0); }, 0));
+    return {
+      totalQty: totalQty,
+      shippedQty: shipped,
+      remainingQty: remaining,
+      dispUnit: dispUnit,
+      isShippedOut: isShippedOut,
+      isPartial: isPartial,
+      hasOutbound: hasOutbound,
+      inStock: inStock,
+      pct: pct,
+      remRatio: remRatio,
+      logs: logs,
+      totalSaleAmt: totalSaleAmt
+    };
+  }
+
   function escHtml(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -602,7 +658,7 @@
       if (this.isAndroid() && typeof global.AndroidBridge.getAppInfo === 'function') {
         try { return JSON.parse(global.AndroidBridge.getAppInfo()); } catch (e) {}
       }
-      return { platform: 'web', version: '5.4.0' };
+      return { platform: 'web', version: '5.5.0' };
     },
     setStatusBarStyle: function (darkIcons) {
       if (this.isAndroid() && typeof global.AndroidBridge.setStatusBarStyle === 'function') {
@@ -998,9 +1054,13 @@
   /* ---------- Multi-Sheet Excel (.xls SpreadsheetML) & CSV Exporters ---------- */
   function buildCsvContent(records, storeMap) {
     var lines = [];
-    lines.push('单号,收货日期,业务类型,门店,经手业务员,货区分类,货品名称,料号/型号,品牌,封装规格,批次(DC),成色品质,仓位货架,实收数量/重量,单位,当前剩余库存,折合公斤(kg),单价(元),货款总金额(元),已付金额(元),未结欠款(元),客户名称,客户等级,库存状态,结算状态,价格策略快照,备注');
+    lines.push('单号,收货日期,业务类型,门店,经手业务员,货区分类,货品名称,料号/型号,品牌,封装规格,批次(DC),成色品质,仓位货架,原入库数量,单位,已出库数量,当前剩余库存,折合公斤(kg),单价(元),货款总金额(元),已付金额(元),未结欠款(元),客户名称,客户等级,库存状态,结算状态,出库明细摘要,价格策略快照,备注');
     records.forEach(function (r) {
       var stName = (storeMap && storeMap[r.store_id]) ? storeMap[r.store_id].name : (r.store_id || '');
+      var st = getStockStats(r);
+      var outSummary = st.logs.map(function (lg) {
+        return (lg.date || '') + ' 出' + fmtQty(lg.qty) + st.dispUnit + (lg.buyer ? ('→' + lg.buyer) : '') + (num(lg.sale_amount, 0) > 0 ? ('(¥' + round2(lg.sale_amount) + ')') : '');
+      }).join(' | ');
       lines.push([
         csvEscape(r.id),
         csvEscape(r.receive_date),
@@ -1015,9 +1075,10 @@
         csvEscape(r.date_code || ''),
         csvEscape(r.condition_grade || ''),
         csvEscape(r.warehouse_bin || ''),
-        r.weight_value,
-        csvEscape(r.weight_unit),
-        r.remaining_qty !== undefined ? r.remaining_qty : (r.stock_status === '已出货' ? 0 : r.weight_value),
+        st.totalQty,
+        csvEscape(st.dispUnit),
+        st.shippedQty,
+        st.remainingQty,
         r.weight_kg,
         r.unit_price_per_kg,
         round2(r.amount).toFixed(2),
@@ -1027,6 +1088,7 @@
         csvEscape(r.client_tier === 'vip' ? 'VIP' : '普通'),
         csvEscape(r.stock_status),
         csvEscape(r.settle_status),
+        csvEscape(outSummary),
         csvEscape(r.strategy_snapshot),
         csvEscape(r.notes)
       ].join(','));
@@ -1054,9 +1116,13 @@
 
     var sheet1Rows = records.map(function (r) {
       var stName = (storeMap[r.store_id] && storeMap[r.store_id].name) || '';
+      var st = getStockStats(r);
       return [
         { v: r.id }, { v: r.receive_date }, { v: stName }, { v: r.salesperson_name || '' },
-        { v: r.zone }, { v: r.item_name }, { v: round3(r.weight_kg), t: 'Number' },
+        { v: r.zone }, { v: r.item_name },
+        { v: st.totalQty, t: 'Number' }, { v: st.dispUnit },
+        { v: st.shippedQty, t: 'Number' }, { v: st.remainingQty, t: 'Number' },
+        { v: round3(r.weight_kg), t: 'Number' },
         { v: round2(r.unit_price_per_kg), t: 'Number' }, { v: round2(r.amount), t: 'Number' },
         { v: round2(r.paid_amount), t: 'Number' }, { v: round2(r.debt_amount), t: 'Number' },
         { v: r.client_name || '' }, { v: r.stock_status }, { v: r.settle_status }, { v: r.notes || '' }
@@ -1099,7 +1165,7 @@
       '<Styles>' +
         '<Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#FDE6A4"/><Interior ss:Color="#0F1E36" ss:Pattern="Solid"/></Style>' +
       '</Styles>\n' +
-      buildSheet('收货明细', ['单号', '收货日期', '门店', '业务员', '货区', '货品名称', '折合公斤(kg)', '单价(元/kg)', '货款总额(元)', '已付金额(元)', '未结欠款(元)', '客户', '库存状态', '结算状态', '备注'], sheet1Rows) +
+      buildSheet('收货明细', ['单号', '收货日期', '门店', '业务员', '货区', '货品名称', '原入库量', '单位', '已出库', '在库剩余', '折合公斤(kg)', '单价(元)', '货款总额(元)', '已付金额(元)', '未结欠款(元)', '客户', '库存状态', '结算状态', '备注'], sheet1Rows) +
       buildSheet('收付款流水', ['流水号', '日期', '门店', '资金方向', '客户', '关联单号', '金额(元)', '方式', '操作人', '备注'], sheet2Rows) +
       buildSheet('客户欠款', ['客户名称', '客户等级', '交易笔数', '应付总额(元)', '已付金额(元)', '待结欠款(元)', '逾期笔数'], sheet3Rows) +
       buildSheet('门店业绩', ['门店名称', '收货笔数', '总重量(kg)', '应付总货款(元)', '已付货款(元)', '未结欠款(元)', '出货回款(元)'], sheet4Rows) +
@@ -1125,6 +1191,8 @@
     fmtMoney: fmtMoney,
     fmtWeightShort: fmtWeightShort,
     fmtPrice: fmtPrice,
+    fmtQty: fmtQty,
+    getStockStats: getStockStats,
     escHtml: escHtml,
     highlightMatch: highlightMatch,
     escXml: escXml,

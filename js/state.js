@@ -252,24 +252,30 @@
           business_type: 'inventory', part_number: 'STM32F103C8T6', brand: 'ST 意法', package_type: 'LQFP-48',
           date_code: '2324+', condition_grade: '全新原装', warehouse_bin: 'A1-03',
           receive_date: today, zone: 'IC芯片库存', item_name: 'ST 32位单片机主控IC',
-          weight_value: 2500, weight_unit: 'pcs', weight_kg: 0, shipped_qty: 500, remaining_qty: 2000,
+          weight_value: 5000, weight_unit: 'pcs', weight_kg: 0, shipped_qty: 1000, remaining_qty: 4000,
+          outbound_logs: [
+            { id: 'OB2026122601', date: today, qty: 1000, unit: 'pcs', buyer: '华强北宏达贸易商', sale_amount: 6200, pay_method: '微信转账', notes: '先出1000颗样品批，顺丰发走', operator: '王总', payment_id: '', created_at: now }
+          ],
           strategy_id: '', strategy_snapshot: '', metal_grade: 0,
-          unit_price_per_kg: 4.80, amount: 12000.00, paid_amount: 12000.00, debt_amount: 0,
+          unit_price_per_kg: 4.80, amount: 24000.00, paid_amount: 24000.00, debt_amount: 0,
           client_name: '华强北鑫源电子', client_phone: '13823118899', client_tier: 'vip',
           settle_status: '已结清', stock_status: '部分出货', due_date: today,
-          notes: '整盘原装真空包装，已出500pcs给贸易商，剩余2000pcs在A1-03货架', version: 1, created_at: now, updated_at: now, deleted: 0
+          notes: '整盘原装真空包装，5000颗已出1000颗，余4000颗在A1-03货架', version: 1, created_at: now, updated_at: now, deleted: 0
         },
         {
           id: 'KC202612250002', tenant_id: 'ten_demo', store_id: 'st_sz', salesperson_id: 'usr_sales1', salesperson_name: '李明',
           business_type: 'inventory', part_number: 'RC0603FR-0710KL', brand: 'YAGEO 国巨', package_type: '0603',
           date_code: '2408+', condition_grade: '全新原装', warehouse_bin: 'B2-11',
           receive_date: d1, zone: '阻容感尾货', item_name: '0603 10K 1% 贴片电阻整盘',
-          weight_value: 120, weight_unit: '盘', weight_kg: 0, shipped_qty: 0, remaining_qty: 120,
+          weight_value: 100, weight_unit: '盘', weight_kg: 0, shipped_qty: 50, remaining_qty: 50,
+          outbound_logs: [
+            { id: 'OB2026122501', date: today, qty: 50, unit: '盘', buyer: '赛格老陈电子', sale_amount: 1450, pay_method: '微信转账', notes: '先提50盘现货，余50盘留仓', operator: '李明', payment_id: '', created_at: now }
+          ],
           strategy_id: '', strategy_snapshot: '', metal_grade: 0,
-          unit_price_per_kg: 18.50, amount: 2220.00, paid_amount: 1000.00, debt_amount: 1220.00,
+          unit_price_per_kg: 20.00, amount: 2000.00, paid_amount: 1000.00, debt_amount: 1000.00,
           client_name: '宝安创智SMT代工厂', client_phone: '13714556622', client_tier: 'normal',
-          settle_status: '已付定金', stock_status: '在库', due_date: future1,
-          notes: '每盘5K共600K，工厂产线呆滞尾货，标签完整', version: 1, created_at: now, updated_at: now, deleted: 0
+          settle_status: '已付定金', stock_status: '部分出货', due_date: future1,
+          notes: '每盘5K，100盘已卖50盘，剩余50盘在B2-11货架', version: 1, created_at: now, updated_at: now, deleted: 0
         },
         {
           id: 'KC202612240003', tenant_id: 'ten_demo', store_id: 'st_dg', salesperson_id: 'usr_sales2', salesperson_name: '陈强',

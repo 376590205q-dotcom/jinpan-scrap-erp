@@ -423,33 +423,60 @@
     var u = State.getCurrentUser();
     var rec = bucket.records.find(function (r) { return r.id === recordId; });
     if (!rec) return Promise.reject(new Error('单据不存在'));
-    var outQty = U.num(payload.outbound_qty, 0);
+    var outQty = U.round3(U.num(payload.outbound_qty, 0));
     if (outQty <= 0) return Promise.reject(new Error('出库数量必须大于 0'));
-    var totalQty = U.num(rec.weight_value, 0);
-    var curRem = rec.remaining_qty !== undefined ? U.num(rec.remaining_qty, 0) : (rec.stock_status === '已出货' ? 0 : totalQty);
-    rec.shipped_qty = U.round3(Math.min(totalQty, U.num(rec.shipped_qty, 0) + outQty));
-    rec.remaining_qty = U.round3(Math.max(0, curRem - outQty));
-    rec.stock_status = rec.remaining_qty <= 0.0001 ? '已出货' : (rec.shipped_qty > 0 ? '部分出货' : '在库');
-    rec.version = (rec.version || 1) + 1;
-    rec.updated_at = U.nowIso();
+    var st = U.getStockStats(rec);
+    if (outQty > st.remainingQty + 0.0001) {
+      return Promise.reject(new Error('出库数量不能超过当前在库剩余数量（当前余 ' + U.fmtQty(st.remainingQty) + ' ' + st.dispUnit + '）'));
+    }
 
+    var now = U.nowIso();
+    var outDate = payload.outbound_date || U.todayStr();
+    var buyerName = String(payload.buyer_name || '').trim();
+    var payMethod = payload.pay_method || '微信转账';
+    var outNotes = String(payload.notes || '').trim();
     var saleAmt = U.round2(payload.sale_amount || 0);
+    var logId = U.genId('OB');
+    var payId = saleAmt > 0 ? U.genId('PAY') : '';
+
+    var newShipped = U.round3(Math.min(st.totalQty, st.shippedQty + outQty));
+    var newRem = U.round3(Math.max(0, st.totalQty - newShipped));
+    rec.shipped_qty = newShipped;
+    rec.remaining_qty = newRem;
+    rec.stock_status = newRem <= 0.0001 ? '已出货' : (newShipped > 0 ? '部分出货' : '在库');
+    rec.outbound_logs = Array.isArray(rec.outbound_logs) ? rec.outbound_logs.slice() : [];
+    var logEntry = {
+      id: logId,
+      date: outDate,
+      qty: outQty,
+      unit: rec.weight_unit || 'kg',
+      buyer: buyerName,
+      sale_amount: saleAmt,
+      pay_method: payMethod,
+      notes: outNotes,
+      operator: (u && u.display_name) || '',
+      payment_id: payId,
+      created_at: now
+    };
+    rec.outbound_logs.unshift(logEntry);
+    rec.version = (rec.version || 1) + 1;
+    rec.updated_at = now;
+
     if (saleAmt > 0) {
-      var now = U.nowIso();
       bucket.payments.unshift({
-        id: U.genId('PAY'),
+        id: payId,
         tenant_id: bucket.tenant.id,
         store_id: rec.store_id,
         record_id: rec.id,
-        client_name: payload.buyer_name || rec.client_name || '出货买家',
+        client_name: buyerName || rec.client_name || '出货买家',
         direction: 'receivable_in',
         pay_type: 'collection',
         amount: saleAmt,
-        pay_method: payload.pay_method || '微信转账',
-        pay_date: payload.outbound_date || U.todayStr(),
+        pay_method: payMethod,
+        pay_date: outDate,
         operator_id: u.id,
         operator_name: u.display_name,
-        notes: '分批出库 ' + outQty + ' ' + rec.weight_unit + '（' + (rec.part_number || rec.item_name) + '）' + (payload.notes ? (' · ' + payload.notes) : ''),
+        notes: '分批出库 ' + U.fmtQty(outQty) + ' ' + st.dispUnit + '（' + (rec.part_number || rec.item_name) + '）' + (outNotes ? (' · ' + outNotes) : ''),
         version: 1,
         created_at: now,
         updated_at: now,
@@ -459,18 +486,66 @@
     State.saveDb();
     var sess = State.getSession();
     if (isCloudMode() && sess && sess.mode === 'cloud') {
-      return httpJson('POST', '/api/v1/records/' + encodeURIComponent(recordId) + '/outbound', payload).then(function (res) {
+      var cloudBody = Object.assign({}, payload, { log_id: logId, payment_id: payId });
+      return httpJson('POST', '/api/v1/records/' + encodeURIComponent(recordId) + '/outbound', cloudBody).then(function (res) {
         if (res && res.record) Object.assign(rec, res.record);
         State.saveDb();
         return res;
       }).catch(function (err) {
-        if (err && err.status === 402) throw err;
+        if (err && (err.status === 402 || err.status === 400 || err.status === 403)) throw err;
         State.queueOp('records', 'update', rec);
         State.saveDb();
-        return { record: rec, queued: true };
+        return { record: rec, log: logEntry, queued: true };
       });
     }
-    return Promise.resolve({ record: rec });
+    return Promise.resolve({ record: rec, log: logEntry });
+  }
+
+  function undoOutboundLog(recordId, logId) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return Promise.reject(new Error('试用或套餐已到期，请先输入激活码解锁'));
+    }
+    var bucket = State.getTenantBucket();
+    var rec = bucket.records.find(function (r) { return r.id === recordId; });
+    if (!rec) return Promise.reject(new Error('单据不存在'));
+    var logs = Array.isArray(rec.outbound_logs) ? rec.outbound_logs : [];
+    var target = logs.find(function (lg) { return lg && lg.id === logId; });
+    if (!target) return Promise.reject(new Error('未找到该笔出库记录'));
+
+    var st = U.getStockStats(rec);
+    var undoQty = U.round3(U.num(target.qty, 0));
+    var newShipped = U.round3(Math.max(0, st.shippedQty - undoQty));
+    var newRem = U.round3(Math.min(st.totalQty, Math.max(0, st.totalQty - newShipped)));
+    rec.shipped_qty = newShipped;
+    rec.remaining_qty = newRem;
+    rec.stock_status = (newRem <= 0.0001 && st.totalQty > 0) ? '已出货' : (newShipped > 0.0001 ? '部分出货' : '在库');
+    rec.outbound_logs = logs.filter(function (lg) { return lg && lg.id !== logId; });
+    rec.version = (rec.version || 1) + 1;
+    rec.updated_at = U.nowIso();
+
+    if (target.payment_id) {
+      var linkedPay = bucket.payments.find(function (p) { return p.id === target.payment_id; });
+      if (linkedPay) {
+        linkedPay.deleted = 1;
+        linkedPay.updated_at = rec.updated_at;
+      }
+    }
+    State.saveDb();
+    var sess = State.getSession();
+    if (isCloudMode() && sess && sess.mode === 'cloud') {
+      return httpJson('DELETE', '/api/v1/records/' + encodeURIComponent(recordId) + '/outbound/' + encodeURIComponent(logId)).then(function (res) {
+        if (res && res.record) Object.assign(rec, res.record);
+        State.saveDb();
+        return res;
+      }).catch(function (err) {
+        if (err && (err.status === 402 || err.status === 403 || err.status === 404)) throw err;
+        State.queueOp('records', 'update', rec);
+        State.saveDb();
+        return { record: rec, undone_log: target, queued: true };
+      });
+    }
+    return Promise.resolve({ record: rec, undone_log: target });
   }
 
   function saveRecord(rec, isNew, initialPayment) {
@@ -486,8 +561,23 @@
     rec.weight_kg = U.isWeightUnit(rec.weight_unit) ? U.toKg(rec.weight_value, rec.weight_unit) : 0;
     rec.amount = U.round2(rec.amount);
     rec.unit_price_per_kg = U.round2(rec.unit_price_per_kg);
-    if (rec.shipped_qty === undefined) rec.shipped_qty = rec.stock_status === '已出货' ? U.num(rec.weight_value, 0) : 0;
-    if (rec.remaining_qty === undefined) rec.remaining_qty = U.round3(Math.max(0, U.num(rec.weight_value, 0) - U.num(rec.shipped_qty, 0)));
+    rec.outbound_logs = Array.isArray(rec.outbound_logs) ? rec.outbound_logs : [];
+    var wValNum = U.round3(U.num(rec.weight_value, 0));
+    if (isNew) {
+      rec.shipped_qty = rec.stock_status === '已出货' ? wValNum : 0;
+      rec.remaining_qty = U.round3(Math.max(0, wValNum - rec.shipped_qty));
+    } else {
+      if (rec.stock_status === '已出货') {
+        rec.shipped_qty = wValNum;
+        rec.remaining_qty = 0;
+      } else {
+        var prevShip = U.round3(Math.max(0, U.num(rec.shipped_qty, 0)));
+        rec.shipped_qty = U.round3(Math.min(wValNum, prevShip));
+        rec.remaining_qty = U.round3(Math.max(0, wValNum - rec.shipped_qty));
+        if (rec.shipped_qty > 0.0001 && rec.remaining_qty > 0.0001) rec.stock_status = '部分出货';
+        else if (wValNum > 0 && rec.remaining_qty <= 0.0001 && rec.shipped_qty > 0.0001) rec.stock_status = '已出货';
+      }
+    }
     rec.updated_at = now;
     rec.version = (rec.version || 0) + 1;
 
@@ -1012,6 +1102,7 @@
     syncNow: syncNow,
     saveRecord: saveRecord,
     outboundRecord: outboundRecord,
+    undoOutboundLog: undoOutboundLog,
     deleteRecord: deleteRecord,
     fetchPlatformPublic: fetchPlatformPublic,
     redeemActivationCode: redeemActivationCode,

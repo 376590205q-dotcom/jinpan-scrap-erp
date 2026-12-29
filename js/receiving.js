@@ -38,7 +38,13 @@
       if (_filters.business_type !== 'ALL' && (r.business_type || 'scrap') !== _filters.business_type) return false;
       if (_filters.store_id !== 'ALL' && r.store_id !== _filters.store_id) return false;
       if (_filters.salesperson_id !== 'ALL' && r.salesperson_id !== _filters.salesperson_id) return false;
-      if (_filters.stock_status !== 'ALL' && r.stock_status !== _filters.stock_status) return false;
+      if (_filters.stock_status === 'IN_STOCK_ANY') {
+        if (!U.getStockStats(r).inStock) return false;
+      } else if (_filters.stock_status === 'OUTBOUND_ANY') {
+        if (!U.getStockStats(r).hasOutbound) return false;
+      } else if (_filters.stock_status !== 'ALL' && r.stock_status !== _filters.stock_status) {
+        return false;
+      }
       if (_filters.settle_status === 'UNPAID_ANY') {
         if (U.num(r.debt_amount, 0) <= 0) return false;
       } else if (_filters.settle_status !== 'ALL' && r.settle_status !== _filters.settle_status) {
@@ -48,10 +54,13 @@
       if (_filters.date_to && r.receive_date > _filters.date_to) return false;
       if (_filters.q) {
         var kw = _filters.q.toLowerCase();
+        var logText = Array.isArray(r.outbound_logs)
+          ? r.outbound_logs.map(function (lg) { return [lg.buyer, lg.notes, lg.date, lg.operator].join(' '); }).join(' ')
+          : '';
         var blob = [
           r.id, r.item_name, r.part_number, r.brand, r.package_type, r.date_code,
           r.condition_grade, r.warehouse_bin, r.client_name, r.client_phone,
-          r.notes, r.zone, r.salesperson_name
+          r.notes, r.zone, r.salesperson_name, logText
         ].join(' ').toLowerCase();
         if (blob.indexOf(kw) === -1) return false;
       }
@@ -74,72 +83,266 @@
     });
   }
 
-  /* ---------- Partial Outbound Modal ---------- */
+  /* ---------- Partial Outbound Modal (with Ratio Quick-Picks & Live Remaining Preview) ---------- */
   function showPartialOutboundModal(rec) {
     if (State.isLicenseLocked()) {
       if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
       return;
     }
-    var dispUnit = rec.weight_unit === 'jin' ? '斤' : rec.weight_unit;
-    var totalQty = U.num(rec.weight_value, 0);
-    var curRem = rec.remaining_qty !== undefined ? U.num(rec.remaining_qty, 0) : (rec.stock_status === '已出货' ? 0 : totalQty);
-    if (curRem <= 0) {
+    var st = U.getStockStats(rec);
+    var dispUnit = st.dispUnit;
+    var totalQty = st.totalQty;
+    var curRem = st.remainingQty;
+    if (curRem <= 0.0001) {
       U.toast('该单据剩余库存为 0（已全部出货）', 'info');
       return;
     }
+    var isCountUnit = !U.isWeightUnit(rec.weight_unit);
+    var fmtQuickVal = function (v) {
+      if (isCountUnit) return Math.max(1, Math.floor(v));
+      return U.round2(v);
+    };
+    var halfVal = fmtQuickVal(curRem / 2);
+    var qtrVal = fmtQuickVal(curRem / 4);
+    var quickBtnsHtml = '<div class="ob-quick-picks">' +
+      '<button type="button" class="ob-qbtn" data-val="' + curRem + '">全部出完 (' + U.fmtQty(curRem) + ' ' + U.escHtml(dispUnit) + ')</button>' +
+      (halfVal > 0 && halfVal < curRem ? '<button type="button" class="ob-qbtn" data-val="' + halfVal + '">出一半 (' + U.fmtQty(halfVal) + ')</button>' : '') +
+      (qtrVal > 0 && qtrVal < halfVal ? '<button type="button" class="ob-qbtn" data-val="' + qtrVal + '">出 1/4 (' + U.fmtQty(qtrVal) + ')</button>' : '') +
+    '</div>';
+
     U.openModal({
-      title: '出库登记 — ' + rec.id,
+      title: '分批出库登记 — ' + rec.item_name,
+      preventBackdropClose: true,
       bodyHtml:
-        '<div class="notice-banner notice-blue">' +
-          '<span><b>' + U.escHtml(rec.item_name) + '</b>' + (rec.part_number ? (' [' + U.escHtml(rec.part_number) + ']') : '') + '</span>' +
-          '<span>原入库 ' + totalQty + ' ' + U.escHtml(dispUnit) + ' · 在库余 <b class="up">' + curRem + ' ' + U.escHtml(dispUnit) + '</b></span>' +
+        '<div class="ob-summary-strip">' +
+          '<div class="ob-stat"><span>原入库总量</span><b class="num">' + U.fmtQty(totalQty) + ' ' + U.escHtml(dispUnit) + '</b></div>' +
+          '<div class="ob-stat"><span>累计已出库</span><b class="num" style="color:#1D4ED8;">' + U.fmtQty(st.shippedQty) + ' ' + U.escHtml(dispUnit) + '</b></div>' +
+          '<div class="ob-stat"><span>当前在库剩余</span><b class="num" style="color:#D97706;">' + U.fmtQty(curRem) + ' ' + U.escHtml(dispUnit) + '</b></div>' +
         '</div>' +
+        (rec.part_number ? ('<div style="font-size:12px;color:#0F766E;font-weight:600;margin-bottom:10px;">型号/料号：' + U.escHtml(rec.part_number) + (rec.warehouse_bin ? (' · 仓位 ' + U.escHtml(rec.warehouse_bin)) : '') + '</div>') : '') +
         '<div class="form-grid-2">' +
-          '<div class="field">' +
+          '<div class="field form-span-full">' +
             '<label>本次出库数量 (' + U.escHtml(dispUnit) + ') *</label>' +
-            '<input type="number" step="0.001" id="ob-qty" value="' + curRem + '" max="' + curRem + '">' +
+            '<input type="number" step="' + (isCountUnit ? '1' : '0.001') + '" id="ob-qty" value="' + curRem + '" max="' + curRem + '" min="0" placeholder="输入本次卖出/出库数量">' +
+            quickBtnsHtml +
+            '<div class="ob-live-preview" id="ob-live-preview"></div>' +
           '</div>' +
           '<div class="field">' +
             '<label>本次卖出回款金额 (元，选填)</label>' +
             '<input type="number" step="0.01" id="ob-sale-amt" placeholder="大于0自动记入回款流水">' +
           '</div>' +
           '<div class="field">' +
+            '<label>出库日期</label>' +
+            '<input type="date" id="ob-date" value="' + U.todayStr() + '">' +
+          '</div>' +
+          '<div class="field">' +
             '<label>下游买家 / 去向</label>' +
-            '<input type="text" id="ob-buyer" placeholder="如：回收厂 / 华强北老陈">' +
+            '<input type="text" id="ob-buyer" placeholder="如：华强北老陈 / 精炼厂">' +
           '</div>' +
           '<div class="field">' +
             '<label>收款方式</label>' +
-            '<select id="ob-method"><option value="微信转账">微信转账</option><option value="现金">现金</option><option value="银行卡">银行卡</option><option value="支付宝">支付宝</option></select>' +
+            '<select id="ob-method"><option value="微信转账">微信转账</option><option value="银行卡">银行卡</option><option value="现金">现金</option><option value="支付宝">支付宝</option><option value="暂未收款">暂未收款（先出货）</option></select>' +
           '</div>' +
           '<div class="field form-span-full">' +
             '<label>出库备注</label>' +
-            '<input type="text" id="ob-notes" placeholder="选填">' +
+            '<input type="text" id="ob-notes" placeholder="如：顺丰发出、单号、样品测试等（选填）">' +
           '</div>' +
         '</div>',
       footerHtml:
-        '<button class="btn btn-outline" id="ob-cancel">取消</button>' +
-        '<button class="btn btn-gold" id="ob-ok">' + U.icon('check', 15) + ' 确认出库</button>',
+        '<button type="button" class="btn btn-outline" id="ob-cancel">取消</button>' +
+        (st.hasOutbound ? '<button type="button" class="btn btn-outline" id="ob-view-hist">查历史记录 (' + st.logs.length + ')</button>' : '') +
+        '<button type="button" class="btn btn-gold" id="ob-ok">' + U.icon('check', 15) + ' 确认出库</button>',
       onMount: function (root) {
-        root.querySelector('#ob-cancel').onclick = U.closeModal;
-        root.querySelector('#ob-ok').onclick = function () {
-          var qty = U.num(root.querySelector('#ob-qty').value, 0);
-          if (qty <= 0 || qty > curRem + 0.0001) {
-            U.toast('出库数量需大于 0 且不超过剩余库存 ' + curRem, 'warn');
+        var qtyEl = root.querySelector('#ob-qty');
+        var amtEl = root.querySelector('#ob-sale-amt');
+        var prevEl = root.querySelector('#ob-live-preview');
+
+        function refreshPreview() {
+          var q = U.round3(U.num(qtyEl.value, 0));
+          var sale = U.round2(U.num(amtEl.value, 0));
+          if (q <= 0) {
+            prevEl.className = 'ob-live-preview is-warn';
+            prevEl.innerHTML = '请输入大于 0 的出库数量（当前最多可出 <b>' + U.fmtQty(curRem) + ' ' + U.escHtml(dispUnit) + '</b>）';
             return;
           }
+          if (q > curRem + 0.0001) {
+            prevEl.className = 'ob-live-preview is-err';
+            prevEl.innerHTML = '超出在库余量！当前最多仅剩 <b>' + U.fmtQty(curRem) + ' ' + U.escHtml(dispUnit) + '</b>，请核对数量。';
+            return;
+          }
+          var nextShip = U.round3(Math.min(totalQty, st.shippedQty + q));
+          var nextRem = U.round3(Math.max(0, totalQty - nextShip));
+          var willFinish = nextRem <= 0.0001;
+          var batchCost = totalQty > 0 ? U.round2(U.num(rec.amount, 0) * (q / totalQty)) : 0;
+          var profitHtml = '';
+          if (sale > 0 && batchCost > 0) {
+            var diff = U.round2(sale - batchCost);
+            profitHtml = ' · 本批参考毛利 <b style="color:' + (diff >= 0 ? '#059669' : '#DC2626') + ';">' + (diff >= 0 ? '+' : '') + U.fmtMoney(diff) + '</b>';
+          }
+          prevEl.className = 'ob-live-preview ' + (willFinish ? 'is-done' : 'is-ok');
+          prevEl.innerHTML =
+            '<div>出库后：累计已出 <b class="num">' + U.fmtQty(nextShip) + ' ' + U.escHtml(dispUnit) + '</b> · 剩余在库 <b class="num">' + U.fmtQty(nextRem) + ' ' + U.escHtml(dispUnit) + '</b>（' + (willFinish ? '<b>将标记为已全部出库</b>' : '部分出货') + '）</div>' +
+            (batchCost > 0 ? ('<div style="margin-top:3px;font-size:11.5px;color:#475569;">按原单成本折算：本批对应进货成本约 <b class="num">' + U.fmtMoney(batchCost) + '</b>' + profitHtml + '</div>') : '');
+        }
+        qtyEl.oninput = refreshPreview;
+        amtEl.oninput = refreshPreview;
+        root.querySelectorAll('.ob-qbtn').forEach(function (b) {
+          b.onclick = function () {
+            qtyEl.value = b.getAttribute('data-val');
+            refreshPreview();
+            qtyEl.focus();
+          };
+        });
+        refreshPreview();
+
+        root.querySelector('#ob-cancel').onclick = U.closeModal;
+        var btnHist = root.querySelector('#ob-view-hist');
+        if (btnHist) {
+          btnHist.onclick = function () {
+            U.closeModal();
+            showOutboundHistoryModal(rec);
+          };
+        }
+        var _obSaving = false;
+        var okBtn = root.querySelector('#ob-ok');
+        okBtn.onclick = function () {
+          if (_obSaving) return;
+          var qty = U.round3(U.num(qtyEl.value, 0));
+          if (qty <= 0 || qty > curRem + 0.0001) {
+            U.toast('出库数量需大于 0 且不超过当前余量 ' + U.fmtQty(curRem) + ' ' + dispUnit, 'warn');
+            return;
+          }
+          _obSaving = true;
+          okBtn.disabled = true;
           Api.outboundRecord(rec.id, {
             outbound_qty: qty,
-            sale_amount: U.num(root.querySelector('#ob-sale-amt').value, 0),
+            sale_amount: U.num(amtEl.value, 0),
             buyer_name: root.querySelector('#ob-buyer').value.trim(),
             pay_method: root.querySelector('#ob-method').value,
-            outbound_date: U.todayStr(),
+            outbound_date: (root.querySelector('#ob-date') && root.querySelector('#ob-date').value) || U.todayStr(),
             notes: root.querySelector('#ob-notes').value.trim()
           }).then(function () {
+            _obSaving = false;
             U.closeModal();
-            U.toast('出库登记成功，库存余量已更新', 'success');
+            var nextRem = U.round3(Math.max(0, curRem - qty));
+            U.toast(nextRem <= 0.0001 ? ('已全部出库完成（共 ' + U.fmtQty(totalQty) + ' ' + dispUnit + '）') : ('出库 ' + U.fmtQty(qty) + ' ' + dispUnit + ' 成功 · 当前余 ' + U.fmtQty(nextRem) + ' ' + dispUnit), 'success');
             renderView();
-          }).catch(function (e) { U.toast(e.message, 'error'); });
+          }).catch(function (e) {
+            _obSaving = false;
+            okBtn.disabled = false;
+            U.toast(e.message || '出库登记失败', 'error');
+          });
         };
+      }
+    });
+  }
+
+  /* ---------- Outbound History & Stock Breakdown Modal ---------- */
+  function showOutboundHistoryModal(recInput) {
+    var allNow = State.getVisibleRecords();
+    var rec = allNow.find(function (r) { return r.id === recInput.id; }) || recInput;
+    var st = U.getStockStats(rec);
+    var u = State.getCurrentUser();
+    var boss = State.isBoss();
+    var canUndo = boss || (u && rec.salesperson_id === u.id);
+    var remVal = U.round2(U.num(rec.amount, 0) * st.remRatio);
+    var shippedCost = U.round2(U.num(rec.amount, 0) * (1 - st.remRatio));
+
+    var finBanner = '';
+    if (st.totalSaleAmt > 0) {
+      var estProfit = U.round2(st.totalSaleAmt - shippedCost);
+      finBanner =
+        '<div class="ob-fin-strip">' +
+          '<span>已登记出货回款 <b class="num" style="color:#059669;">' + U.fmtMoney(st.totalSaleAmt) + '</b></span>' +
+          '<span>已出部分对应进货成本 <b class="num">' + U.fmtMoney(shippedCost) + '</b></span>' +
+          '<span>参考毛利 <b class="num" style="color:' + (estProfit >= 0 ? '#059669' : '#DC2626') + ';">' + (estProfit >= 0 ? '+' : '') + U.fmtMoney(estProfit) + '</b></span>' +
+        '</div>';
+    }
+
+    var logsHtml = '';
+    if (!st.logs.length) {
+      logsHtml =
+        '<div class="ob-empty-log">' +
+          (st.isShippedOut
+            ? ('该单据共 <b>' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(st.dispUnit) + '</b>，为早期直接标记「已出货」，未记录分批买家明细。')
+            : '暂无分批出库记录，点击下方「继续出库」即可按批扣减库存并保留每一笔去向。') +
+        '</div>';
+    } else {
+      logsHtml = '<div class="ob-log-list">' + st.logs.map(function (lg, idx) {
+        var batchNo = st.logs.length - idx;
+        var sAmt = U.num(lg.sale_amount, 0);
+        return '<div class="ob-log-item">' +
+          '<div class="ob-log-main">' +
+            '<div class="ob-log-top">' +
+              '<span class="badge badge-blue">第 ' + batchNo + ' 批</span>' +
+              '<strong class="num" style="color:#0F1E36;font-size:14px;">出库 ' + U.fmtQty(lg.qty) + ' ' + U.escHtml(st.dispUnit) + '</strong>' +
+              '<span class="num" style="font-size:12px;color:#64748B;">' + U.escHtml(lg.date || '') + '</span>' +
+            '</div>' +
+            '<div class="ob-log-meta">' +
+              '<span>去向/买家：<b>' + U.escHtml(lg.buyer || '未填写') + '</b></span>' +
+              (sAmt > 0 ? ('<span>回款：<b class="num" style="color:#059669;">' + U.fmtMoney(sAmt) + '</b>（' + U.escHtml(lg.pay_method || '微信转账') + '）</span>') : '<span style="color:#94A3B8;">未登记回款金额</span>') +
+              (lg.operator ? ('<span>经手：' + U.escHtml(lg.operator) + '</span>') : '') +
+            '</div>' +
+            (lg.notes ? ('<div class="ob-log-note">备注：' + U.escHtml(lg.notes) + '</div>') : '') +
+          '</div>' +
+          (canUndo ? ('<button type="button" class="btn btn-xs btn-outline act-undo-ob" data-log-id="' + U.escHtml(lg.id) + '" style="color:#DC2626;border-color:#FECACA;flex-shrink:0;">撤销</button>') : '') +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    U.openModal({
+      title: '出库历史明细 — ' + rec.item_name,
+      bodyHtml:
+        '<div style="font-size:12px;color:#64748B;margin-bottom:10px;">单号 ' + U.escHtml(rec.id) + ' · 入库日期 ' + U.escHtml(rec.receive_date) + (rec.part_number ? (' · 料号 ' + U.escHtml(rec.part_number)) : '') + ' · 卖货方 ' + U.escHtml(rec.client_name || '散客') + '</div>' +
+        '<div class="ob-summary-strip">' +
+          '<div class="ob-stat"><span>原入库总量</span><b class="num">' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(st.dispUnit) + '</b><small>原单 ' + U.fmtMoney(rec.amount) + '</small></div>' +
+          '<div class="ob-stat"><span>累计已出库</span><b class="num" style="color:#1D4ED8;">' + U.fmtQty(st.shippedQty) + ' ' + U.escHtml(st.dispUnit) + '</b><small>进度 ' + st.pct + '%</small></div>' +
+          '<div class="ob-stat"><span>当前在库剩余</span><b class="num" style="color:' + (st.remainingQty > 0 ? '#D97706' : '#059669') + ';">' + U.fmtQty(st.remainingQty) + ' ' + U.escHtml(st.dispUnit) + '</b><small>剩余估值 ' + U.fmtMoney(remVal) + '</small></div>' +
+        '</div>' +
+        '<div class="ob-prog-track"><div class="ob-prog-fill ' + (st.isShippedOut ? 'is-done' : '') + '" style="width:' + st.pct + '%;"></div></div>' +
+        finBanner +
+        '<div style="font-size:12.5px;font-weight:700;color:#0F1E36;margin:12px 0 8px;">分批出库流水（共 ' + st.logs.length + ' 笔）</div>' +
+        logsHtml,
+      footerHtml:
+        '<button type="button" class="btn btn-outline" id="obh-close">关闭</button>' +
+        (st.remainingQty > 0.0001 ? ('<button type="button" class="btn btn-gold" id="obh-more">' + U.icon('plus', 14) + ' 继续出库 (余 ' + U.fmtQty(st.remainingQty) + ' ' + U.escHtml(st.dispUnit) + ')</button>') : ''),
+      onMount: function (root) {
+        root.querySelector('#obh-close').onclick = U.closeModal;
+        var btnMore = root.querySelector('#obh-more');
+        if (btnMore) {
+          btnMore.onclick = function () {
+            U.closeModal();
+            showPartialOutboundModal(rec);
+          };
+        }
+        root.querySelectorAll('.act-undo-ob').forEach(function (btn) {
+          btn.onclick = function () {
+            var lid = btn.getAttribute('data-log-id');
+            var lg = st.logs.find(function (x) { return x && x.id === lid; });
+            if (!lg) return;
+            U.confirmAction({
+              title: '确认撤销该笔出库记录',
+              message: '撤销后将把该批出库数量退回至当前在库余量：',
+              details: [
+                { label: '货品名称', value: rec.item_name },
+                { label: '退回数量', value: U.fmtQty(lg.qty) + ' ' + st.dispUnit, cls: 'num' },
+                { label: '买家 / 去向', value: lg.buyer || '未填写' },
+                { label: '关联回款', value: U.num(lg.sale_amount, 0) > 0 ? (U.fmtMoney(lg.sale_amount) + '（同步撤销）') : '无' }
+              ],
+              warnNote: '适用于误填数量或买家取消提货的场景，可随时重新登记出库。',
+              confirmText: '确认撤销并退回库存',
+              danger: true,
+              onConfirm: function () {
+                Api.undoOutboundLog(rec.id, lid).then(function () {
+                  U.toast('已撤销出库 ' + U.fmtQty(lg.qty) + ' ' + st.dispUnit + '，在库余量已恢复', 'success');
+                  U.closeModal();
+                  renderView();
+                  showOutboundHistoryModal(rec);
+                }).catch(function (e) { U.toast(e.message || '撤销失败', 'error'); });
+              }
+            });
+          };
+        });
       }
     });
   }
@@ -538,6 +741,7 @@
               '<div class="field"><label>货区分类</label><select id="dr-zone">' + zoneOpts + '</select></div>' +
               '<div class="field"><label>库存状态</label><select id="dr-stock">' +
                 '<option value="在库" ' + (!editRec || editRec.stock_status === '在库' ? 'selected' : '') + '>在库</option>' +
+                (editRec && editRec.stock_status === '部分出货' ? '<option value="部分出货" selected>部分出货（保留分批进度）</option>' : '') +
                 '<option value="已出货" ' + (editRec && editRec.stock_status === '已出货' ? 'selected' : '') + '>已出货</option>' +
                 '<option value="待检" ' + (editRec && editRec.stock_status === '待检' ? 'selected' : '') + '>待检</option>' +
               '</select></div>' +
@@ -1067,18 +1271,14 @@
     filtered.forEach(function (r) {
       var th = State.getZoneThemeByName(r.zone);
       var stName = (storeMap[r.store_id] && storeMap[r.store_id].name) || '—';
+      var st = U.getStockStats(r);
       var settleBadge = r.settle_status === '已结清' ? 'badge-green' : (r.settle_status === '未结算' ? 'badge-red' : 'badge-amber');
-      var stockBadge = r.stock_status === '已出货' ? 'badge-blue' : (r.stock_status === '部分出货' ? 'badge-amber' : 'badge-gray');
+      var stockBadge = st.isShippedOut ? 'badge-blue' : (st.isPartial ? 'badge-amber' : 'badge-gray');
       var canEdit = boss || (r.salesperson_id === u.id && r.settle_status !== '已结清');
       var isInv = r.business_type === 'inventory' || (!U.isWeightUnit(r.weight_unit) && r.weight_unit !== '批');
-      var dispUnit = r.weight_unit === 'jin' ? '斤' : r.weight_unit;
-      var curRem = r.remaining_qty !== undefined ? U.num(r.remaining_qty, 0) : (r.stock_status === '已出货' ? 0 : U.num(r.weight_value, 0));
+      var dispUnit = st.dispUnit;
+      var curRem = st.remainingQty;
       var specLine = [r.part_number, r.brand, r.package_type, r.date_code ? ('DC:' + r.date_code) : '', r.condition_grade, r.warehouse_bin ? ('仓:' + r.warehouse_bin) : ''].filter(Boolean).join(' · ');
-      var qtySub = r.weight_unit === '批'
-        ? '统货一口价'
-        : U.isWeightUnit(r.weight_unit)
-          ? (U.fmtPrice(r.weight_kg, 2) + ' kg' + (r.stock_status === '部分出货' ? (' · 余' + curRem + dispUnit) : ''))
-          : ('在库余 ' + curRem + ' ' + dispUnit);
       var thumbHtml = r.photo_data
         ? '<img src="' + r.photo_data + '" class="row-thumb act-photo" data-id="' + r.id + '" title="点击查看货品照片" alt="图">'
         : '';
@@ -1086,13 +1286,35 @@
       var actionsHtml =
         '<button type="button" class="act-btn act-png" data-id="' + r.id + '">凭证</button>' +
         (r.debt_amount > 0 && perms.can_record_payment ? ('<button type="button" class="act-btn act-btn-pay act-pay" data-id="' + r.id + '">付款</button>') : '') +
-        (curRem > 0 ? ('<button type="button" class="act-btn act-btn-out act-outbound" data-id="' + r.id + '">出库</button>') : '') +
+        (curRem > 0.0001 ? ('<button type="button" class="act-btn act-btn-out act-outbound" data-id="' + r.id + '">出库</button>') : '') +
+        (st.hasOutbound ? ('<button type="button" class="act-btn act-btn-hist act-out-history" data-id="' + r.id + '">记录' + (st.logs.length > 0 ? ('(' + st.logs.length + ')') : '') + '</button>') : '') +
         (canEdit ? ('<button type="button" class="act-btn act-btn-muted act-edit" data-id="' + r.id + '">改</button>') : '') +
         (boss ? ('<button type="button" class="act-btn act-btn-danger act-del" data-id="' + r.id + '">删</button>') : '');
 
       var qKw = (_filters.q || '').trim();
       var hl = function (txt) { return U.highlightMatch(txt, qKw); };
       var subMetaText = [r.receive_date, specLine, r.notes].filter(Boolean).join(' · ');
+
+      // Visual stock progress block (crystal clear for "100盘卖50盘", "5000颗卖1000颗", or "已全出")
+      var desktopStockProgHtml = '';
+      if (st.isPartial) {
+        desktopStockProgHtml =
+          '<div class="stock-prog-inline act-out-history" data-id="' + r.id + '" title="点击查看分批出库明细">' +
+            '<span class="sp-txt">已出 <b>' + U.fmtQty(st.shippedQty) + '</b> · 余 <b class="sp-rem">' + U.fmtQty(st.remainingQty) + '</b> ' + U.escHtml(dispUnit) + '</span>' +
+            '<span class="sp-bar"><span style="width:' + st.pct + '%;"></span></span>' +
+          '</div>';
+      } else if (st.isShippedOut) {
+        desktopStockProgHtml =
+          '<div class="stock-prog-inline is-done act-out-history" data-id="' + r.id + '" title="点击查看出库历史明细">' +
+            '<span class="sp-txt">已全出 ' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(dispUnit) + (st.logs.length ? (' · ' + st.logs.length + '批') : '') + '</span>' +
+          '</div>';
+      }
+
+      var statusStockLine = st.isPartial
+        ? '<span class="badge badge-amber act-out-history" style="font-size:10.5px;padding:1px 6px;margin-top:4px;cursor:pointer;" data-id="' + r.id + '">部分出货 ' + st.pct + '%</span>'
+        : (st.isShippedOut
+          ? '<span class="badge badge-blue act-out-history" style="font-size:10.5px;padding:1px 6px;margin-top:4px;cursor:pointer;" data-id="' + r.id + '">已出库</span>'
+          : '<div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div>');
 
       if (!isPro) {
         tableRowsHtml +=
@@ -1109,20 +1331,21 @@
                 '</div>' +
               '</div>' +
             '</div></td>' +
-            '<td class="num text-right col-num"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b>' +
-              '<div style="font-size:11px;color:#64748B;">' + (r.weight_unit === '批' ? '一口价' : (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价')) + '</div></td>' +
+            '<td class="num text-right col-num"><b>' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(dispUnit) + '</b>' +
+              '<div style="font-size:11px;color:#64748B;">' + (r.weight_unit === '批' ? '一口价' : (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价')) + '</div>' +
+              desktopStockProgHtml +
+            '</td>' +
             '<td class="num text-right col-num"><b>' + U.fmtMoney(r.amount) + '</b>' +
               (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#059669;white-space:nowrap;">已结清</div>') + '</td>' +
             '<td class="col-client"><div class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + hl(r.client_name || '散客') + '</div></td>' +
-            '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
+            '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div>' + statusStockLine + '</td>' +
             '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
           '</tr>';
       } else {
         var proSubText = [specLine, r.strategy_snapshot, r.notes].filter(Boolean).join(' · ');
         var proPriceSub = r.weight_unit === '批'
           ? '统货一口价'
-          : ((r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价') +
-             (r.stock_status === '部分出货' ? (' · 余' + curRem + dispUnit) : ''));
+          : (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价');
         tableRowsHtml +=
           '<tr>' +
             '<td class="num" style="white-space:nowrap;width:128px;"><div><b>' + U.escHtml(r.receive_date) + '</b></div><div style="font-size:11px;color:#64748B;">' + hl(r.id) + '</div></td>' +
@@ -1136,20 +1359,38 @@
                 (proSubText ? ('<div class="cell-sub-clamp" title="' + U.escHtml(proSubText) + '">' + (specLine ? ('<span style="color:#0F766E;font-weight:600;">' + hl(specLine) + '</span>' + ((r.strategy_snapshot || r.notes) ? ' · ' : '')) : '') + hl([r.strategy_snapshot, r.notes].filter(Boolean).join(' · ')) + '</div>') : '') +
               '</div>' +
             '</div></td>' +
-            '<td class="num text-right col-num"><b>' + r.weight_value + ' ' + U.escHtml(dispUnit) + '</b><div style="font-size:11px;color:#64748B;">' + U.escHtml(proPriceSub) + '</div></td>' +
+            '<td class="num text-right col-num"><b>' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(dispUnit) + '</b><div style="font-size:11px;color:#64748B;">' + U.escHtml(proPriceSub) + '</div>' + desktopStockProgHtml + '</td>' +
             '<td class="num text-right col-num"><b>' + U.fmtMoney(r.amount) + '</b>' +
               (r.debt_amount > 0 ? ('<div class="up" style="font-size:11.5px;font-weight:700;white-space:nowrap;">欠 ' + U.fmtMoney(r.debt_amount) + '</div>') : '<div style="font-size:11px;color:#047857;white-space:nowrap;">已付 ' + U.fmtMoney(r.paid_amount) + '</div>') + '</td>' +
             '<td class="col-client"><div style="display:flex;align-items:center;gap:4px;"><span class="cell-client-clamp" title="' + U.escHtml(r.client_name || '散客') + '">' + hl(r.client_name || '散客') + '</span>' + (r.client_tier === 'vip' ? '<span class="badge badge-gold" style="font-size:10px;padding:1px 5px;">VIP</span>' : '') + '</div><div style="font-size:11px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">' + U.escHtml(stName) + ' · ' + U.escHtml(r.salesperson_name || '') + '</div></td>' +
-            '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div><div style="font-size:11px;color:#64748B;margin-top:3px;">' + U.escHtml(r.stock_status) + '</div></td>' +
+            '<td class="col-status"><div><span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span></div>' + statusStockLine + '</td>' +
             '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
           '</tr>';
       }
 
       var mobQtySub = r.weight_unit === '批'
         ? '一口价'
-        : U.isWeightUnit(r.weight_unit)
-          ? (r.weight_unit !== 'kg' ? ('折合 ' + U.fmtPrice(r.weight_kg, 2) + ' kg') : (r.stock_status === '部分出货' ? ('余 ' + curRem + ' kg') : ''))
-          : ('余 ' + curRem + ' ' + dispUnit);
+        : (U.isWeightUnit(r.weight_unit) && r.weight_unit !== 'kg' ? ('折合 ' + U.fmtPrice(r.weight_kg, 2) + ' kg') : '');
+
+      var mobileStockStripHtml = '';
+      if (st.isPartial) {
+        mobileStockStripHtml =
+          '<div class="mobile-stock-strip act-out-history" data-id="' + r.id + '">' +
+            '<div class="mss-row">' +
+              '<span>分批出库进度 <b class="num">' + st.pct + '%</b></span>' +
+              '<span class="num">已出 <b>' + U.fmtQty(st.shippedQty) + '</b> · 余 <b style="color:#B45309;">' + U.fmtQty(st.remainingQty) + ' ' + U.escHtml(dispUnit) + '</b></span>' +
+            '</div>' +
+            '<div class="mss-bar"><div style="width:' + st.pct + '%;"></div></div>' +
+          '</div>';
+      } else if (st.isShippedOut) {
+        mobileStockStripHtml =
+          '<div class="mobile-stock-strip is-done act-out-history" data-id="' + r.id + '">' +
+            '<div class="mss-row">' +
+              '<span>已全部出库（共 ' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(dispUnit) + '）</span>' +
+              '<span>查出库明细 &rsaquo;</span>' +
+            '</div>' +
+          '</div>';
+      }
 
       mobileCardsHtml +=
         '<div class="record-card">' +
@@ -1161,18 +1402,19 @@
               '</div>' +
             '</div>' +
             '<div class="flex-row">' +
-              (isInv ? '<span class="badge badge-blue">电子</span>' : '') +
+              (st.isShippedOut ? '<span class="badge badge-blue">已出库</span>' : (st.isPartial ? '<span class="badge badge-amber">部分出货</span>' : (isInv ? '<span class="badge badge-blue">电子</span>' : ''))) +
               '<span class="badge ' + settleBadge + '">' + U.escHtml(r.settle_status) + '</span>' +
             '</div>' +
           '</div>' +
-          (specLine ? ('<div style="font-size:12px;color:#0F766E;font-weight:600;margin-bottom:6px;">' + U.escHtml(specLine) + '</div>') : '') +
+          (specLine ? ('<div style="font-size:12px;color:#0F766E;font-weight:600;margin-bottom:6px;">' + hl(specLine) + '</div>') : '') +
+          mobileStockStripHtml +
           '<div class="record-card-grid">' +
-            '<div class="record-card-kv"><span>数量 / 重量</span><strong>' + r.weight_value + ' ' + U.escHtml(dispUnit) + (mobQtySub ? (' · ' + U.escHtml(mobQtySub)) : '') + '</strong></div>' +
+            '<div class="record-card-kv"><span>原入库量</span><strong>' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(dispUnit) + (mobQtySub ? (' · ' + U.escHtml(mobQtySub)) : '') + '</strong></div>' +
             '<div class="record-card-kv"><span>货款总额</span><strong>' + U.fmtMoney(r.amount) + '</strong></div>' +
-            '<div class="record-card-kv"><span>卖货客户</span><strong>' + U.escHtml(r.client_name || '散客') + (isPro && r.client_tier === 'vip' ? ' [VIP]' : '') + '</strong></div>' +
+            '<div class="record-card-kv"><span>卖货客户</span><strong>' + hl(r.client_name || '散客') + (isPro && r.client_tier === 'vip' ? ' [VIP]' : '') + '</strong></div>' +
             '<div class="record-card-kv"><span>结款情况</span><strong class="' + (r.debt_amount > 0 ? 'up' : 'down') + '">' + (r.debt_amount > 0 ? ('欠 ' + U.fmtMoney(r.debt_amount)) : '已全额结清') + '</strong></div>' +
           '</div>' +
-          (r.notes ? ('<div style="font-size:12px;color:#475569;margin-top:6px;">备注：' + U.escHtml(r.notes) + '</div>') : '') +
+          (r.notes ? ('<div style="font-size:12px;color:#475569;margin-top:6px;">备注：' + hl(r.notes) + '</div>') : '') +
           '<div class="record-card-actions">' + actionsHtml + '</div>' +
         '</div>';
     });
@@ -1196,16 +1438,23 @@
     var allVisible = State.getVisibleRecords();
     var filtered = getFilteredRecords();
 
-    // Compute Executive KPI Metrics
+    // Compute Executive KPI Metrics (true remaining-ratio valuation for partial outbound!)
     var today = U.todayStr();
     var currMonth = today.slice(0, 7);
-    var todayCount = 0, todayAmt = 0, monthAmt = 0, stockAmt = 0, stockCnt = 0, stockWt = 0, unpaidAmt = 0, unpaidCnt = 0;
+    var todayCount = 0, todayAmt = 0, monthAmt = 0, stockAmt = 0, stockCnt = 0, stockWt = 0, partialCnt = 0, outboundCnt = 0, unpaidAmt = 0, unpaidCnt = 0;
     var zoneStats = {};
     zones.forEach(function (z) { zoneStats[z.name] = { count: 0, amt: 0 }; });
     allVisible.forEach(function (r) {
+      var st = U.getStockStats(r);
       if (r.receive_date === today) { todayCount++; todayAmt += U.num(r.amount, 0); }
       if ((r.receive_date || '').slice(0, 7) === currMonth) { monthAmt += U.num(r.amount, 0); }
-      if (r.stock_status !== '已出货') { stockCnt++; stockAmt += U.num(r.amount, 0); stockWt += U.num(r.weight_kg, 0); }
+      if (st.inStock) {
+        stockCnt++;
+        stockAmt += U.num(r.amount, 0) * st.remRatio;
+        stockWt += U.num(r.weight_kg, 0) * st.remRatio;
+        if (st.isPartial) partialCnt++;
+      }
+      if (st.hasOutbound) outboundCnt++;
       if (U.num(r.debt_amount, 0) > 0) { unpaidCnt++; unpaidAmt += U.num(r.debt_amount, 0); }
       if (!zoneStats[r.zone]) zoneStats[r.zone] = { count: 0, amt: 0 };
       zoneStats[r.zone].count += 1;
@@ -1257,11 +1506,11 @@
           '</div>' +
           '<div class="ek-icon gold">' + U.icon('package', 20) + '</div>' +
         '</div>' +
-        '<div class="exec-kpi-card">' +
+        '<div class="exec-kpi-card clickable ' + (_filters.stock_status === 'IN_STOCK_ANY' ? 'active-filter' : '') + '" id="ek-stock-card" title="点击快速筛选当前在库货品">' +
           '<div>' +
             '<div class="ek-label">当前在库货值</div>' +
             '<div class="ek-val">' + U.fmtMoney(stockAmt) + '</div>' +
-            '<div class="ek-sub">在库 ' + stockCnt + ' 批' + (stockWt > 0 ? (' · ' + U.fmtWeightShort(stockWt)) : '') + '</div>' +
+            '<div class="ek-sub">在库 ' + stockCnt + ' 批' + (partialCnt > 0 ? ('（含 ' + partialCnt + ' 批部分出）') : '') + (stockWt > 0 ? (' · ' + U.fmtWeightShort(stockWt)) : '') + '</div>' +
           '</div>' +
           '<div class="ek-icon blue">' + U.icon('layers', 20) + '</div>' +
         '</div>' +
@@ -1288,8 +1537,9 @@
           '</div>' +
           '<div class="wb-filter-chips">' +
             '<button type="button" class="chip-filter ' + (isAllChip ? 'active' : '') + '" data-qchip="all">全部 (' + allVisible.length + ')</button>' +
-            '<button type="button" class="chip-filter ' + (_filters.stock_status === '在库' ? 'active' : '') + '" data-qchip="instock">在库</button>' +
-            '<button type="button" class="chip-filter ' + (_filters.settle_status === 'UNPAID_ANY' ? 'active' : '') + '" data-qchip="unpaid">未结欠款</button>' +
+            '<button type="button" class="chip-filter ' + (_filters.stock_status === 'IN_STOCK_ANY' || _filters.stock_status === '在库' ? 'active' : '') + '" data-qchip="instock">在库 (' + stockCnt + ')</button>' +
+            '<button type="button" class="chip-filter ' + (_filters.stock_status === 'OUTBOUND_ANY' || _filters.stock_status === '已出货' || _filters.stock_status === '部分出货' ? 'active' : '') + '" data-qchip="outbound">已出库 (' + outboundCnt + ')</button>' +
+            '<button type="button" class="chip-filter ' + (_filters.settle_status === 'UNPAID_ANY' ? 'active' : '') + '" data-qchip="unpaid">未结欠款' + (unpaidCnt > 0 ? (' (' + unpaidCnt + ')') : '') + '</button>' +
             '<button type="button" class="chip-filter ' + (_filters.business_type === 'inventory' ? 'active' : '') + '" data-qchip="inv">电子库存</button>' +
           '</div>' +
           '<div class="flex-row" style="margin-left:auto;">' +
@@ -1313,9 +1563,11 @@
             (boss ? ('<select id="flt-sales">' + salesOpts + '</select>') : '') +
             '<select id="flt-stock">' +
               '<option value="ALL">库存状态：全部</option>' +
-              '<option value="在库" ' + (_filters.stock_status === '在库' ? 'selected' : '') + '>在库</option>' +
-              '<option value="部分出货" ' + (_filters.stock_status === '部分出货' ? 'selected' : '') + '>部分出货</option>' +
-              '<option value="已出货" ' + (_filters.stock_status === '已出货' ? 'selected' : '') + '>已出货</option>' +
+              '<option value="IN_STOCK_ANY" ' + (_filters.stock_status === 'IN_STOCK_ANY' ? 'selected' : '') + '>当前在库（含部分出货）</option>' +
+              '<option value="OUTBOUND_ANY" ' + (_filters.stock_status === 'OUTBOUND_ANY' ? 'selected' : '') + '>历史出库（部分+已全出）</option>' +
+              '<option value="在库" ' + (_filters.stock_status === '在库' ? 'selected' : '') + '>仅完全在库</option>' +
+              '<option value="部分出货" ' + (_filters.stock_status === '部分出货' ? 'selected' : '') + '>仅部分出货</option>' +
+              '<option value="已出货" ' + (_filters.stock_status === '已出货' ? 'selected' : '') + '>仅已全部出库</option>' +
               '<option value="待检" ' + (_filters.stock_status === '待检' ? 'selected' : '') + '>待检</option>' +
             '</select>' +
             '<input type="date" id="flt-from" value="' + U.escHtml(_filters.date_from) + '" title="起始日期">' +
@@ -1340,6 +1592,13 @@
     // Bind KPI unpaid quick toggle
     if (JinPan.Market && JinPan.Market.renderMobileMiniTicker) {
       JinPan.Market.renderMobileMiniTicker();
+    }
+    var ekStock = root.querySelector('#ek-stock-card');
+    if (ekStock) {
+      ekStock.onclick = function () {
+        _filters.stock_status = (_filters.stock_status === 'IN_STOCK_ANY') ? 'ALL' : 'IN_STOCK_ANY';
+        renderView();
+      };
     }
     var ekUnpaid = root.querySelector('#ek-unpaid-card');
     if (ekUnpaid) {
@@ -1366,7 +1625,9 @@
           _filters.settle_status = 'ALL';
           _filters.business_type = 'ALL';
         } else if (c === 'instock') {
-          _filters.stock_status = (_filters.stock_status === '在库') ? 'ALL' : '在库';
+          _filters.stock_status = (_filters.stock_status === 'IN_STOCK_ANY') ? 'ALL' : 'IN_STOCK_ANY';
+        } else if (c === 'outbound') {
+          _filters.stock_status = (_filters.stock_status === 'OUTBOUND_ANY') ? 'ALL' : 'OUTBOUND_ANY';
         } else if (c === 'unpaid') {
           _filters.settle_status = (_filters.settle_status === 'UNPAID_ANY') ? 'ALL' : 'UNPAID_ANY';
         } else if (c === 'inv') {
@@ -1444,6 +1705,12 @@
       b.onclick = function () {
         var rec = allVisible.find(function (r) { return r.id === b.getAttribute('data-id'); });
         if (rec) showPartialOutboundModal(rec);
+      };
+    });
+    root.querySelectorAll('.act-out-history').forEach(function (b) {
+      b.onclick = function () {
+        var rec = allVisible.find(function (r) { return r.id === b.getAttribute('data-id'); });
+        if (rec) showOutboundHistoryModal(rec);
       };
     });
     root.querySelectorAll('.act-pay').forEach(function (b) {
