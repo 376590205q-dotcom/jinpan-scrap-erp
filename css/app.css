@@ -2177,6 +2177,21 @@ button, .btn, .topbar, .sidebar, .badge, .exec-kpi-card, .mk-mob-row, .qi-chip, 
   color: #0F766E;
   border: 1px solid #99F6E4;
 }
+.live-clock-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #0F1E36;
+  color: #FDE6A4;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.live-clock-txt {
+  color: var(--navy-900);
+  font-weight: 700;
+}
 .spot-board-card {
   border-color: #E2E8F0;
   margin-bottom: 14px;

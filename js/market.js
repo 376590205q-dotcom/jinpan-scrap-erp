@@ -20,9 +20,37 @@
   var _catFilter = 'ALL';
   var _spreadEditorOpen = false;
   var _pollTimer = null;
+  var _clockTimer = null;
   var _pollingActive = false;
   var _inFlight = null;
   var _visBound = false;
+
+  function getLiveClockStrings() {
+    var d = new Date();
+    var time = String(d.getHours()).padStart(2, '0') + ':' +
+      String(d.getMinutes()).padStart(2, '0') + ':' +
+      String(d.getSeconds()).padStart(2, '0');
+    var date = d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+    return { time: time, datetime: date + ' ' + time };
+  }
+
+  function tickLiveClocks() {
+    if (typeof document === 'undefined' || document.hidden) return;
+    var nodes = document.querySelectorAll('[data-live-clock]');
+    if (!nodes || !nodes.length) return;
+    var now = getLiveClockStrings();
+    for (var i = 0; i < nodes.length; i++) {
+      var mode = nodes[i].getAttribute('data-live-clock');
+      nodes[i].textContent = mode === 'datetime' ? now.datetime : now.time;
+    }
+  }
+
+  function ensureClockRunning() {
+    if (_clockTimer) return;
+    _clockTimer = setInterval(tickLiveClocks, 1000);
+  }
 
   function loadSpreads() {
     try {
@@ -421,13 +449,15 @@
     }).join('');
 
     var updTime = formatLocalTime(data.updated_at);
+    var nowClk = getLiveClockStrings();
     var isLive = data.source && (data.source.indexOf('sina') !== -1 || data.source.indexOf('android') !== -1);
     strip.innerHTML = chips +
-      '<div class="ticker-meta">' +
+      '<div class="ticker-meta" title="最近一次行情同步：' + U.escHtml(updTime) + '">' +
         (isLive ? '<span class="live-pulse-dot" title="实时直连"></span>' : '') +
-        '<span>' + U.escHtml(getSourceLabel(data.source)) + ' · ' + U.escHtml(updTime) + '</span>' +
+        '<span>' + U.escHtml(getSourceLabel(data.source)) + ' · <b class="live-clock-txt num" data-live-clock="time">' + U.escHtml(nowClk.time) + '</b></span>' +
         '<button class="ticker-refresh-btn" id="btn-ticker-refresh">↻ 刷新</button>' +
       '</div>';
+    ensureClockRunning();
     renderMobileMiniTicker();
 
     strip.querySelectorAll('.ticker-chip').forEach(function (btn) {
@@ -607,12 +637,14 @@
       '</div>'
     ) : '';
 
+    var nowClk2 = getLiveClockStrings();
     var spotBoardHtml =
       '<div class="card spot-board-card">' +
         '<div class="card-header spot-board-header">' +
           '<div class="spot-board-title-group">' +
             '<span class="live-pulse-dot"></span>' +
             '<span class="card-title">24小时实时现货参考 &amp; 本店回购价</span>' +
+            '<span class="live-clock-pill num" data-live-clock="time">' + U.escHtml(nowClk2.time) + '</span>' +
             '<span class="badge badge-teal num">USD/CNY ' + U.fmtPrice(fx.usdcny, 4) + '</span>' +
           '</div>' +
           '<button type="button" class="btn btn-xs ' + (_spreadEditorOpen ? 'btn-gold' : 'btn-outline') + '" id="btn-toggle-spread">' +
@@ -708,9 +740,9 @@
             '<button type="button" class="seg-btn ' + (_catFilter === 'precious' ? 'active' : '') + '" data-cat="precious">贵金属</button>' +
             '<button type="button" class="seg-btn ' + (_catFilter === 'base' ? 'active' : '') + '" data-cat="base">沪有色</button>' +
           '</div>' +
-          '<span class="mk-live-stamp">' +
+          '<span class="mk-live-stamp" title="最近一次行情同步：' + U.escHtml(formatLocalDateTime(data.updated_at)) + '">' +
             (isLiveSrc ? '<span class="live-pulse-dot"></span>' : '') +
-            '<span>' + U.escHtml(getSourceLabel(data.source)) + ' · ' + U.escHtml(formatLocalDateTime(data.updated_at)) + '</span>' +
+            '<span>' + U.escHtml(getSourceLabel(data.source)) + ' · <b class="live-clock-txt num" data-live-clock="datetime">' + U.escHtml(nowClk2.datetime) + '</b> <span class="text-muted">(同步 ' + U.escHtml(formatLocalTime(data.updated_at)) + ')</span></span>' +
           '</span>' +
         '</div>' +
         '<button class="btn btn-outline btn-sm" id="btn-market-refresh-page">' + U.icon('refresh', 14) + ' 刷新</button>' +
@@ -792,6 +824,7 @@
       '</div>';
 
     // Bind 24h Spot Spread Editor & One-Click Buyback -> Estimator
+    ensureClockRunning();
     var btnToggleSp = root.querySelector('#btn-toggle-spread');
     if (btnToggleSp) {
       btnToggleSp.onclick = function () {
@@ -1003,7 +1036,7 @@
     if (!_pollingActive) return;
     if (_pollTimer) clearTimeout(_pollTimer);
     var onMarket = JinPan.App && JinPan.App.getCurrentTab && JinPan.App.getCurrentTab() === 'market';
-    var delay = onMarket ? 8000 : 15000;
+    var delay = onMarket ? 8000 : 45000;
     _pollTimer = setTimeout(function () {
       if (!_pollingActive) return;
       if (typeof document !== 'undefined' && document.hidden) {
@@ -1016,11 +1049,13 @@
 
   function startPolling() {
     _pollingActive = true;
+    ensureClockRunning();
     scheduleNextPoll();
     if (!_visBound && typeof document !== 'undefined') {
       _visBound = true;
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden && _pollingActive) {
+          tickLiveClocks();
           fetchQuotes(false);
         }
       });
@@ -1032,6 +1067,10 @@
     if (_pollTimer) {
       clearTimeout(_pollTimer);
       _pollTimer = null;
+    }
+    if (_clockTimer) {
+      clearInterval(_clockTimer);
+      _clockTimer = null;
     }
   }
 
