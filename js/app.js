@@ -194,7 +194,7 @@
       : '<span class="badge badge-gold">' + U.icon('zap', 13) + ' 本地离线优先模式</span>';
 
     var pub = State.getPlatformPublic();
-    var trialDays = pub.default_trial_days || 7;
+    var trialDays = pub.default_trial_days || 3;
     var showDemo = pub.show_demo_entry !== false;
     var allowReg = pub.allow_public_register !== false;
     var rawWx = String(pub.contact_wechat || '').trim();
@@ -634,7 +634,7 @@
       bodyHtml:
         '<div class="notice-banner ' + (lic.expired ? 'notice-red' : 'notice-gold') + '">' +
           '<span>' + (lic.is_demo
-            ? '<b>当前处于本地独立演示沙盒（DEMO2026）</b>：您可以随意开单、改价、删单体验，所有操作仅存本机、不串台；点击下方「免费注册 7 天试用」即可开通专属云端同步账本。'
+            ? '<b>当前处于本地独立演示沙盒（DEMO2026）</b>：您可以随意开单、改价、删单体验，所有操作仅存本机、不串台；点击下方「免费注册 3 天试用」即可开通专属云端同步账本。'
             : lic.suspended
               ? '<b>您的企业账号已被暂停使用</b>，请联系客服处理。'
               : lic.expired
@@ -644,7 +644,7 @@
         '</div>' +
         '<div style="background:#F8FAFC;border:1px solid #E6EBF2;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.8;color:#334155;">' +
           '<div><b>当前企业邀请码：</b><code style="background:#0F1E36;color:#FDE6A4;padding:2px 8px;border-radius:5px;font-weight:700;">' + U.escHtml(code) + '</code></div>' +
-          '<div><b>套餐资费：</b>' + U.escHtml(lic.pricing_notice || '个体老板版 ¥199/年 · 团队多店版 ¥580/年') + '</div>' +
+          '<div><b>套餐资费：</b>' + U.escHtml(lic.pricing_notice || '30天体验月卡 ¥29 · 个体老板版 ¥199/年 · 团队多店版 ¥580/年') + '</div>' +
           '<div><b>开通 / 续费联系：</b><b style="color:#B45309;">' + U.escHtml(wxDisplay) + '</b>' + (phDisplay ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(phDisplay) + '</b>') : '') + '</div>' +
         '</div>' +
         (lic.is_demo ? '' : (
@@ -657,7 +657,7 @@
           '</div>'
         )),
       footerHtml: lic.is_demo
-        ? '<button class="btn btn-outline" id="lic-close">继续体验</button><button class="btn btn-gold" id="lic-go-reg">免费开通专属账本（试7天）</button>'
+        ? '<button class="btn btn-outline" id="lic-close">继续体验</button><button class="btn btn-gold" id="lic-go-reg">免费开通专属账本（试3天）</button>'
         : '<button class="btn btn-outline" id="lic-close">稍后再说</button><button class="btn btn-gold" id="lic-submit">' + U.icon('key', 14) + ' 立即激活解锁</button>',
       onMount: function (root) {
         root.querySelector('#lic-close').onclick = U.closeModal;

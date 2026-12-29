@@ -623,19 +623,21 @@
     });
   }
 
-  function calculateStrategy(strategy, metalGrade, weightKg, clientTier) {
+  function calculateStrategy(strategy, metalGrade, weightKg, clientTier, overrideBasePrice) {
     if (!strategy) return Promise.resolve({ unit_price_per_kg: 0, amount: 0, snapshot: '' });
+    var ov = U.num(overrideBasePrice, 0);
     var sess = State.getSession();
     if (isCloudMode() && sess && sess.mode === 'cloud' && (strategy.redacted || strategy.cost_hidden)) {
       return httpJson('POST', '/api/v1/strategies/calculate', {
         strategy_id: strategy.id,
         metal_grade: U.num(metalGrade, strategy.default_grade || 0),
         weight_kg: U.num(weightKg, 1),
-        client_tier: clientTier || 'normal'
+        client_tier: clientTier || 'normal',
+        override_base_price: ov > 0 ? ov : undefined
       });
     }
     var quote = JinPan.Market ? JinPan.Market.getQuote(strategy.metal_symbol) : null;
-    var r = U.calcStrategyPrice(strategy, quote, metalGrade, clientTier);
+    var r = U.calcStrategyPrice(strategy, quote, metalGrade, clientTier, ov > 0 ? ov : undefined);
     r.amount = U.round2(r.unit_price_per_kg * U.num(weightKg, 0));
     return Promise.resolve(r);
   }

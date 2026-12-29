@@ -108,6 +108,21 @@
     .sec-head h2 { font-size: 24px; font-weight: 800; color: var(--navy-900); margin-bottom: 6px; }
     .sec-head p { font-size: 14px; color: var(--muted); }
 
+    /* Simple vs Pro Compact Dual-Mode Comparison */
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+    .mode-card {
+      background: #FFF; border: 1px solid var(--border); border-radius: 15px; padding: 18px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .mode-card.pro { border-color: rgba(212, 166, 72, 0.55); background: linear-gradient(180deg, #FFFDF7, #FFFFFF); }
+    .mode-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mode-hd h3 { font-size: 16px; font-weight: 800; color: var(--navy-900); }
+    .mode-pill { font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: #EFF6FF; color: #1D4ED8; }
+    .mode-card.pro .mode-pill { background: #FEF3C7; color: #92400E; }
+    .mode-who { font-size: 12.5px; color: var(--muted); }
+    .mode-list { list-style: none; display: grid; gap: 6px; font-size: 13px; color: var(--sub); margin-top: 2px; }
+    .mode-list li::before { content: "• "; color: var(--gold-500); font-weight: 900; }
+
     /* 4 Core Highlights */
     .feat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .feat-item {
@@ -122,8 +137,8 @@
     .feat-item h3 { font-size: 15.5px; font-weight: 800; color: var(--navy-900); margin-bottom: 4px; }
     .feat-item p { font-size: 13px; color: var(--sub); line-height: 1.65; }
 
-    /* 3 Simple Pricing Plans */
-    .plans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    /* 4 Clean Pricing Plans (3-Day Trial + Monthly Card + Personal + Team) */
+    .plans-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .plan {
       background: #FFF; border: 1px solid var(--border); border-radius: 15px; padding: 20px 18px;
       display: flex; flex-direction: column; position: relative;
@@ -201,8 +216,8 @@
       .hero-ctas .btn { width: 100%; padding: 11px 10px; font-size: 13.5px; }
       section.sec { padding: 28px 0; }
       .sec-head h2 { font-size: 20px; }
-      .feat-grid, .plans-grid, .split-2, .legal-grid { grid-template-columns: 1fr; }
-      .feat-item { padding: 14px; }
+      .feat-grid, .plans-grid, .mode-grid, .split-2, .legal-grid { grid-template-columns: 1fr; }
+      .feat-item, .mode-card { padding: 14px; }
       .plan { padding: 16px; }
       .qb-price { font-size: 16px; }
     }
@@ -213,15 +228,15 @@
     <div class="wrap nav-in">
       <a class="brand" href="./index.html">
         <img src="./icons/icon-192.png" alt="金算盘" />
-        <span>金算盘 Pro<small>v5.0</small></span>
+        <span>金算盘 Pro<small>v5.1</small></span>
       </a>
       <nav class="nav-links">
-        <a href="#features">核心功能</a>
-        <a href="#plans">套餐资费</a>
+        <a href="#features">极简/专业模式</a>
+        <a href="#plans">月卡与年卡</a>
         <a href="#install">下载安装</a>
         <a href="#disclaimer">免责声明</a>
       </nav>
-      <a class="btn btn-gold btn-sm" href="./index.html">免费试用 7 天</a>
+      <a class="btn btn-gold btn-sm" href="./index.html">免费试用 3 天</a>
     </div>
   </header>
 
@@ -257,36 +272,53 @@
   <section id="features" class="sec">
     <div class="wrap">
       <div class="sec-head">
-        <h2>不做花架子，只解决一线收货最头疼的 4 件事</h2>
-        <p>默认极简模式 1 分钟上手，需要算价公式或电子料号再一键切专业模式</p>
+        <h2>极简与专业双模式：1 秒切换，全行业收货都能用</h2>
+        <p>默认极简模式 1 分钟上手，进阶业务再一键切专业模式，不复杂不累赘</p>
       </div>
+
+      <div class="mode-grid">
+        <div class="mode-card">
+          <div class="mode-hd">
+            <h3>极简模式（默认 · 5 秒开单）</h3>
+            <span class="mode-pill">大众通用</span>
+          </div>
+          <div class="mode-who">适合：废铜废铝废锡档口、流动收货、无光谱仪的个体老板</div>
+          <ul class="mode-list">
+            <li><strong>极速收货</strong>：按斤/公斤/吨/颗/盘/统货一口价随手记，不用填复杂品位。</li>
+            <li><strong>自动记常用货品</strong>：快捷栏没有的新货品，填一次保存后自动记住。</li>
+            <li><strong>欠款 + 微信凭证</strong>：全付/定金/先欠着一键点，现场拍照留底、高清 PNG 凭证发微信。</li>
+            <li><strong>独立日常记账</strong>：吃饭加油水电分开记，支持自定义收支分类与月度导出。</li>
+          </ul>
+        </div>
+
+        <div class="mode-card pro">
+          <div class="mode-hd">
+            <h3>专业模式（一键解锁 · 进阶管理）</h3>
+            <span class="mode-pill">大老板 / 团队</span>
+          </div>
+          <div class="mode-who">适合：贵金属废料精炼、二手电子 IC/阻容尾货、多门店多业务员团队</div>
+          <ul class="mode-list">
+            <li><strong>双轨算价公式</strong>：支持挂钩 10 大国内期货主连（金银钯铂 + 铜锡 SN0/铝 AL0/镍锌铅），也支持<strong>手动自填水贝/融通金/厂价</strong>按系数扣点自动算收购价。</li>
+            <li><strong>电子库存分批出库</strong>：支持料号（如 <code>STM32F103C8T6</code>）、品牌、封装、批次 DC、仓位与分批扣减余量。</li>
+            <li><strong>多货区 + 多店分权</strong>：8 色动态货区管理；老板暗控底价，业务员隐藏底价、防删单、防导出客户表。</li>
+            <li><strong>多维经营报表</strong>：门店业绩对比、客户欠款账期预警与 4 表 Excel 一键导出。</li>
+          </ul>
+        </div>
+      </div>
+
       <div class="feat-grid">
         <div class="feat-item">
-          <div class="feat-badge">01</div>
+          <div class="feat-badge">快</div>
           <div>
-            <h3>极速 5 秒开单 · 自动记常用货品</h3>
-            <p>支持斤/公斤/吨/颗/盘/统货一口价，新货品填一次自动记住进快捷栏；支持拍照留底、定金/欠款核销，一键生成带自家档口抬头的 PNG 凭证发微信。</p>
+            <h3>离线也能开单 · 双端云同步</h3>
+            <p>地下室、工厂仓库没信号照常开单出凭证，恢复网络自动云同步，手机 APK 与电脑大屏无缝衔接。</p>
           </div>
         </div>
         <div class="feat-item">
-          <div class="feat-badge">02</div>
+          <div class="feat-badge">准</div>
           <div>
-            <h3>10 大国内金属行情 + 自动算价公式</h3>
-            <p>直连国内期货主连（沪金、沪银、广期钯铂、沪铜、沪锡 SN0、沪铝 AL0、沪镍、沪锌、沪铅），附 30 日走势，支持按系数/扣点/加工费一键算出收购价。</p>
-          </div>
-        </div>
-        <div class="feat-item">
-          <div class="feat-badge">03</div>
-          <div>
-            <h3>二手电子 IC 库存 + 独立日常记账</h3>
-            <p>支持电子料号（如 <code>STM32F103C8T6</code>）、封装、批次 DC、仓位登记与分批出库扣减；另附纯净日常记账本，支持自定义收支分类与月度导出。</p>
-          </div>
-        </div>
-        <div class="feat-item">
-          <div class="feat-badge">04</div>
-          <div>
-            <h3>多门店多业务员分权 · 守住底价客源</h3>
-            <p>老板查看全店利润、配置底价系数；业务员端自动隐藏底价、屏蔽他店单据、默认禁导客户全表，员工离职可一键停用账号。</p>
+            <h3>实时行情秒刷 · 报价不吃亏</h3>
+            <p>直连 10 大国内期货主连实时行情与 30 日走势，支持自定义系数与临时手改基准牌价，当场核价快人一步。</p>
           </div>
         </div>
       </div>
@@ -296,46 +328,57 @@
   <section id="plans" class="sec sec-white">
     <div class="wrap">
       <div class="sec-head">
-        <h2>先免费试 7 天，顺手再买激活码</h2>
-        <p>试用到期后历史账本默认安全保留 90 天可随时查阅导出，输入激活码 1 秒无缝解锁</p>
+        <h2>先免费试 3 天，可先买月卡体验，顺手再上年卡</h2>
+        <p>无任何隐藏月租：到期历史账本默认免费保留 90 天随时可查可导出，输入激活码 1 秒解锁</p>
       </div>
       <div class="plans-grid">
         <div class="plan">
-          <h3>7 天全功能试用</h3>
-          <div class="plan-price num">¥0 <small>/ 7 天</small></div>
+          <h3>3 天免费试用</h3>
+          <div class="plan-price num">¥0 <small>/ 3 天</small></div>
           <ul>
-            <li>最多 2 家门店 · 3 个账号体验</li>
-            <li>极简/专业双模式与 10 大行情全开放</li>
-            <li>高清微信凭证、拍照留底与报表导出</li>
+            <li>最多 2 家门店 · 3 个账号</li>
+            <li>极简/专业双模式全开放</li>
+            <li>高清凭证、拍照与导出全体验</li>
           </ul>
           <a class="btn btn-outline" href="./index.html">免费注册试用</a>
         </div>
 
         <div class="plan">
-          <h3>个体老板版</h3>
+          <h3>30 天体验月卡</h3>
+          <div class="plan-price num">¥29 <small>/ 30 天</small></div>
+          <ul>
+            <li>最多 2 家门店 · 3 个账号</li>
+            <li>全功能畅用整月，低门槛尝鲜</li>
+            <li>满意随时续年卡，数据无缝衔接</li>
+          </ul>
+          <a class="btn btn-outline" href="./index.html">先试后购月卡</a>
+        </div>
+
+        <div class="plan">
+          <h3>个体老板年卡</h3>
           <div class="plan-price num">¥199 <small>/ 年（约¥16.5/月）</small></div>
           <ul>
             <li>1 家门店 · 1 个老板全权账号</li>
             <li>安卓 APK + 电脑端实时云同步</li>
-            <li>自定义档口抬头凭证 + 日常记账</li>
+            <li>自定义抬头凭证 + 算价公式</li>
           </ul>
-          <a class="btn btn-outline" href="./index.html">先试后买</a>
+          <a class="btn btn-outline" href="./index.html">立即试用 3 天</a>
         </div>
 
         <div class="plan hot">
           <span class="plan-tag">团队首选</span>
-          <h3>团队多店版</h3>
+          <h3>团队多店年卡</h3>
           <div class="plan-price num">¥580 <small>/ 年</small></div>
           <ul>
-            <li>高达 <strong>10 家门店 · 30 个员工账号</strong></li>
-            <li>老板暗控底价，业务员严密分权隔离</li>
-            <li>多店业绩报表 + 客户欠款账期预警</li>
+            <li>高达 <strong>10 家门店 · 30 个账号</strong></li>
+            <li>老板暗控底价，业务员严密隔离</li>
+            <li>多店业绩报表 + 账期自动预警</li>
           </ul>
-          <a class="btn btn-gold" href="./index.html">立即试用 7 天</a>
+          <a class="btn btn-gold" href="./index.html">立即试用 3 天</a>
         </div>
       </div>
       <div class="contact-bar" id="live-contact-banner">
-        如需大型团队 <strong>旗舰定制版（¥1,980/年起，支持本地离线买断与专属定制）</strong> 或购买激活码，请在软件内点击「试用/套餐」查看官方客服微信。<span id="live-wechat-span"></span>
+        如需大型团队 <strong>旗舰定制版（¥1,980/年起，支持本地离线买断与专属定制）</strong> 或购买月卡/年卡激活码，请在软件内点击「试用/套餐」查看官方客服微信。<span id="live-wechat-span"></span>
       </div>
     </div>
   </section>
@@ -352,7 +395,7 @@
           <ol class="steps">
             <li>点下方下载 <strong>金算盘收货Pro</strong> 安卓安装包（微信内请点右上角「⋯ → 浏览器打开」）。</li>
             <li>允许安装未知来源应用，完成后打开即可用（支持离线缓存与微信发凭证）。</li>
-            <li>点「免费试用 7 天」创建自己的专属企业号，手机电脑自动同步。</li>
+            <li>点「免费试用 3 天」创建自己的专属企业号，手机电脑自动同步。</li>
           </ol>
           <a class="btn btn-gold" style="width:100%;" href="./downloads/jinpan-scrap-pro-v4.0.apk" download>下载安卓安装包 APK</a>
         </div>
@@ -378,8 +421,8 @@
             <div class="faq-a">可以！采用本地优先缓存架构，断网照常开单、算价和保存收货凭证，恢复信号后自动增量同步。</div>
           </div>
           <div class="faq-item">
-            <button class="faq-q" type="button">7 天试用期到了，录入的账单会丢吗？</span><span>+</span></button>
-            <div class="faq-a">不会！试用到期后历史账本默认免费保留 90 天，期间随时可以登录查阅和导出 Excel，输激活码 1 秒继续开单。</div>
+            <button class="faq-q" type="button"><span>3 天试用期到了，录入的账单会丢吗？</span><span>+</span></button>
+            <div class="faq-a">不会！试用到期后历史账本默认免费保留 90 天，期间随时可以登录查阅和导出 Excel；可先花 ¥29 买 30 天体验月卡，满意后再上年卡，输入激活码 1 秒继续开单。</div>
           </div>
           <div class="faq-item">
             <button class="faq-q" type="button">凭证能印自己档口的名字和电话吗？</span><span>+</span></button>
@@ -409,7 +452,7 @@
 
   <footer>
     <div class="wrap foot-in">
-      <div><strong style="color:var(--gold-300)">金算盘 Pro v5.0</strong> · 商业收货、电子库存与日常记账云台账</div>
+      <div><strong style="color:var(--gold-300)">金算盘 Pro v5.1</strong> · 商业收货、电子库存与日常记账云台账</div>
       <div class="foot-links">
         <a href="./index.html" style="color:var(--gold-300)">免费试用入口</a>
         <a href="./downloads/jinpan-scrap-pro-v4.0.apk" download>安卓 APK 下载</a>

@@ -335,7 +335,8 @@
 
     var stratOpts = '<option value="">— 直接协商定价（不套公式）—</option>' + strategies.map(function (s) {
       var sel = editRec && editRec.strategy_id === s.id;
-      return '<option value="' + s.id + '" ' + (sel ? 'selected' : '') + '>[' + s.metal_symbol + '] ' + U.escHtml(s.name) + '</option>';
+      var tag = s.price_source === 'manual' ? '自填价' : s.metal_symbol;
+      return '<option value="' + s.id + '" ' + (sel ? 'selected' : '') + '>[' + tag + '] ' + U.escHtml(s.name) + '</option>';
     }).join('');
 
     function buildQuickChipsMarkup(selectedName) {
@@ -489,10 +490,11 @@
             '</div>' +
           '</div>' +
 
-          // Optional Formula Pricing (Pro + Scrap)
+          // Optional Formula Pricing (Pro + Scrap — Supports Futures OR Manual Base Price Override)
           (isPro && !isInv ? (
-            '<div class="field"><label>行情算价公式（选填）</label><select id="dr-strategy">' + stratOpts + '</select></div>' +
-            '<div class="field"><label id="dr-grade-lbl">含金属量 / 折算比例</label><input type="number" step="0.01" id="dr-grade" placeholder="套公式时填写" value="' + (editRec && editRec.metal_grade ? editRec.metal_grade : '') + '"></div>'
+            '<div class="field"><label>算价公式（期货 / 自填价）</label><select id="dr-strategy">' + stratOpts + '</select></div>' +
+            '<div class="field"><label id="dr-grade-lbl">含金属量 / 折算比例</label><input type="number" step="0.01" id="dr-grade" placeholder="套公式时填写" value="' + (editRec && editRec.metal_grade ? editRec.metal_grade : '') + '"></div>' +
+            '<div class="field form-span-full hidden" id="dr-base-ov-wrap"><label id="dr-base-ov-lbl">手填基准牌价（留空默认取期货实时价，可手改水贝/融通金牌价）</label><input type="number" step="0.01" id="dr-base-ov" placeholder="留空按实时主连或公式设定价自动算"></div>'
           ) : '') +
 
           '<div class="field ' + (state.lumpSum ? 'hidden' : '') + '" id="dr-price-wrap">' +
@@ -584,6 +586,9 @@
         var fStrat = root.querySelector('#dr-strategy');
         var fGrade = root.querySelector('#dr-grade');
         var fGradeLbl = root.querySelector('#dr-grade-lbl');
+        var fBaseOvWrap = root.querySelector('#dr-base-ov-wrap');
+        var fBaseOv = root.querySelector('#dr-base-ov');
+        var fBaseOvLbl = root.querySelector('#dr-base-ov-lbl');
         var fSnap = root.querySelector('#dr-strat-snap');
         var fZone = root.querySelector('#dr-zone');
         var liveTotal = root.querySelector('#dr-live-total');
@@ -773,11 +778,25 @@
           if (!fStrat || !fStrat.value) {
             state.strategySnap = '';
             if (fSnap) fSnap.textContent = '';
+            if (fBaseOvWrap) fBaseOvWrap.classList.add('hidden');
             return;
           }
           var st = strategies.find(function (s) { return s.id === fStrat.value; });
           if (!st) return;
+          if (fBaseOvWrap) fBaseOvWrap.classList.remove('hidden');
+          if (fBaseOvLbl && fBaseOv) {
+            if (st.price_source === 'manual') {
+              var uLbl = st.custom_base_unit === 'per_ton' ? '元/吨' : (st.custom_base_unit === 'per_kg' ? '元/公斤' : '元/克');
+              fBaseOvLbl.textContent = '基准牌价（公式默认 ' + st.custom_base_price + ' ' + uLbl + '，本单可临时手改）';
+              fBaseOv.placeholder = '默认 ' + st.custom_base_price + ' ' + uLbl;
+            } else {
+              var qCur = JinPan.Market ? JinPan.Market.getQuote(st.metal_symbol) : null;
+              fBaseOvLbl.textContent = '临时手填基准价（留空按实时 ' + st.metal_symbol + (qCur ? (' ' + qCur.price + qCur.unit) : '') + '，可填水贝/融通金牌价）';
+              fBaseOv.placeholder = '留空默认按实时 ' + st.metal_symbol + ' 自动算';
+            }
+          }
           if (forceDefault && (!fGrade.value || forceDefault === 'force')) fGrade.value = st.default_grade;
+          if (forceDefault === 'force' && fBaseOv) fBaseOv.value = '';
           if (forceDefault && st.zone_name && fZone) {
             for (var i = 0; i < fZone.options.length; i++) {
               if (fZone.options[i].value === st.zone_name) { fZone.value = st.zone_name; break; }
@@ -788,10 +807,11 @@
               ? '含量（直接打折可不填）'
               : ('含金属量 (' + (st.grade_unit === 'pct' ? '%' : 'g/kg') + ')');
           }
+          var ovBase = fBaseOv ? U.num(fBaseOv.value, 0) : 0;
           var mySeq = ++stratSeq;
           if (stratTimer) clearTimeout(stratTimer);
           var run = function () {
-            Api.calculateStrategy(st, fGrade.value, U.toKg(fQty.value, fUnit.value) || 1, fTier ? fTier.value : 'normal').then(function (res) {
+            Api.calculateStrategy(st, fGrade.value, U.toKg(fQty.value, fUnit.value) || 1, fTier ? fTier.value : 'normal', ovBase).then(function (res) {
               if (mySeq !== stratSeq) return;
               var upKg = U.num(res.unit_price_per_kg, 0);
               var dispPrice = (fUnit.value === 'jin' || fUnit.value === '斤') ? U.round2(upKg / 2) : upKg;
@@ -805,6 +825,7 @@
           else run();
         }
         if (fStrat) fStrat.onchange = function () { applyStrat('force'); };
+        if (fBaseOv) fBaseOv.oninput = function () { if (fStrat && fStrat.value) applyStrat(false); };
         if (fGrade) fGrade.oninput = function () { if (fStrat && fStrat.value) applyStrat(false); };
         if (fTier) fTier.onchange = function () { if (fStrat && fStrat.value) applyStrat(false); };
 
@@ -865,6 +886,8 @@
         // Apply prefill from market/pricing estimator
         if (prefillOpts && prefillOpts.strategy && fStrat) {
           fStrat.value = prefillOpts.strategy.id;
+          if (fBaseOvWrap) fBaseOvWrap.classList.remove('hidden');
+          if (fBaseOv && prefillOpts.overrideBasePrice > 0) fBaseOv.value = prefillOpts.overrideBasePrice;
           if (fGrade && prefillOpts.grade !== undefined) fGrade.value = prefillOpts.grade;
           if (fTier && prefillOpts.tier) fTier.value = prefillOpts.tier;
           if (fQty && prefillOpts.weight > 0) fQty.value = prefillOpts.weight;
@@ -1062,6 +1085,12 @@
           '</tr>';
       }
 
+      var mobQtySub = r.weight_unit === '批'
+        ? '一口价'
+        : U.isWeightUnit(r.weight_unit)
+          ? (r.weight_unit !== 'kg' ? ('折合 ' + U.fmtPrice(r.weight_kg, 2) + ' kg') : (r.stock_status === '部分出货' ? ('余 ' + curRem + ' kg') : ''))
+          : ('余 ' + curRem + ' ' + dispUnit);
+
       mobileCardsHtml +=
         '<div class="record-card">' +
           '<div class="record-card-head">' +
@@ -1078,7 +1107,7 @@
           '</div>' +
           (specLine ? ('<div style="font-size:12px;color:#0F766E;font-weight:600;margin-bottom:6px;">' + U.escHtml(specLine) + '</div>') : '') +
           '<div class="record-card-grid">' +
-            '<div class="record-card-kv"><span>数量 / 重量</span><strong>' + r.weight_value + ' ' + U.escHtml(dispUnit) + (qtySub ? (' · ' + U.escHtml(qtySub)) : '') + '</strong></div>' +
+            '<div class="record-card-kv"><span>数量 / 重量</span><strong>' + r.weight_value + ' ' + U.escHtml(dispUnit) + (mobQtySub ? (' · ' + U.escHtml(mobQtySub)) : '') + '</strong></div>' +
             '<div class="record-card-kv"><span>货款总额</span><strong>' + U.fmtMoney(r.amount) + '</strong></div>' +
             '<div class="record-card-kv"><span>卖货客户</span><strong>' + U.escHtml(r.client_name || '散客') + (isPro && r.client_tier === 'vip' ? ' [VIP]' : '') + '</strong></div>' +
             '<div class="record-card-kv"><span>结款情况</span><strong class="' + (r.debt_amount > 0 ? 'up' : 'down') + '">' + (r.debt_amount > 0 ? ('欠 ' + U.fmtMoney(r.debt_amount)) : '已全额结清') + '</strong></div>' +

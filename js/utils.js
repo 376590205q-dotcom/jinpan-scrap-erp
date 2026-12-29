@@ -171,13 +171,16 @@
   }
 
   /**
-   * Pricing Strategy Formula Engine — 100% matches shared/api_contract.md §1.6
+   * Pricing Strategy Formula Engine — Supports BOTH Live Domestic Futures AND Manual Custom Base Price
+   * Also supports optional 5th param `overrideBasePrice` for on-the-fly order override (e.g. 水贝/融通金牌价)
    */
-  function calcStrategyPrice(strategy, quote, gradeInput, clientTier) {
-    if (!strategy || !quote) {
-      return { unit_price_per_kg: 0, snapshot: '', effective_metal_price: 0 };
+  function calcStrategyPrice(strategy, quote, gradeInput, clientTier, overrideBasePrice) {
+    if (!strategy) {
+      return { unit_price_per_kg: 0, snapshot: '', effective_metal_price: 0, base_price: 0, base_unit: '元/克' };
     }
     var sym = strategy.metal_symbol || 'AU0';
+    var priceSource = strategy.price_source === 'manual' ? 'manual' : 'futures';
+    var customUnit = strategy.custom_base_unit || 'per_gram';
     var mode = strategy.calc_mode || 'grade_linked';
     var gradeUnit = strategy.grade_unit || (isBaseMetal(sym) ? 'pct' : 'g_per_kg');
     var grade = (gradeInput !== undefined && gradeInput !== null && gradeInput !== '')
@@ -189,16 +192,68 @@
     var floor = num(strategy.floor_price_per_kg, 0);
     var vipBonus = num(strategy.vip_bonus_pct, 0);
 
-    var perGram = num(quote.per_gram, 0);
-    var perKg = num(quote.per_kg, 0);
-    if (!perGram) {
-      if (sym === 'AG0') perGram = num(quote.price, 0) / 1000.0;
-      else if (isBaseMetal(sym)) perGram = num(quote.price, 0) / 1000000.0;
-      else perGram = num(quote.price, 0);
-    }
-    if (!perKg) {
-      if (isBaseMetal(sym)) perKg = num(quote.price, 0) / 1000.0;
-      else perKg = perGram * 1000.0;
+    var ov = num(overrideBasePrice, 0);
+    var perGram = 0;
+    var perKg = 0;
+    var dispBase = 0;
+    var dispUnit = (quote && quote.unit) || (METAL_META[sym] ? METAL_META[sym].unit : '元/克');
+    var useBasePerKg = isBaseMetal(sym);
+    var srcTag = '';
+
+    if (priceSource === 'manual') {
+      var bp = ov > 0 ? ov : num(strategy.custom_base_price, 0);
+      dispBase = bp;
+      if (customUnit === 'per_ton') {
+        perKg = bp / 1000.0;
+        perGram = bp / 1000000.0;
+        dispUnit = '元/吨';
+        useBasePerKg = true;
+        srcTag = '自填牌价@' + fmtPrice(bp, 0) + '元/吨';
+      } else if (customUnit === 'per_kg') {
+        perKg = bp;
+        perGram = bp / 1000.0;
+        dispUnit = '元/公斤';
+        useBasePerKg = true;
+        srcTag = '自填牌价@' + fmtPrice(bp, 2) + '元/kg';
+      } else {
+        perGram = bp;
+        perKg = bp * 1000.0;
+        dispUnit = '元/克';
+        useBasePerKg = false;
+        srcTag = '自填牌价@' + fmtPrice(bp, 2) + '元/g';
+      }
+    } else if (ov > 0) {
+      dispBase = ov;
+      if (sym === 'AG0') {
+        perGram = ov / 1000.0;
+        perKg = ov;
+        useBasePerKg = false;
+      } else if (isBaseMetal(sym)) {
+        perGram = ov / 1000000.0;
+        perKg = ov / 1000.0;
+        useBasePerKg = true;
+      } else {
+        perGram = ov;
+        perKg = ov * 1000.0;
+        useBasePerKg = false;
+      }
+      srcTag = '手填' + sym + '@' + fmtPrice(ov, isBaseMetal(sym) ? 0 : 2);
+    } else if (quote) {
+      dispBase = num(quote.price, 0);
+      perGram = num(quote.per_gram, 0);
+      perKg = num(quote.per_kg, 0);
+      if (!perGram) {
+        if (sym === 'AG0') perGram = dispBase / 1000.0;
+        else if (isBaseMetal(sym)) perGram = dispBase / 1000000.0;
+        else perGram = dispBase;
+      }
+      if (!perKg) {
+        if (isBaseMetal(sym)) perKg = dispBase / 1000.0;
+        else perKg = perGram * 1000.0;
+      }
+      srcTag = sym + '@' + fmtPrice(dispBase, isBaseMetal(sym) ? 0 : 2);
+    } else {
+      return { unit_price_per_kg: 0, snapshot: '', effective_metal_price: 0, base_price: 0, base_unit: dispUnit };
     }
 
     var unitPrice = 0;
@@ -207,20 +262,16 @@
     if (mode === 'direct_discount') {
       effMetalPrice = perKg * coeff;
       unitPrice = Math.max(floor, perKg * coeff - fee);
+    } else if (useBasePerKg) {
+      var effBase = Math.max(0, perKg * coeff - deduct);
+      effMetalPrice = effBase;
+      var gradePct = gradeUnit === 'g_per_kg' ? (grade / 10.0) : grade;
+      unitPrice = Math.max(floor, (gradePct / 100.0) * effBase - fee);
     } else {
-      // grade_linked
-      if (isBaseMetal(sym)) {
-        var basePerKg = num(quote.price, 0) / 1000.0;
-        var effBase = Math.max(0, basePerKg * coeff - deduct);
-        effMetalPrice = effBase;
-        var gradePct = gradeUnit === 'g_per_kg' ? (grade / 10.0) : grade;
-        unitPrice = Math.max(floor, (gradePct / 100.0) * effBase - fee);
-      } else {
-        var effG = Math.max(0, perGram * coeff - deduct);
-        effMetalPrice = effG;
-        var gradeGPerKg = gradeUnit === 'pct' ? (grade * 10.0) : grade;
-        unitPrice = Math.max(floor, gradeGPerKg * effG - fee);
-      }
+      var effG = Math.max(0, perGram * coeff - deduct);
+      effMetalPrice = effG;
+      var gradeGPerKg = gradeUnit === 'pct' ? (grade * 10.0) : grade;
+      unitPrice = Math.max(floor, gradeGPerKg * effG - fee);
     }
 
     if (clientTier === 'vip' && vipBonus > 0) {
@@ -229,13 +280,15 @@
     unitPrice = round2(Math.max(0, unitPrice));
 
     var unitLabel = gradeUnit === 'pct' ? '%' : 'g/kg';
-    var snapshot = sym + '@' + fmtPrice(quote.price, 2) +
+    var snapshot = srcTag +
       (mode === 'grade_linked' ? (' 品位' + grade + unitLabel) : ' 直接折扣') +
       (clientTier === 'vip' && vipBonus > 0 ? (' VIP+' + vipBonus + '%') : '');
 
     return {
       unit_price_per_kg: unitPrice,
       effective_metal_price: round2(effMetalPrice),
+      base_price: dispBase,
+      base_unit: dispUnit,
       snapshot: snapshot
     };
   }

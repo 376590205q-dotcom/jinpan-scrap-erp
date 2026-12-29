@@ -18,7 +18,10 @@
     }
     var st = existing ? U.clone(existing) : {
       name: '',
+      price_source: 'futures',
       metal_symbol: 'AU0',
+      custom_base_price: 780,
+      custom_base_unit: 'per_gram',
       zone_name: (State.getZones()[0] && State.getZones()[0].name) || '分金料',
       calc_mode: 'grade_linked',
       grade_unit: 'g_per_kg',
@@ -31,20 +34,21 @@
       enabled: 1,
       notes: ''
     };
+    if (!st.price_source) st.price_source = 'futures';
+    if (!st.custom_base_unit) st.custom_base_unit = 'per_gram';
     var zones = State.getZones();
+    var isManualInit = st.price_source === 'manual';
 
     U.openModal({
-      title: existing ? ('编辑算价公式 — ' + existing.name) : '新增国内主连算价公式',
+      title: existing ? ('编辑算价公式 — ' + existing.name) : '新增算价公式（期货 / 自填牌价）',
       large: true,
       bodyHtml:
         '<div class="form-grid-2">' +
-          '<div class="field form-span-full"><label>策略名称 *</label><input type="text" id="st-name" value="' + U.escHtml(st.name) + '" placeholder="如：镀金芯片 · 沪金主连94折策略"></div>' +
-          '<div class="field"><label>挂钩国内期货主连 (10大沪/广金属) *</label>' +
-            '<select id="st-metal">' +
-              Object.keys(U.METAL_META).map(function (sym) {
-                var m = U.METAL_META[sym];
-                return '<option value="' + sym + '" ' + (st.metal_symbol === sym ? 'selected' : '') + '>' + sym + ' ' + m.name + ' (' + m.exchange + ' ' + m.unit + ')</option>';
-              }).join('') +
+          '<div class="field form-span-full"><label>策略名称 *</label><input type="text" id="st-name" value="' + U.escHtml(st.name) + '" placeholder="如：镀金芯片 · 沪金94折 或 水贝融通金自填价策略"></div>' +
+          '<div class="field"><label>基准价来源 *</label>' +
+            '<select id="st-source">' +
+              '<option value="futures" ' + (!isManualInit ? 'selected' : '') + '>挂钩国内期货主连（实时联动）</option>' +
+              '<option value="manual" ' + (isManualInit ? 'selected' : '') + '>手动自定义牌价（如融通金/水贝/厂价）</option>' +
             '</select>' +
           '</div>' +
           '<div class="field"><label>关联默认货区</label>' +
@@ -52,10 +56,28 @@
               zones.map(function (z) { return '<option value="' + U.escHtml(z.name) + '" ' + (st.zone_name === z.name ? 'selected' : '') + '>' + U.escHtml(z.name) + '</option>'; }).join('') +
             '</select>' +
           '</div>' +
+          '<div class="field form-span-full ' + (isManualInit ? 'hidden' : '') + '" id="st-futures-wrap"><label>挂钩国内期货主连 (10大沪/广金属) *</label>' +
+            '<select id="st-metal">' +
+              Object.keys(U.METAL_META).map(function (sym) {
+                var m = U.METAL_META[sym];
+                return '<option value="' + sym + '" ' + (st.metal_symbol === sym ? 'selected' : '') + '>' + sym + ' ' + m.name + ' (' + m.exchange + ' ' + m.unit + ')</option>';
+              }).join('') +
+            '</select>' +
+          '</div>' +
+          '<div class="field ' + (!isManualInit ? 'hidden' : '') + '" id="st-manual-price-wrap"><label>自定义基准牌价 *</label>' +
+            '<input type="number" step="0.01" id="st-custom-price" value="' + (st.custom_base_price || '') + '" placeholder="如：782.00（融通金/水贝/冶炼厂牌价）">' +
+          '</div>' +
+          '<div class="field ' + (!isManualInit ? 'hidden' : '') + '" id="st-manual-unit-wrap"><label>牌价计价单位</label>' +
+            '<select id="st-custom-unit">' +
+              '<option value="per_gram" ' + (st.custom_base_unit === 'per_gram' ? 'selected' : '') + '>元 / 克（适合黄金/白银/铂钯）</option>' +
+              '<option value="per_kg" ' + (st.custom_base_unit === 'per_kg' ? 'selected' : '') + '>元 / 公斤（适合铜/锡/工业料）</option>' +
+              '<option value="per_ton" ' + (st.custom_base_unit === 'per_ton' ? 'selected' : '') + '>元 / 吨（适合大宗铜/铝/锌/铅）</option>' +
+            '</select>' +
+          '</div>' +
           '<div class="field"><label>计算模式</label>' +
             '<select id="st-mode">' +
-              '<option value="grade_linked" ' + (st.calc_mode === 'grade_linked' ? 'selected' : '') + '>按金属品位挂钩主连 (grade_linked)</option>' +
-              '<option value="direct_discount" ' + (st.calc_mode === 'direct_discount' ? 'selected' : '') + '>直接按主连公斤价打折 (direct_discount)</option>' +
+              '<option value="grade_linked" ' + (st.calc_mode === 'grade_linked' ? 'selected' : '') + '>按金属品位折算 (grade_linked)</option>' +
+              '<option value="direct_discount" ' + (st.calc_mode === 'direct_discount' ? 'selected' : '') + '>直接按基准公斤价打折 (direct_discount)</option>' +
             '</select>' +
           '</div>' +
           '<div class="field"><label>品位单位</label>' +
@@ -65,8 +87,8 @@
             '</select>' +
           '</div>' +
           '<div class="field"><label>默认参考品位</label><input type="number" step="0.01" id="st-defgrade" value="' + st.default_grade + '"></div>' +
-          '<div class="field"><label>主连折扣系数 (如 0.94) [机密]</label><input type="number" step="0.005" id="st-coeff" value="' + st.coeff + '"></div>' +
-          '<div class="field"><label>单价扣减 (元/克 或 铜元/公斤) [机密]</label><input type="number" step="0.1" id="st-deduct" value="' + st.deduct_per_metal_unit + '"></div>' +
+          '<div class="field"><label>折扣系数 (如 0.94) [机密]</label><input type="number" step="0.005" id="st-coeff" value="' + st.coeff + '"></div>' +
+          '<div class="field"><label>单价扣减 (元/克 或 元/公斤) [机密]</label><input type="number" step="0.1" id="st-deduct" value="' + st.deduct_per_metal_unit + '"></div>' +
           '<div class="field"><label>公斤精炼加工费扣减 (元/kg) [机密]</label><input type="number" step="0.5" id="st-fee" value="' + st.process_fee_per_kg + '"></div>' +
           '<div class="field"><label>VIP大客户加成 (%)</label><input type="number" step="0.1" id="st-vip" value="' + st.vip_bonus_pct + '"></div>' +
           '<div class="field"><label>底价保护 (元/kg，0为不限) [机密]</label><input type="number" step="1" id="st-floor" value="' + st.floor_price_per_kg + '"></div>' +
@@ -78,10 +100,20 @@
         '<button class="btn btn-outline" id="st-cancel">取消</button>' +
         '<button class="btn btn-gold" id="st-save">' + U.icon('check', 15) + ' 保存公式</button>',
       onMount: function (root) {
+        function syncSourceFields() {
+          var isMan = root.querySelector('#st-source').value === 'manual';
+          root.querySelector('#st-futures-wrap').classList.toggle('hidden', isMan);
+          root.querySelector('#st-manual-price-wrap').classList.toggle('hidden', !isMan);
+          root.querySelector('#st-manual-unit-wrap').classList.toggle('hidden', !isMan);
+        }
+
         function readDraft() {
           return Object.assign({}, st, {
             name: root.querySelector('#st-name').value.trim(),
+            price_source: root.querySelector('#st-source').value === 'manual' ? 'manual' : 'futures',
             metal_symbol: root.querySelector('#st-metal').value,
+            custom_base_price: U.num(root.querySelector('#st-custom-price').value, 0),
+            custom_base_unit: root.querySelector('#st-custom-unit').value,
             zone_name: root.querySelector('#st-zone').value,
             calc_mode: root.querySelector('#st-mode').value,
             grade_unit: root.querySelector('#st-gunit').value,
@@ -97,13 +129,17 @@
         }
 
         function updatePreview() {
+          syncSourceFields();
           var d = readDraft();
           var q = Market.getQuote(d.metal_symbol);
           var rNorm = U.calcStrategyPrice(d, q, d.default_grade, 'normal');
           var rVip = U.calcStrategyPrice(d, q, d.default_grade, 'vip');
+          var baseLabel = d.price_source === 'manual'
+            ? ('自填牌价 = ' + U.fmtPrice(rNorm.base_price, 2) + ' ' + rNorm.base_unit)
+            : ('当前主连 ' + d.metal_symbol + ' = ' + U.fmtPrice(q.price, 2) + ' ' + q.unit);
           root.querySelector('#st-live-preview').innerHTML =
             '<div class="flex-between">' +
-              '<div><div style="font-size:12px;color:#CBD5E1;">当前主连 ' + d.metal_symbol + ' = ' + U.fmtPrice(q.price, 2) + ' ' + q.unit + ' · 默认品位 ' + d.default_grade + (d.grade_unit === 'pct' ? '%' : 'g/kg') + '</div>' +
+              '<div><div style="font-size:12px;color:#CBD5E1;">' + baseLabel + ' · 默认品位 ' + d.default_grade + (d.grade_unit === 'pct' ? '%' : 'g/kg') + '</div>' +
               '<div class="estimator-price">普通 ' + U.fmtMoney(rNorm.unit_price_per_kg) + ' / kg</div></div>' +
               '<div class="text-right"><div style="font-size:12px;color:#CBD5E1;">VIP 加成后</div><div style="font-size:18px;font-weight:800;color:#6EE7B7;" class="num">' + U.fmtMoney(rVip.unit_price_per_kg) + ' / kg</div></div>' +
             '</div>';
@@ -119,6 +155,10 @@
         root.querySelector('#st-save').onclick = function () {
           var draft = readDraft();
           if (!draft.name) { U.toast('请填写策略名称', 'warn'); return; }
+          if (draft.price_source === 'manual' && draft.custom_base_price <= 0) {
+            U.toast('手动自定义牌价模式请填写大于 0 的基准价', 'warn');
+            return;
+          }
           Api.saveStrategy(draft, !existing).then(function () {
             U.closeModal();
             U.toast(existing ? '价格策略已更新' : '新价格策略已生效', 'success');
@@ -165,8 +205,12 @@
             (activeStrats.length ? (
               '<div class="form-grid-3">' +
                 '<div class="field"><label>选择公司报价策略</label><select id="sc-strat">' +
-                  activeStrats.map(function (s) { return '<option value="' + s.id + '">[' + s.metal_symbol + '] ' + U.escHtml(s.name) + ' (' + U.escHtml(s.zone_name) + ')</option>'; }).join('') +
+                  activeStrats.map(function (s) {
+                    var tag = s.price_source === 'manual' ? '自填价' : s.metal_symbol;
+                    return '<option value="' + s.id + '">[' + tag + '] ' + U.escHtml(s.name) + ' (' + U.escHtml(s.zone_name) + ')</option>';
+                  }).join('') +
                 '</select></div>' +
+                '<div class="field"><label id="sc-base-lbl">临时手填基准价（留空取默认）</label><input type="number" step="0.01" id="sc-override-base" placeholder="留空自动取实时期货/默认价"></div>' +
                 '<div class="field"><label id="sc-glbl">含金属量 / 折算比例</label><input type="number" step="0.01" id="sc-grade" value="' + (firstSt ? firstSt.default_grade : 1) + '"></div>' +
                 '<div class="field"><label>预估重量 (kg)</label><input type="number" step="0.1" id="sc-wt" value="20"></div>' +
                 '<div class="field"><label>客户等级</label><select id="sc-tier"><option value="normal">普通客户</option><option value="vip">VIP 大客户</option></select></div>' +
@@ -207,6 +251,7 @@
         '</div>';
 
       var sel = root.querySelector('#sc-strat');
+      var inpBase = root.querySelector('#sc-override-base');
       var inpG = root.querySelector('#sc-grade');
       var inpW = root.querySelector('#sc-wt');
       var selT = root.querySelector('#sc-tier');
@@ -219,15 +264,16 @@
         if (!s) return;
         root.querySelector('#sc-glbl').textContent = '含金属量 / 比例 (' + (s.grade_unit === 'pct' ? '%' : 'g/kg') + ')';
         var wt = U.num(inpW.value, 0);
+        var ovB = inpBase ? U.num(inpBase.value, 0) : 0;
         var mySeq = ++calcSeq;
         if (calcTimer) clearTimeout(calcTimer);
         var run = function () {
-          Api.calculateStrategy(s, inpG.value, wt, selT.value).then(function (r) {
+          Api.calculateStrategy(s, inpG.value, wt, selT.value, ovB).then(function (r) {
             if (mySeq !== calcSeq) return;
             var up = U.num(r.unit_price_per_kg, 0);
             root.querySelector('#sc-unit').textContent = U.fmtMoney(up) + ' / kg';
             root.querySelector('#sc-total').textContent = U.fmtMoney(up * wt);
-            lastRes = { strategy: s, grade: U.num(inpG.value, 0), weight: wt, tier: selT.value, unitPrice: up, snapshot: r.snapshot || '' };
+            lastRes = { strategy: s, grade: U.num(inpG.value, 0), weight: wt, tier: selT.value, overrideBasePrice: ovB, unitPrice: up, snapshot: r.snapshot || '' };
           }).catch(function () {});
         };
         if (s.redacted || s.cost_hidden) {
@@ -243,8 +289,10 @@
         sel.onchange = function () {
           var s = activeStrats.find(function (x) { return x.id === sel.value; });
           if (s) inpG.value = s.default_grade;
+          if (inpBase) inpBase.value = '';
           calcSales();
         };
+        if (inpBase) inpBase.oninput = calcSales;
         inpG.oninput = calcSales;
         inpW.oninput = calcSales;
         selT.onchange = calcSales;
@@ -265,9 +313,13 @@
       var rN = U.calcStrategyPrice(s, q, s.default_grade, 'normal');
       var rV = U.calcStrategyPrice(s, q, s.default_grade, 'vip');
       var unitTxt = s.grade_unit === 'pct' ? '%' : 'g/kg';
+      var isMan = s.price_source === 'manual';
+      var srcBadge = isMan
+        ? ('<span class="badge badge-gold">自填 ' + U.fmtPrice(rN.base_price, s.custom_base_unit === 'per_ton' ? 0 : 2) + rN.base_unit.replace('元', '') + '</span>')
+        : ('<span class="badge badge-navy">' + s.metal_symbol + '</span>');
       return '<tr>' +
         '<td><b>' + U.escHtml(s.name) + '</b><div style="font-size:11.5px;color:#64748B;">' + U.escHtml(s.notes || '') + '</div></td>' +
-        '<td><span class="badge badge-navy">' + s.metal_symbol + '</span><div style="font-size:11px;color:#64748B;">' + U.escHtml(s.zone_name) + '</div></td>' +
+        '<td>' + srcBadge + '<div style="font-size:11px;color:#64748B;margin-top:2px;">' + U.escHtml(s.zone_name) + '</div></td>' +
         '<td class="num">' + (s.calc_mode === 'direct_discount' ? '直接折扣' : ('品位挂钩 ' + s.default_grade + unitTxt)) + '</td>' +
         '<td class="num">系数 <b>' + s.coeff + '</b> · 扣 ' + s.deduct_per_metal_unit + '<div style="font-size:11px;color:#64748B;">加工费 ¥' + s.process_fee_per_kg + '/kg · 底价 ¥' + s.floor_price_per_kg + '</div></td>' +
         '<td class="num text-right"><b>' + U.fmtMoney(rN.unit_price_per_kg) + '/kg</b><div style="font-size:11.5px;color:#DC2626;">VIP(+' + s.vip_bonus_pct + '%): ' + U.fmtMoney(rV.unit_price_per_kg) + '</div></td>' +
@@ -285,7 +337,7 @@
       quoteBanner +
       '<div class="card">' +
         '<div class="card-header">' +
-          '<div class="card-title">' + U.icon('sliders', 16) + ' 算价公式配置中心（实时联动国内 10 大主连）</div>' +
+          '<div class="card-title">' + U.icon('sliders', 16) + ' 算价公式配置中心（支持国内期货联动 或 手动自填牌价）</div>' +
           (boss ? '<button class="btn btn-gold btn-sm" id="btn-add-strategy">' + U.icon('plus', 14) + ' 新增算价公式</button>' : '') +
         '</div>' +
         '<div class="table-wrap"><table class="data-table">' +

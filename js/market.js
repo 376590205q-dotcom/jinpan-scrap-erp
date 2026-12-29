@@ -248,7 +248,6 @@
           return '<button type="button" class="mmt-item" data-sym="' + q.symbol + '">' +
             '<span class="mmt-name">' + U.escHtml(U.METAL_META[q.symbol].short) + '</span>' +
             '<b class="num ' + cls + '">' + pStr + '</b>' +
-            '<span class="mmt-pct num ' + cls + '">' + sign + q.change_pct.toFixed(1) + '%</span>' +
           '</button>';
         }).join('') +
       '</div>' +
@@ -474,8 +473,9 @@
     var isLiveSrc = data.source && (data.source.indexOf('sina') !== -1 || data.source.indexOf('android') !== -1);
 
     var stratOpts = strategies.map(function (s) {
+      var tag = s.price_source === 'manual' ? '自填价' : s.metal_symbol;
       return '<option value="' + U.escHtml(s.id) + '" ' + (defaultStrat && defaultStrat.id === s.id ? 'selected' : '') + '>' +
-        '[' + s.metal_symbol + '] ' + U.escHtml(s.name) + '</option>';
+        '[' + tag + '] ' + U.escHtml(s.name) + '</option>';
     }).join('');
 
     root.innerHTML =
@@ -523,6 +523,10 @@
                 '<div class="field form-span-full">' +
                   '<label>选择算价公式</label>' +
                   '<select id="est-strategy">' + stratOpts + '</select>' +
+                '</div>' +
+                '<div class="field form-span-full">' +
+                  '<label id="est-base-label">基准牌价（留空取实时主连/公式默认，可手填融通金/水贝价）</label>' +
+                  '<input type="number" step="0.01" id="est-base-override" placeholder="留空自动按实时期货计算">' +
                 '</div>' +
                 '<div class="field">' +
                   '<label id="est-grade-label">含金属量 / 折算比例</label>' +
@@ -627,6 +631,8 @@
 
     // Bind Estimator logic
     var selSt = root.querySelector('#est-strategy');
+    var inpBaseOv = root.querySelector('#est-base-override');
+    var lblBaseOv = root.querySelector('#est-base-label');
     var inpGrade = root.querySelector('#est-grade');
     var inpWt = root.querySelector('#est-weight');
     var selTier = root.querySelector('#est-tier');
@@ -647,18 +653,30 @@
         ? '含量比例（直接折扣可不填）'
         : ('含金属量 / 比例 (' + (st.grade_unit === 'pct' ? '%' : 'g/kg') + ')');
       inpGrade.disabled = st.calc_mode === 'direct_discount';
+      if (lblBaseOv && inpBaseOv) {
+        if (st.price_source === 'manual') {
+          var uStr = st.custom_base_unit === 'per_ton' ? '元/吨' : (st.custom_base_unit === 'per_kg' ? '元/公斤' : '元/克');
+          lblBaseOv.textContent = '基准牌价（公式自填 ' + st.custom_base_price + ' ' + uStr + '，可临时改）';
+          inpBaseOv.placeholder = '默认 ' + st.custom_base_price + ' ' + uStr;
+        } else {
+          var qNow = getQuote(st.metal_symbol);
+          lblBaseOv.textContent = '基准牌价（默认实时 ' + st.metal_symbol + ' ' + (qNow ? qNow.price : '') + '，可手填水贝/融通金牌价）';
+          inpBaseOv.placeholder = '留空按实时 ' + st.metal_symbol + ' (' + (qNow ? (qNow.price + ' ' + qNow.unit) : '') + ')';
+        }
+      }
       var wt = U.num(inpWt.value, 0);
+      var ovB = inpBaseOv ? U.num(inpBaseOv.value, 0) : 0;
       var mySeq = ++estSeq;
       if (estTimer) clearTimeout(estTimer);
       var run = function () {
-        Api.calculateStrategy(st, inpGrade.value, wt, selTier.value).then(function (res) {
+        Api.calculateStrategy(st, inpGrade.value, wt, selTier.value, ovB).then(function (res) {
           if (mySeq !== estSeq) return;
           var up = U.num(res.unit_price_per_kg, 0);
           var total = U.round2(up * wt);
           outUnit.textContent = U.fmtMoney(up) + ' / kg';
           outTotal.textContent = U.fmtMoney(total);
           outSnap.textContent = '基准：' + (res.snapshot || '') + (State.getPerms().can_view_cost_strategy ? '' : '（底价参数已按权限隐藏）');
-          lastCalc = { strategy: st, grade: U.num(inpGrade.value, 0), weight: wt, tier: selTier.value, unitPrice: up, snapshot: res.snapshot || '' };
+          lastCalc = { strategy: st, grade: U.num(inpGrade.value, 0), weight: wt, tier: selTier.value, overrideBasePrice: ovB, unitPrice: up, snapshot: res.snapshot || '' };
         }).catch(function () {});
       };
       if (st.redacted || st.cost_hidden) estTimer = setTimeout(run, 160);
@@ -669,8 +687,10 @@
       selSt.onchange = function () {
         var st = strategies.find(function (s) { return s.id === selSt.value; });
         if (st) inpGrade.value = st.default_grade;
+        if (inpBaseOv) inpBaseOv.value = '';
         recalcEst();
       };
+      if (inpBaseOv) inpBaseOv.oninput = recalcEst;
       inpGrade.oninput = recalcEst;
       inpWt.oninput = recalcEst;
       selTier.onchange = recalcEst;

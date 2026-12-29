@@ -14,10 +14,10 @@
   var PLATFORM_KEY = 'jinpan_pro_v3_platform';
 
   var _platformPublic = {
-    default_trial_days: 7,
+    default_trial_days: 3,
     contact_wechat: '请联系软件客服获取激活码',
     contact_phone: '',
-    pricing_notice: '个体老板版 ¥199/年（1店1人） · 团队多店版 ¥580/年（10店30人） · 旗舰定制版 ¥1980',
+    pricing_notice: '30天体验月卡 ¥29 · 个体老板版 ¥199/年（1店1人） · 团队多店版 ¥580/年（10店30人） · 旗舰定制版 ¥1980',
     allow_public_register: true,
     show_demo_entry: true
   };
@@ -786,7 +786,7 @@
     }
     var now = U.nowIso();
     var mode = industryMode || 'both';
-    var trialDays = _platformPublic.default_trial_days || 7;
+    var trialDays = _platformPublic.default_trial_days || 3;
     var expiresAt = new Date(Date.now() + trialDays * 86400000).toISOString();
     var tenId = 'ten_' + code.toLowerCase();
     var stId = 'st_' + code.toLowerCase() + '_hq';
@@ -883,7 +883,7 @@
         pricing_notice: _platformPublic.pricing_notice
       };
     }
-    var expiresAt = (sessLic && sessLic.expires_at) || t.expires_at || new Date(Date.now() + 7 * 86400000).toISOString();
+    var expiresAt = (sessLic && sessLic.expires_at) || t.expires_at || new Date(Date.now() + 3 * 86400000).toISOString();
     var expMs = Date.parse(expiresAt) || 0;
     var serverMs = (sessLic && sessLic.server_now) ? (Date.parse(sessLic.server_now) || 0) : 0;
     var prevMax = Number(_config.maxSeenMs) || 0;
@@ -897,7 +897,7 @@
     var suspended = status === 'suspended';
     var expired = suspended || (expMs > 0 && expMs <= nowMs);
     var daysLeft = Math.max(0, Math.ceil((expMs - nowMs) / 86400000));
-    var labels = { trial: '7天免费试用版', personal: '个体老板版', team: '团队多店版', enterprise: '旗舰定制版' };
+    var labels = { trial: '3天免费试用版', monthly: '30天体验月卡', personal: '个体老板版', team: '团队多店版', enterprise: '旗舰定制版' };
     return {
       plan_tier: planTier,
       plan_label: (sessLic && sessLic.plan_label) || labels[planTier] || planTier,
