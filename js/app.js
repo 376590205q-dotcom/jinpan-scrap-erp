@@ -186,6 +186,80 @@
     });
   }
 
+  /* ---------- 1-Minute Quick-Start Guide Modal ---------- */
+  function openGuideModal() {
+    var pubNow = State.getPlatformPublic() || {};
+    var rawWx = String(pubNow.contact_wechat || '').trim();
+    var wxId = (!rawWx || rawWx.indexOf('请在制作者后台') !== -1) ? 'xww_199' : rawWx;
+    var qqId = String(pubNow.contact_qq || '3047736605').trim() || '3047736605';
+
+    U.openModal({
+      title: '金算盘 Pro · 1 分钟上手指南',
+      large: true,
+      bodyHtml:
+        '<div class="guide-list">' +
+          '<div class="guide-item">' +
+            '<span class="guide-badge">1</span>' +
+            '<div class="guide-body">' +
+              '<h4>5 秒开收货单（按斤 / 公斤 / 颗 / 盘 / 一口价）</h4>' +
+              '<p>点「记一笔」选常用货品（没有的填一次自动记住），填数量单价或点「统货一口价」，选全付 / 定金 / 先欠着，点「入账并出凭证」直接发微信。</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="guide-item">' +
+            '<span class="guide-badge">2</span>' +
+            '<div class="guide-body">' +
+              '<h4>把收货凭证改成自己档口招牌</h4>' +
+              '<p>进「系统设置 → 凭证抬头与品牌」改公司名、电话和底部落款；对外收货凭证默认隐藏内部算价公式，防泄底价。</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="guide-item">' +
+            '<span class="guide-badge">3</span>' +
+            '<div class="guide-body">' +
+              '<h4>分批出库 &amp; 老板看利润</h4>' +
+              '<p>工作台点单据「出库」支持 100 盘卖 50 盘、5000 颗卖 1000 颗，余量自动扣减，误操作可点「记录 → 撤销」；老板在「经营报表」顶部可直接看已出货毛利与扣日常开支后的净利（对业务员隐藏）。</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="guide-item">' +
+            '<span class="guide-badge">4</span>' +
+            '<div class="guide-body">' +
+              '<h4>行情自动算价 &amp; 电子料号（专业模式）</h4>' +
+              '<p>点顶部「专业」一键切换，解锁 24h 国际现货 + 10 大国内期货联动算价公式，以及二手 IC 料号、封装、批次 DC、仓位管理。</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="guide-item">' +
+            '<span class="guide-badge">5</span>' +
+            '<div class="guide-body">' +
+              '<h4>手机电脑同步 &amp; 员工防泄密</h4>' +
+              '<p>手机与电脑登录同一个<b>企业号</b>和账号即可自动增量同步（单据、欠款、记账实时上云；货品照片存本机省流量，换机前请自行留存）。老板可在「系统设置 → 员工与权限」为业务员关闭看底价、删单和导出权限。</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="guide-item">' +
+            '<span class="guide-badge">6</span>' +
+            '<div class="guide-body">' +
+              '<h4>试用 3 天到期怎么办 &amp; 客服帮助</h4>' +
+              '<p>到期历史账本默认保留 90 天，随时可查可导 Excel；购买激活码（月卡 ¥29 / 年卡 ¥199 / 团队版 ¥580）或找回密码请联系客服：<br>' +
+                '微信 <b class="num">' + U.escHtml(wxId) + '</b> <button type="button" class="wx-copy-pill" id="gd-copy-wx">复制微信号</button>' +
+                ' &nbsp;·&nbsp; QQ <b class="num">' + U.escHtml(qqId) + '</b> <button type="button" class="wx-copy-pill" id="gd-copy-qq">复制QQ号</button>' +
+              '</p>' +
+            '</div>' +
+          '</div>' +
+        '</div>',
+      footerHtml:
+        '<button type="button" class="btn btn-gold" id="gd-new-order">立即试开一单</button>' +
+        '<button type="button" class="btn btn-primary" id="gd-ok">我知道了</button>',
+      onMount: function (root) {
+        var cpWx = root.querySelector('#gd-copy-wx');
+        if (cpWx) cpWx.onclick = function () { JinPan.Bridge.copyText(wxId, cpWx); };
+        var cpQq = root.querySelector('#gd-copy-qq');
+        if (cpQq) cpQq.onclick = function () { JinPan.Bridge.copyText(qqId, cpQq); };
+        var goNew = root.querySelector('#gd-new-order');
+        if (goNew) goNew.onclick = function () { U.closeModal(); openGlobalNewOrder(); };
+        var okBtn = root.querySelector('#gd-ok');
+        if (okBtn) okBtn.onclick = function () { U.closeModal(); };
+      }
+    });
+  }
+
   /* ---------- Auth Screen (Commercial SaaS Login / Register) ---------- */
   function renderAuthScreen(activeMode) {
     var mode = activeMode || 'login';
@@ -580,6 +654,7 @@
           '<button class="btn btn-outline btn-lg" id="mm-toggle-mode" style="justify-content:flex-start;">' + U.icon('sliders', 16) + '<span>' + (pro ? '当前：专业模式（点此切极简）' : '当前：极简模式（点此切专业）') + '</span></button>' +
           '<button class="btn btn-outline btn-lg" id="mm-reports" style="justify-content:flex-start;">' + U.icon('barChart', 16) + '<span>经营报表与 Excel 导出</span></button>' +
           '<button class="btn btn-outline btn-lg" id="mm-admin" style="justify-content:flex-start;">' + U.icon('settings', 16) + '<span>门店 / 员工 / 货区 / 品牌设置</span></button>' +
+          '<button class="btn btn-outline btn-lg" id="mm-guide" style="justify-content:flex-start;">' + U.icon('zap', 16) + '<span>1 分钟上手指南</span></button>' +
           '<a href="./intro.html" target="_blank" rel="noopener" class="btn btn-outline btn-lg" style="justify-content:flex-start;">' + U.icon('globe', 16) + '<span>产品功能介绍页</span></a>' +
           '<button class="btn btn-outline btn-lg" id="mm-legal" style="justify-content:flex-start;">' + U.icon('shield', 16) + '<span>服务协议与免责声明</span></button>' +
           (isDemo ? (
@@ -614,6 +689,8 @@
         if (mmMode) mmMode.onclick = function () { U.closeModal(); toggleUiMode(); };
         root.querySelector('#mm-reports').onclick = function () { U.closeModal(); switchTab('reports'); };
         root.querySelector('#mm-admin').onclick = function () { U.closeModal(); switchTab('admin'); };
+        var mmGuide = root.querySelector('#mm-guide');
+        if (mmGuide) mmGuide.onclick = function () { U.closeModal(); openGuideModal(); };
         var mmLegal = root.querySelector('#mm-legal');
         if (mmLegal) mmLegal.onclick = function () { U.closeModal(); openLegalModal('terms'); };
         root.querySelector('#mm-logout').onclick = function () { U.closeModal(); logout(); };
@@ -996,6 +1073,8 @@
 
     var btnLogoutSide = document.getElementById('btn-logout-side');
     if (btnLogoutSide) btnLogoutSide.onclick = logout;
+    var btnGuideSide = document.getElementById('btn-guide-side');
+    if (btnGuideSide) btnGuideSide.onclick = openGuideModal;
     var btnLegalSide = document.getElementById('btn-legal-side');
     if (btnLegalSide) btnLegalSide.onclick = function () { openLegalModal('terms'); };
     var btnPwaSide = document.getElementById('btn-pwa-install-side');
@@ -1123,6 +1202,7 @@
     updateLicenseBadge: updateLicenseBadge,
     openLicenseModal: openLicenseModal,
     openLegalModal: openLegalModal,
+    openGuideModal: openGuideModal,
     promptPwaInstall: promptPwaInstall,
     logout: logout
   };

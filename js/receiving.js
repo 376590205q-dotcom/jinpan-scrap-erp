@@ -1594,9 +1594,59 @@
       }
     }
 
+    // New-account 3-step starter card (only real non-demo tenants with < 2 records and not dismissed)
+    var tenantCode = State.getActiveTenantCode();
+    var obKey = 'jinpan_ob_dismissed_' + tenantCode;
+    var obDismissed = false;
+    try { obDismissed = localStorage.getItem(obKey) === '1'; } catch (e) {}
+    var showStarter = !State.isDemoSandbox() && allVisible.length < 2 && !obDismissed;
+    var starterHtml = '';
+    if (showStarter) {
+      var bucketNow = State.getTenantBucket();
+      var brandDone = !!(bucketNow && bucketNow.tenant && bucketNow.tenant.contact_phone && bucketNow.tenant.contact_phone !== '待设置');
+      var firstOrderDone = allVisible.length >= 1;
+      starterHtml =
+        '<div class="ob-starter-card" id="ob-starter-card">' +
+          '<div class="ob-starter-head">' +
+            '<div class="ob-starter-title">' + U.icon('zap', 15) + '<span>新账本 3 步快速上手（约 1 分钟）</span></div>' +
+            '<div class="ob-starter-actions">' +
+              '<button type="button" class="btn btn-xs btn-soft-gold" id="btn-ob-guide">1 分钟速查</button>' +
+              '<button type="button" class="btn btn-xs btn-outline" id="btn-ob-dismiss">不再提示</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ob-steps-grid">' +
+            (boss ? (
+              '<div class="ob-step-item ' + (brandDone ? 'is-done' : '') + '" id="ob-step-brand" style="cursor:pointer;">' +
+                '<div class="ob-step-top"><span class="ob-step-num">' + (brandDone ? '✓' : '1') + '</span><span class="ob-step-name">1. 改成您的档口招牌</span></div>' +
+                '<div class="ob-step-desc">修改公司名与电话，微信凭证立刻印您的招牌</div>' +
+                '<button type="button" class="ob-step-cta">' + (brandDone ? '已设置 · 去修改 →' : '去设置 →') + '</button>' +
+              '</div>'
+            ) : (
+              '<div class="ob-step-item" id="ob-step-market" style="cursor:pointer;">' +
+                '<div class="ob-step-top"><span class="ob-step-num">1</span><span class="ob-step-name">1. 查看实时金属行情</span></div>' +
+                '<div class="ob-step-desc">24h 国际现货 + 10 大国内期货参考价随时查</div>' +
+                '<button type="button" class="ob-step-cta">看行情 →</button>' +
+              '</div>'
+            )) +
+            '<div class="ob-step-item ' + (firstOrderDone ? 'is-done' : '') + '" id="ob-step-order" style="cursor:pointer;">' +
+              '<div class="ob-step-top"><span class="ob-step-num">' + (firstOrderDone ? '✓' : '2') + '</span><span class="ob-step-name">2. 试开第 1 张收货单</span></div>' +
+              '<div class="ob-step-desc">支持按斤/公斤/颗/盘/一口价，入账即出高清凭证</div>' +
+              '<button type="button" class="ob-step-cta">' + (firstOrderDone ? '已开单 · 再记一笔 →' : '记一笔 →') + '</button>' +
+            '</div>' +
+            '<div class="ob-step-item">' +
+              '<div class="ob-step-top"><span class="ob-step-num">3</span><span class="ob-step-name">3. 手机电脑用同一企业号同步</span></div>' +
+              '<div class="ob-step-desc">企业号：<b class="num">' + U.escHtml(tenantCode) + '</b> · 顶部可随时切专业模式</div>' +
+              '<button type="button" class="ob-step-cta" id="ob-step-copy-code">复制企业号</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
     root.innerHTML =
       // 0) Mobile-only non-sticky 3-metal live mini ribbon (scrolls naturally, zero sticky bloat)
       '<div class="mobile-mini-ticker" id="mobile-mini-ticker"></div>' +
+
+      starterHtml +
 
       // 1) Calm 3-Card Executive KPI Strip (Desktop: 3 cols | Mobile: 1 Hero + 2 Tiles)
       '<div class="exec-kpi-grid">' +
@@ -1694,6 +1744,44 @@
     // Bind KPI unpaid quick toggle
     if (JinPan.Market && JinPan.Market.renderMobileMiniTicker) {
       JinPan.Market.renderMobileMiniTicker();
+    }
+    var btnObDismiss = root.querySelector('#btn-ob-dismiss');
+    if (btnObDismiss) {
+      btnObDismiss.onclick = function () {
+        try { localStorage.setItem(obKey, '1'); } catch (e) {}
+        var card = root.querySelector('#ob-starter-card');
+        if (card) card.remove();
+        U.toast('已收起新手引导，随时可在菜单「1分钟上手指南」查看', 'info');
+      };
+    }
+    var btnObGuide = root.querySelector('#btn-ob-guide');
+    if (btnObGuide) {
+      btnObGuide.onclick = function () {
+        if (JinPan.App && JinPan.App.openGuideModal) JinPan.App.openGuideModal();
+      };
+    }
+    var obStepBrand = root.querySelector('#ob-step-brand');
+    if (obStepBrand) {
+      obStepBrand.onclick = function () {
+        if (JinPan.App && JinPan.App.switchTab) JinPan.App.switchTab('admin', 'brand');
+      };
+    }
+    var obStepMarket = root.querySelector('#ob-step-market');
+    if (obStepMarket) {
+      obStepMarket.onclick = function () {
+        if (JinPan.App && JinPan.App.switchTab) JinPan.App.switchTab('market');
+      };
+    }
+    var obStepOrder = root.querySelector('#ob-step-order');
+    if (obStepOrder) {
+      obStepOrder.onclick = function () { openOrderDrawer(null); };
+    }
+    var obCopyCode = root.querySelector('#ob-step-copy-code');
+    if (obCopyCode) {
+      obCopyCode.onclick = function (ev) {
+        ev.stopPropagation();
+        JinPan.Bridge.copyText(tenantCode, obCopyCode);
+      };
     }
     var ekStock = root.querySelector('#ek-stock-card');
     if (ekStock) {

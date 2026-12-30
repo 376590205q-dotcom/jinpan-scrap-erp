@@ -368,6 +368,25 @@
     .wx-guide-card ol { padding-left: 18px; font-size: 13.5px; color: #FFF; line-height: 1.85; margin-bottom: 16px; }
     .wx-guide-actions { display: grid; gap: 8px; }
 
+    /* 30-Second Quickstart Strip */
+    .qs-strip {
+      background: #FFFDF5; border: 1px solid #F3D27A; border-left: 4px solid var(--gold-500);
+      border-radius: 15px; padding: 16px 18px; margin-bottom: 18px;
+    }
+    .qs-title { font-size: 15.5px; font-weight: 800; color: var(--navy-900); margin-bottom: 11px; }
+    .qs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+    .qs-item {
+      background: #FFF; border: 1px solid var(--border); border-radius: 11px; padding: 11px 12px;
+      display: flex; align-items: flex-start; gap: 9px; min-width: 0;
+    }
+    .qs-num {
+      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+      background: var(--navy-900); color: var(--gold-300); font-size: 11.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+    }
+    .qs-item b { display: block; font-size: 13.5px; color: var(--navy-900); margin-bottom: 2px; line-height: 1.35; }
+    .qs-item p { font-size: 12px; color: var(--sub); line-height: 1.5; margin: 0; }
+
     /* Install & FAQ Split */
     .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
     .panel-box { background: #FFF; border: 1px solid var(--border); border-radius: 15px; padding: 20px; min-width: 0; }
@@ -443,7 +462,7 @@
       .sec-head { margin-bottom: 18px; }
       .sec-head h2 { font-size: 20px; }
       .sec-head p { font-size: 13px; }
-      .feat-grid, .custom-grid, .shot-gallery, .plans-grid, .mode-grid, .val-grid, .split-2, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
+      .feat-grid, .custom-grid, .shot-gallery, .plans-grid, .mode-grid, .val-grid, .qs-grid, .split-2, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
       .shot-stage { height: 240px; }
       .custom-strip { padding: 15px; }
       .feat-card, .mode-card, .panel-box { padding: 15px; }
@@ -518,7 +537,7 @@
             <div class="feat-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
             <h3>5 秒极速收货开单</h3>
           </div>
-          <p>支持按斤、公斤、吨、颗、盘、卷或统货一口价记账；常用货品自动记忆在快捷栏，填一次下次直接点选。</p>
+          <p>支持按斤、公斤、吨、克、颗、盘、箱或统货一口价记账；常用货品自动记忆在快捷栏，填一次下次直接点选。</p>
         </div>
 
         <div class="feat-card">
@@ -643,7 +662,7 @@
       </div>
 
       <div class="shot-gallery">
-        <figure class="shot-card" data-zoom-src="./assets/shot-workbench.png" data-zoom-title="手机极简收货工作台（实机运行截图）">
+        <figure class="shot-card" data-zoom-src="./assets/shot-workbench.png" data-zoom-title="手机收货工作台（实机运行截图）">
           <div class="shot-head">
             <span>📱 手机收货工作台</span>
             <small>真实运行界面</small>
@@ -654,7 +673,7 @@
           </div>
           <figcaption class="shot-cap">
             <strong>5 秒开单 · 搜索高亮 · 欠款一目了然</strong>
-            <p>打开默认极简模式，今日/本月收货额、未结欠款和货品流水清清楚楚，支持斤/公斤/吨/颗/盘随时切换实时同步算价。</p>
+            <p>支持极简/专业一键切换，今日收货额、在库余值、已出库筛选与欠款一目了然，斤/公斤/吨/克/颗/盘/箱随时切换实时同步算价。</p>
           </figcaption>
         </figure>
 
@@ -791,6 +810,34 @@
   </section>
 
   <section id="install" class="sec">
+    <div class="wrap">
+      <div class="qs-strip">
+        <div class="qs-title">30 秒看懂 3 天试用怎么上手</div>
+        <div class="qs-grid">
+          <div class="qs-item">
+            <span class="qs-num">1</span>
+            <div>
+              <b>10 秒免费注册</b>
+              <p>填档口名、账号、密码即送 3 天全功能试用，自动生成专属企业号。</p>
+            </div>
+          </div>
+          <div class="qs-item">
+            <span class="qs-num">2</span>
+            <div>
+              <b>5 秒试开首单出凭证</b>
+              <p>选常用货品填斤数或一口价，一键生成带您自己招牌的高清微信凭证。</p>
+            </div>
+          </div>
+          <div class="qs-item">
+            <span class="qs-num">3</span>
+            <div>
+              <b>双端同步 &amp; 按需切专业</b>
+              <p>电脑登录同企业号自动同步导 Excel；需算价公式/电子料号点顶部「专业」即开。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <div class="wrap split-2">
       <div class="panel-box">
         <div class="panel-title">2 分钟装好双端（安卓 APP + 电脑/苹果）</div>
@@ -800,7 +847,7 @@
         </div>
         <div id="inst-apk">
           <ol class="steps">
-            <li>点下方下载 <strong>金算盘 Pro v5.8</strong> 安装包（约 0.7 MB；微信内打开会自动弹出浏览器下载指引，后续发新版 APP 内自动提醒更新）。</li>
+            <li>点下方下载 <strong>金算盘 Pro v5.8</strong> 安装包（约 0.8 MB，不到 1 MB；微信内打开会自动弹出浏览器下载指引，后续发新版 APP 内自动提醒更新）。</li>
             <li>安装完成后打开，点「免费注册试用 3 天」10 秒建好自己的专属账套。</li>
             <li>同一企业号和账号在电脑端登录，手机现场开单、电脑大屏自动同步并一键导表。</li>
           </ol>
