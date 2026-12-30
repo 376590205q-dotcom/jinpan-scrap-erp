@@ -443,9 +443,12 @@
         '<button class="btn btn-success" id="qp-submit">' + U.icon('check', 15) + ' 确认付款</button>',
       onMount: function (root) {
         root.querySelector('#qp-cancel').onclick = U.closeModal;
-        root.querySelector('#qp-submit').onclick = function () {
+        var qpBtn = root.querySelector('#qp-submit');
+        qpBtn.onclick = function () {
+          if (qpBtn.disabled) return;
           var amt = U.num(root.querySelector('#qp-amount').value, 0);
           if (amt <= 0) { U.toast('请输入大于 0 的付款金额', 'warn'); return; }
+          qpBtn.disabled = true;
           Api.addPayment({
             store_id: rec.store_id,
             record_id: rec.id,
@@ -463,7 +466,10 @@
             if (JinPan.App && JinPan.App.getCurrentTab() === 'finance' && JinPan.Finance) {
               JinPan.Finance.renderView();
             }
-          }).catch(function (e) { U.toast(e.message, 'error'); });
+          }).catch(function (e) {
+            qpBtn.disabled = false;
+            U.toast(e.message, 'error');
+          });
         };
       }
     });
@@ -486,9 +492,9 @@
         try {
           var u = State.getCurrentUser();
           Api.importLegacyXml(ev.target.result, u.store_id).then(function (res) {
-            U.toast('迁移成功！新增 ' + res.addedRecords + ' 条收货记录、' + res.addedZones + ' 个货区', 'success');
+            U.toast(res.cloudError ? ('本机已导入，但云端没写上：' + res.cloudError) : ('迁移成功！新增 ' + res.addedRecords + ' 条收货记录、' + res.addedZones + ' 个货区'), res.cloudError ? 'warn' : 'success');
             renderView();
-          });
+          }).catch(function (err) { U.toast(err.message || '导入失败', 'error'); });
         } catch (err) {
           U.toast(err.message, 'error');
         }
@@ -730,7 +736,7 @@
 
           '<div class="field ' + (state.lumpSum ? 'hidden' : '') + '" id="dr-price-wrap">' +
             '<label id="dr-price-lbl">单价 (' + U.unitPriceLabel(defUnit) + ')</label>' +
-            '<input type="number" step="0.01" id="dr-price" placeholder="填单价自动算总额" value="' + (editRec && editRec.unit_price_per_kg ? editRec.unit_price_per_kg : '') + '">' +
+            '<input type="number" step="any" id="dr-price" placeholder="填单价自动算总额" value="' + (editRec && editRec.unit_price_per_kg ? U.fmtPriceInput(U.displayUnitPrice(editRec.unit_price_per_kg, defUnit)) : '') + '">' +
           '</div>' +
           '<div class="field ' + (state.lumpSum ? 'form-span-full' : '') + '" id="dr-amt-wrap">' +
             '<label id="dr-amt-lbl">' + (state.lumpSum ? '一口价总金额 (元) *' : '货款总额 (元，可反算单价)') + '</label>' +
@@ -861,8 +867,8 @@
         }
 
         function getUnitPriceDesc(uCode) {
-          if (uCode === 'g') return '单价 (元/公斤 · 按克折算)';
-          if (uCode === 't') return '单价 (元/公斤 · 按吨×1000)';
+          if (uCode === 'g') return '单价 (元/克)';
+          if (uCode === 't') return '单价 (元/吨)';
           return '单价 (' + U.unitPriceLabel(uCode) + ')';
         }
 
@@ -879,7 +885,13 @@
             liveSub.textContent = qRaw > 0
               ? (qRaw + ' 斤（' + U.fmtPrice(kgJ, 2) + ' kg）' + (p > 0 ? (' × ' + U.fmtMoney(p) + '/斤 = ' + U.fmtMoney(a)) : ' · 请输入元/斤单价'))
               : '请输入斤数与元/斤单价';
-          } else if (U.isWeightUnit(unit)) {
+          } else if (unit === 'g' || unit === 't') {
+            var kgG = U.toKg(qRaw, unit);
+            var unitWord = unit === 'g' ? '克' : '吨';
+            liveSub.textContent = qRaw > 0
+              ? (qRaw + ' ' + unitWord + '（折合 ' + U.fmtPrice(kgG, unit === 'g' ? 5 : 3) + ' kg）' + (p > 0 ? (' × ' + U.fmtMoney(p) + '/' + unitWord + ' = ' + U.fmtMoney(a)) : (' · 请输入元/' + unitWord + '单价')))
+              : ('请输入重量与元/' + unitWord + '单价');
+          } else if (unit === 'kg') {
             var kg = U.toKg(qRaw, unit);
             liveSub.textContent = qRaw > 0
               ? ((unit === 'kg' ? (qRaw + ' kg') : (qRaw + ' ' + unit + ' = ' + U.fmtPrice(kg, 3) + ' kg')) + (p > 0 ? (' × ' + U.fmtMoney(p) + '/kg = ' + U.fmtMoney(a)) : ' · 请输入元/公斤单价'))
@@ -921,12 +933,13 @@
           syncLumpUi(flashUnit);
           if (fUnit.value === '批') { updateLiveBanner(); return; }
           var q = U.calcQtyForAmount(fQty.value, fUnit.value);
-          var p = U.num(fPrice.value, 0);
-          if (q > 0 && p > 0) {
-            fAmt.value = U.round2(q * p).toFixed(2);
-          } else if (flashUnit && q > 0 && U.num(fAmt.value, 0) > 0 && p <= 0) {
-            fPrice.value = U.round2(U.num(fAmt.value, 0) / q).toFixed(2);
-          } else if (q <= 0 || p <= 0) {
+          var typed = U.num(fPrice.value, 0);
+          var stored = U.storedUnitPrice(typed, fUnit.value);
+          if (q > 0 && typed > 0) {
+            fAmt.value = U.round2(q * stored).toFixed(2);
+          } else if (flashUnit && q > 0 && U.num(fAmt.value, 0) > 0 && typed <= 0) {
+            fPrice.value = U.fmtPriceInput(U.displayUnitPrice(U.num(fAmt.value, 0) / q, fUnit.value));
+          } else if (q <= 0 || typed <= 0) {
             if (!flashUnit && fPrice.value === '') fAmt.value = '';
           }
           updateLiveBanner();
@@ -937,7 +950,7 @@
           if (fUnit.value === '批') { updateLiveBanner(); return; }
           var q = U.calcQtyForAmount(fQty.value, fUnit.value);
           var a = U.num(fAmt.value, 0);
-          if (q > 0 && a > 0) fPrice.value = U.round2(a / q).toFixed(2);
+          if (q > 0 && a > 0) fPrice.value = U.fmtPriceInput(U.displayUnitPrice(a / q, fUnit.value));
           updateLiveBanner();
         }
 
@@ -1133,8 +1146,8 @@
             Api.calculateStrategy(st, fGrade.value, U.toKg(fQty.value, fUnit.value) || 1, fTier ? fTier.value : 'normal', ovBase).then(function (res) {
               if (mySeq !== stratSeq) return;
               var upKg = U.num(res.unit_price_per_kg, 0);
-              var dispPrice = (fUnit.value === 'jin' || fUnit.value === '斤') ? U.round2(upKg / 2) : upKg;
-              fPrice.value = dispPrice.toFixed(2);
+              var dispPrice = (fUnit.value === 'jin' || fUnit.value === '斤') ? U.round2(upKg / 2) : U.displayUnitPrice(upKg, fUnit.value);
+              fPrice.value = U.fmtPriceInput(dispPrice);
               state.strategySnap = res.snapshot || '';
               if (fSnap) fSnap.innerHTML = '公式联动：<b>' + U.escHtml(state.strategySnap) + '</b> → 建议价 <b>' + U.fmtMoney(dispPrice) + '/' + U.unitShortLabel(fUnit.value) + '</b>';
               recalcFromPrice();
@@ -1245,6 +1258,8 @@
             return;
           }
           if (unit !== '批') {
+            var typedPrice = priceVal;
+            priceVal = U.storedUnitPrice(typedPrice, unit);
             var qtyBase = U.calcQtyForAmount(qtyVal, unit);
             if (priceVal > 0 && amtVal > 0) {
               var expectAmt = U.round2(qtyBase * priceVal);
@@ -1435,7 +1450,7 @@
               '</div>' +
             '</div></td>' +
             '<td class="num text-right col-num"><b>' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(dispUnit) + '</b>' +
-              '<div style="font-size:11px;color:#64748B;">' + (r.weight_unit === '批' ? '一口价' : (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价')) + '</div>' +
+              '<div style="font-size:11px;color:#64748B;">' + (r.weight_unit === '批' ? '一口价' : (r.unit_price_per_kg > 0 ? U.orderPriceText(r.unit_price_per_kg, r.weight_unit) : '议价')) + '</div>' +
               desktopStockProgHtml +
             '</td>' +
             '<td class="num text-right col-num"><b>' + U.fmtMoney(r.amount) + '</b>' +
@@ -1450,7 +1465,7 @@
         var proSubText = [specLine, snapShown, r.notes].filter(Boolean).join(' · ');
         var proPriceSub = r.weight_unit === '批'
           ? '统货一口价'
-          : (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价');
+          : (r.unit_price_per_kg > 0 ? U.orderPriceText(r.unit_price_per_kg, r.weight_unit) : '议价');
         tableRowsHtml +=
           '<tr>' +
             '<td class="num" style="white-space:nowrap;width:128px;"><div><b>' + U.escHtml(r.receive_date) + '</b></div><div style="font-size:11px;color:#64748B;">' + hl(r.id) + '</div></td>' +

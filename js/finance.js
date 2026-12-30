@@ -12,6 +12,7 @@
   var _subTab = 'debts'; // 'debts' | 'ledger'
   var _expandedClient = null;
   var _ledgerFilter = { direction: 'ALL', method: 'ALL', q: '' };
+  var _settling = false;
 
   function showStatementPreviewModal(clientSummary) {
     var bucket = State.getTenantBucket();
@@ -129,11 +130,14 @@
         };
 
         root.querySelector('#np-cancel').onclick = U.closeModal;
-        root.querySelector('#np-save').onclick = function () {
+        var npBtn = root.querySelector('#np-save');
+        npBtn.onclick = function () {
+          if (npBtn.disabled) return;
           var amt = U.num(inpAmt.value, 0);
           var cname = inpClient.value.trim();
           if (!cname || amt <= 0) { U.toast('请填写往来方名称和大于 0 的金额', 'warn'); return; }
           var d = selDir.value;
+          npBtn.disabled = true;
           Api.addPayment({
             store_id: boss ? root.querySelector('#np-store').value : u.store_id,
             record_id: d === 'payable_out' ? selRec.value : '',
@@ -148,6 +152,9 @@
             U.closeModal();
             U.toast('资金流水已入账', 'success');
             renderView();
+          }).catch(function (e) {
+            npBtn.disabled = false;
+            U.toast(e.message || '记账失败', 'error');
           });
         };
       }
@@ -177,6 +184,8 @@
       confirmText: '确认一键结清',
       success: true,
       onConfirm: function () {
+        if (_settling) return;
+        _settling = true;
         var chain = Promise.resolve();
         unpaid.forEach(function (o) {
           chain = chain.then(function () {
@@ -196,7 +205,8 @@
         chain.then(function () {
           U.toast('已结清 ' + clientSummary.client_name + ' 全部欠款（' + U.fmtMoney(clientSummary.total_debt) + '）', 'success');
           renderView();
-        }).catch(function (e) { U.toast(e.message || '结清失败', 'error'); });
+        }).catch(function (e) { U.toast(e.message || '结清失败', 'error'); })
+          .then(function () { _settling = false; });
       }
     });
   }

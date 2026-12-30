@@ -42,6 +42,7 @@
     });
 
     var totalWt = 0, totalAmt = 0, totalPaid = 0, totalDebt = 0;
+    var metalWt = 0, metalAmt = 0;
     var shippedCostTotal = 0, inStockValTotal = 0;
     var byDate = {}, byZone = {}, byStore = {}, bySales = {}, byClientDebt = {};
     var itemProfits = [];
@@ -54,6 +55,10 @@
       var st = U.getStockStats(r);
       totalWt += U.num(r.weight_kg, 0);
       totalAmt += U.num(r.amount, 0);
+      if (U.num(r.weight_kg, 0) > 0) {
+        metalWt += U.num(r.weight_kg, 0);
+        metalAmt += U.num(r.amount, 0);
+      }
       totalPaid += U.num(r.paid_amount, 0);
       totalDebt += U.num(r.debt_amount, 0);
       shippedCostTotal = U.round2(shippedCostTotal + st.shippedCostValue);
@@ -129,6 +134,8 @@
       pays: pays,
       totalWt: U.round2(totalWt),
       totalAmt: U.round2(totalAmt),
+      metalWt: U.round2(metalWt),
+      metalAmt: U.round2(metalAmt),
       totalPaid: U.round2(totalPaid),
       totalDebt: U.round2(totalDebt),
       totalCollection: U.round2(totalCollection),
@@ -323,7 +330,7 @@
 
       '<div class="kpi-grid">' +
         '<div class="kpi-card" style="--kpi-accent:#0F1E36;"><div class="kpi-label">区间收货总重</div><div class="kpi-value">' + U.fmtWeightShort(rep.totalWt) + '</div><div class="kpi-sub">共 ' + rep.recs.length + ' 笔收货单</div></div>' +
-        '<div class="kpi-card" style="--kpi-accent:#D4A648;"><div class="kpi-label">区间收货总额</div><div class="kpi-value">' + U.fmtMoney(rep.totalAmt) + '</div><div class="kpi-sub">均价 ' + (rep.totalWt > 0 ? U.fmtMoney(rep.totalAmt / rep.totalWt) : '¥0') + '/kg</div></div>' +
+        '<div class="kpi-card" style="--kpi-accent:#D4A648;"><div class="kpi-label">区间收货总额</div><div class="kpi-value">' + U.fmtMoney(rep.totalAmt) + '</div><div class="kpi-sub">计重均价 ' + (rep.metalWt > 0 ? U.fmtMoney(rep.metalAmt / rep.metalWt) : '¥0') + '/kg（不含按颗/盘计价）</div></div>' +
         '<div class="kpi-card" style="--kpi-accent:#059669;"><div class="kpi-label">已付货款</div><div class="kpi-value" style="color:#047857;">' + U.fmtMoney(rep.totalPaid) + '</div><div class="kpi-sub">出货回款 ' + U.fmtMoney(rep.totalCollection) + '</div></div>' +
         '<div class="kpi-card" style="--kpi-accent:#DC2626;"><div class="kpi-label">区间未结欠款</div><div class="kpi-value up">' + U.fmtMoney(rep.totalDebt) + '</div><div class="kpi-sub">涉及 ' + rep.debtRank.length + ' 位客户</div></div>' +
       '</div>' +

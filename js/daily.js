@@ -370,6 +370,11 @@
             inpAmt.focus();
             return;
           }
+          var saveBtn = root.querySelector('#dl-save');
+          var moreBtn = root.querySelector('#dl-save-more');
+          if ((saveBtn && saveBtn.disabled) || (moreBtn && moreBtn.disabled)) return;
+          if (saveBtn) saveBtn.disabled = true;
+          if (moreBtn) moreBtn.disabled = true;
           var payload = edit ? U.clone(edit) : {};
           payload.entry_type = state.type;
           payload.category = state.category;
@@ -394,6 +399,8 @@
               renderView();
             }
           }).catch(function (err) {
+            if (saveBtn) saveBtn.disabled = false;
+            if (moreBtn) moreBtn.disabled = false;
             U.toast(err.message || '保存失败', 'error');
           });
         }

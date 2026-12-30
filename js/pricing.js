@@ -92,6 +92,10 @@
   }
 
   function openStrategyModal(existing) {
+    if (State.isLicenseLocked()) {
+      if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+      return;
+    }
     if (!State.isBoss()) {
       U.toast('仅老板有权配置算价公式', 'warn');
       return;
@@ -450,7 +454,13 @@
         if (!sel) return;
         var s = activeStrats.find(function (x) { return x.id === sel.value; });
         if (!s) return;
-        root.querySelector('#sc-glbl').textContent = '含金属量 (' + (s.grade_unit === 'pct' ? '%' : 'g/kg') + ')';
+        var isDir = s.calc_mode === 'direct_discount';
+        if (inpG) {
+          inpG.disabled = isDir;
+          root.querySelector('#sc-glbl').textContent = isDir ? '含金属量（直接打折不用填）' : ('含金属量 (' + (s.grade_unit === 'pct' ? '%' : 'g/kg') + ')');
+        } else {
+          root.querySelector('#sc-glbl').textContent = '含金属量 (' + (s.grade_unit === 'pct' ? '%' : 'g/kg') + ')';
+        }
         var wt = U.num(inpW.value, 0);
         var ovB = inpBase ? U.num(inpBase.value, 0) : 0;
         var mySeq = ++calcSeq;
@@ -584,6 +594,10 @@
       b.onclick = function () {
         var id = b.getAttribute('data-id');
         var st = strategies.find(function (x) { return x.id === id; });
+        if (State.isLicenseLocked()) {
+          if (JinPan.App && JinPan.App.openLicenseModal) JinPan.App.openLicenseModal(true);
+          return;
+        }
         U.confirmAction({
           title: '确认删除算价公式',
           message: '删除后该公式将不再出现在开单和估价列表中（不影响已开的历史单据）：',

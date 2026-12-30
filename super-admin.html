@@ -294,7 +294,7 @@
       <div class="topbar-left">
         <div class="brand-icon" style="width:36px;height:36px;font-size:16px;">总</div>
         <div>
-          <div class="topbar-title">金算盘 Pro v4.1 · 制作者商业总控台</div>
+          <div class="topbar-title">金算盘 Pro · 制作者商业总控台</div>
           <div class="topbar-sub" id="sa-status-line">已连接云端总控中心</div>
         </div>
       </div>
@@ -619,7 +619,7 @@
       var DEFAULT_API = 'https://dvwgitdlfkemcdcvijfh.supabase.co/functions/v1/api';
       var PUBLIC_PWA = 'https://jinpan-pro.github.io/';
       var PUBLIC_INTRO = 'https://jinpan-pro.github.io/intro.html';
-      var PUBLIC_APK = 'https://jinpan-pro.github.io/downloads/jinpan-scrap-pro-v4.0.apk';
+      var PUBLIC_APK = 'https://jinpan-pro.github.io/downloads/jinpan-pro-v5.8.apk';
 
       var state = {
         token: sessionStorage.getItem(TOKEN_KEY) || '',
@@ -1148,7 +1148,7 @@
           '【标题建议】废品回收/铜铝锡金属/二手电子IC电阻通用收货记账软件 手机电脑同步 极简专业双模式\n\n' +
           '【商品详情】\n' +
           '专门给所有做收货生意的老板打造的手机+电脑云记账神器《金算盘 Pro》！\n' +
-          '不管你是收废铜废铝废锡、收旧主板电机、收贵金属废料，还是收工厂二手IC/贴片电阻/尾货——全都能直接用，有没有光谱仪都没门槛！\n\n' +
+          '不管你是收废铜废铝废锡、收旧主板电机、收贵金属废料，还是收工厂二手IC/贴片电阻/尾货——全都能直接用。\n\n' +
           '⚡ 默认【极简模式】5秒记一笔（1分钟上手）：\n' +
           '  • 支持 斤 / 公斤 / 克 / 吨 / 颗 / 盘 / 箱 / 统货一口价打包收\n' +
           '  • 全额已付 / 先付定金 / 先欠着，一键点选，客户欠款自动汇总绝不错账\n' +
@@ -1163,7 +1163,7 @@
 
         $('copy-wechat').value =
           '各位收货同行，推荐一套超顺手的手机+电脑收货记账云台账《金算盘 Pro》！\n' +
-          '不管收废铜废铝废锡、废品打包、贵金属废料，还是二手IC电阻库存都能用，有没有仪器零门槛：\n\n' +
+          '不管收废铜废铝废锡、废品打包、贵金属废料，还是二手IC电阻库存都能用：\n\n' +
           '⚡ 默认极简模式：5秒记一笔！支持按斤/公斤/颗/盘/统货一口价，全付/定金/挂账一键点，欠款不错一分！\n' +
           '🔧 一键切专业模式：解锁10大国内金属主连行情、电子料号仓位+分批出库、老板/业务员分权防泄密、大盘算价公式！\n' +
           '📄 手机随时出带自己档口名的高清PNG入库单，微信直发客户超体面！\n\n' +
@@ -1172,13 +1172,13 @@
           '需要正式激活码直接加微信：' + wx;
 
         $('copy-deliver').value =
-          '老板您好！欢迎使用【金算盘 Pro v5.1】双端收货与库存云台账：\n\n' +
+          '老板您好！欢迎使用【金算盘 Pro】双端收货与库存云台账：\n\n' +
           '1️⃣ 电脑 / 手机网页入口：' + PUBLIC_PWA + '\n' +
           '2️⃣ 安卓手机 App 下载：' + PUBLIC_APK + '\n' +
           '（微信里点不开下载链接的话，点右上角「⋯ → 在浏览器打开」即可）\n\n' +
           '🔑 激活步骤：\n' +
           '打开软件 → 注册并登录您自己的企业账号 → 点顶部金色【续费/激活】按钮 → 粘贴激活码【此处粘贴卡密】→ 秒升级正式版！\n\n' +
-          '使用中有任何问题随时联系我（微信：' + wx + '），祝老板生意兴隆！';
+          '使用中有任何问题随时联系我（微信：' + wx + '，QQ：3047736605），祝老板生意兴隆！';
       }
 
       document.querySelectorAll('.copy-trigger').forEach(function (btn) {

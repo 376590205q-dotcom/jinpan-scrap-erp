@@ -475,6 +475,11 @@
     var outNotes = String(payload.notes || '').trim();
     var saleAmt = U.round2(payload.sale_amount || 0);
     if (saleAmt < 0) return Promise.reject(new Error('出库金额不能为负数'));
+    var unpaidShip = U.isUnpaidMethod(payMethod);
+    if (!unpaidShip && saleAmt > 0 && !State.isBoss() && !State.getPerms().can_record_payment) {
+      return Promise.reject(new Error('当前账号无权登记回款，请改选「暂未收款（先出货）」'));
+    }
+    if (unpaidShip) saleAmt = 0;
     var logId = U.genId('OB');
     var payId = saleAmt > 0 ? U.genId('PAY') : '';
 
@@ -502,7 +507,7 @@
     rec.updated_at = now;
 
     var createdPayObj = null;
-    if (saleAmt > 0) {
+    if (!unpaidShip && saleAmt > 0) {
       createdPayObj = {
         id: payId,
         tenant_id: bucket.tenant.id,
@@ -868,10 +873,32 @@
     rec.deleted = 1;
     rec.version = (rec.version || 0) + 1;
     rec.updated_at = U.nowIso();
+    var removedPays = [];
+    bucket.payments.forEach(function (p) {
+      if (!p.deleted && p.record_id === recordId) {
+        removedPays.push({ item: p, snap: U.clone(p) });
+        p.deleted = 1;
+        p.version = (p.version || 0) + 1;
+        p.updated_at = rec.updated_at;
+      }
+    });
     return commitMutation('records', 'delete', rec, function () {
       return httpJson('DELETE', '/api/v1/records/' + encodeURIComponent(recordId));
+    }).then(function (res) {
+      if (!removedPays.length) return res;
+      if (res && res.queued) {
+        removedPays.forEach(function (x) { State.queueOp('payments', 'delete', x.item); });
+        return res;
+      }
+      if (!(isCloudMode() && State.getSession() && State.getSession().mode === 'cloud')) return res;
+      return Promise.all(removedPays.map(function (x) {
+        return httpJson('DELETE', '/api/v1/payments/' + encodeURIComponent(x.item.id)).catch(function () {
+          State.queueOp('payments', 'delete', x.item);
+        });
+      })).then(function () { return res; });
     }).catch(function (err) {
       Object.assign(rec, prevSnap);
+      removedPays.forEach(function (x) { Object.assign(x.item, x.snap); });
       State.saveDb();
       throw err;
     });
@@ -944,6 +971,20 @@
     if (p.record_id && p.direction === 'payable_out') {
       State.recalcRecordFinancials(p.record_id);
     }
+    if (p.record_id && p.direction === 'receivable_in') {
+      var recHit = bucket.records.find(function (r) { return r.id === p.record_id; });
+      if (recHit && Array.isArray(recHit.outbound_logs)) {
+        recHit.outbound_logs.forEach(function (lg) {
+          if (lg && lg.payment_id === p.id) {
+            lg.sale_amount = 0;
+            lg.pay_method = '暂未收款';
+            lg.payment_id = '';
+          }
+        });
+        recHit.updated_at = p.updated_at;
+        State.saveDb();
+      }
+    }
     return commitMutation('payments', 'delete', p, function () {
       return httpJson('DELETE', '/api/v1/payments/' + encodeURIComponent(paymentId));
     }).catch(function (err) {
@@ -982,20 +1023,34 @@
     st.tenant_id = bucket.tenant.id;
     st.updated_at = now;
     st.version = (st.version || 0) + 1;
+    var prevStrategy = null;
     if (isNew) {
       st.id = st.id || U.genId('ps_');
       st.deleted = 0;
       bucket.strategies.push(st);
-      return commitMutation('strategies', 'create', st, function () {
-        return httpJson('POST', '/api/v1/strategies', st);
-      });
     } else {
       var idx = bucket.strategies.findIndex(function (x) { return x.id === st.id; });
-      if (idx !== -1) bucket.strategies[idx] = st;
-      return commitMutation('strategies', 'update', st, function () {
-        return httpJson('PUT', '/api/v1/strategies/' + encodeURIComponent(st.id), st);
-      });
+      if (idx !== -1) {
+        prevStrategy = U.clone(bucket.strategies[idx]);
+        bucket.strategies[idx] = st;
+      }
     }
+    return commitMutation('strategies', isNew ? 'create' : 'update', st, function () {
+      return isNew
+        ? httpJson('POST', '/api/v1/strategies', st)
+        : httpJson('PUT', '/api/v1/strategies/' + encodeURIComponent(st.id), st);
+    }).catch(function (err) {
+      if (isClientRejection(err)) {
+        if (isNew) {
+          bucket.strategies = bucket.strategies.filter(function (x) { return x.id !== st.id; });
+        } else if (prevStrategy) {
+          var back = bucket.strategies.findIndex(function (x) { return x.id === st.id; });
+          if (back !== -1) bucket.strategies[back] = prevStrategy;
+        }
+        State.saveDb();
+      }
+      throw err;
+    });
   }
 
   function saveDailyEntry(entry, isNew) {
@@ -1079,8 +1134,16 @@
     st.deleted = 1;
     st.version = (st.version || 0) + 1;
     st.updated_at = U.nowIso();
+    var prevStrategy = U.clone(st);
+    prevStrategy.deleted = 0;
     return commitMutation('strategies', 'delete', st, function () {
       return httpJson('DELETE', '/api/v1/strategies/' + encodeURIComponent(id));
+    }).catch(function (err) {
+      if (isClientRejection(err)) {
+        Object.assign(st, prevStrategy);
+        State.saveDb();
+      }
+      throw err;
     });
   }
 
@@ -1093,18 +1156,22 @@
     zone.tenant_id = bucket.tenant.id;
     zone.updated_at = now;
     zone.version = (zone.version || 0) + 1;
+    var prevZone = null;
+    var prevRecZones = null;
+    var prevStZones = null;
     if (isNew) {
       zone.id = zone.id || U.genId('zn_');
       zone.deleted = 0;
       bucket.zones.push(zone);
-      return commitMutation('zones', 'create', zone, function () {
-        return httpJson('POST', '/api/v1/zones', zone);
-      });
     } else {
       var idx = bucket.zones.findIndex(function (x) { return x.id === zone.id; });
-      if (idx !== -1) bucket.zones[idx] = zone;
-      // Cascade rename to records & strategies
+      if (idx !== -1) {
+        prevZone = U.clone(bucket.zones[idx]);
+        bucket.zones[idx] = zone;
+      }
       if (oldName && oldName !== zone.name) {
+        prevRecZones = bucket.records.map(function (r) { return r.zone; });
+        prevStZones = bucket.strategies.map(function (s) { return s.zone_name; });
         bucket.records.forEach(function (r) {
           if (r.zone === oldName) { r.zone = zone.name; r.updated_at = now; }
         });
@@ -1112,10 +1179,25 @@
           if (s.zone_name === oldName) { s.zone_name = zone.name; s.updated_at = now; }
         });
       }
-      return commitMutation('zones', 'update', zone, function () {
-        return httpJson('PUT', '/api/v1/zones/' + encodeURIComponent(zone.id), zone);
-      });
     }
+    return commitMutation('zones', isNew ? 'create' : 'update', zone, function () {
+      return isNew
+        ? httpJson('POST', '/api/v1/zones', zone)
+        : httpJson('PUT', '/api/v1/zones/' + encodeURIComponent(zone.id), zone);
+    }).catch(function (err) {
+      if (isClientRejection(err)) {
+        if (isNew) {
+          bucket.zones = bucket.zones.filter(function (x) { return x.id !== zone.id; });
+        } else if (prevZone) {
+          var back = bucket.zones.findIndex(function (x) { return x.id === zone.id; });
+          if (back !== -1) bucket.zones[back] = prevZone;
+        }
+        if (prevRecZones) bucket.records.forEach(function (r, i) { r.zone = prevRecZones[i]; });
+        if (prevStZones) bucket.strategies.forEach(function (s, i) { s.zone_name = prevStZones[i]; });
+        State.saveDb();
+      }
+      throw err;
+    });
   }
 
   function deleteZone(zoneId, reassignTo) {
@@ -1334,7 +1416,11 @@
 
     State.saveDb();
     if (isCloudMode()) {
-      httpJson('POST', '/api/v1/records/import-legacy', { xml_content: xmlText, store_id: targetStoreId || u.store_id }).catch(function () {});
+      return httpJson('POST', '/api/v1/records/import-legacy', { xml_content: xmlText, store_id: targetStoreId || u.store_id }).then(function () {
+        return { addedZones: addedZones, addedRecords: addedRecords, totalParsed: parsed.records.length };
+      }).catch(function (err) {
+        return { addedZones: addedZones, addedRecords: addedRecords, totalParsed: parsed.records.length, cloudError: (err && err.message) || '云端导入失败，这次只保存在本机' };
+      });
     }
     return Promise.resolve({ addedZones: addedZones, addedRecords: addedRecords, totalParsed: parsed.records.length });
   }

@@ -909,7 +909,11 @@
           var mm = U.METAL_META[s.metal_symbol];
           return mm && mm.metal === metalKey;
         });
-        if (matched && selStEl.value !== matched.id) {
+        if (!matched) {
+          U.toast(lbl + '还没有对应公式。不会写进当前这条，请先建一条' + lbl + '公式', 'warn');
+          return;
+        }
+        if (selStEl.value !== matched.id) {
           selStEl.value = matched.id;
           selStEl.dispatchEvent(new Event('change'));
         }

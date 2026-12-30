@@ -93,15 +93,50 @@
 
   function unitPriceLabel(unit) {
     if (unit === 'jin' || unit === '斤') return '元 / 斤';
-    if (unit === 'kg' || unit === 'g' || unit === 't') return '元 / 公斤';
+    if (unit === 'g') return '元 / 克';
+    if (unit === 't') return '元 / 吨';
+    if (unit === 'kg') return '元 / 公斤';
     if (unit === '批') return '元 / 整批';
     return '元 / ' + (unit || 'pcs');
   }
 
   function unitShortLabel(unit) {
     if (unit === 'jin' || unit === '斤') return '斤';
-    if (unit === 'kg' || unit === 'g' || unit === 't') return 'kg';
+    if (unit === 'g') return '克';
+    if (unit === 't') return '吨';
+    if (unit === 'kg') return 'kg';
     return unit || 'pcs';
+  }
+
+  function displayUnitPrice(storedPrice, unit) {
+    var p = num(storedPrice, 0);
+    if (unit === 'g') return round6(p / 1000);
+    if (unit === 't') return round2(p * 1000);
+    return round2(p);
+  }
+
+  function storedUnitPrice(typedPrice, unit) {
+    var p = num(typedPrice, 0);
+    if (unit === 'g') return round6(p * 1000);
+    if (unit === 't') return round6(p / 1000);
+    return round2(p);
+  }
+
+  function fmtPriceInput(v) {
+    var n = round6(num(v, 0));
+    if (!n) return '';
+    return String(n);
+  }
+
+  function orderPriceText(storedPrice, unit) {
+    if (!(num(storedPrice, 0) > 0) || unit === '批') return '';
+    var shown = displayUnitPrice(storedPrice, unit);
+    var digits = unit === 'g' ? 4 : 2;
+    return '¥' + fmtPrice(shown, digits) + '/' + unitShortLabel(unit);
+  }
+
+  function isUnpaidMethod(method) {
+    return String(method || '').indexOf('暂未收款') !== -1;
   }
 
   function fmtMoney(v, withSymbol) {
@@ -166,7 +201,10 @@
     var origAmt = round2(num(r && r.amount, 0));
     var remainingValue = isShippedOut ? 0 : (isPartial ? round2(origAmt * remRatio) : origAmt);
     var shippedCostValue = isShippedOut ? origAmt : (isPartial ? round2(origAmt - remainingValue) : 0);
-    var totalSaleAmt = round2(logs.reduce(function (s, lg) { return s + num(lg && lg.sale_amount, 0); }, 0));
+    var totalSaleAmt = round2(logs.reduce(function (s, lg) {
+      if (!lg || isUnpaidMethod(lg.pay_method)) return s;
+      return s + num(lg.sale_amount, 0);
+    }, 0));
     return {
       totalQty: totalQty,
       shippedQty: shipped,
@@ -951,7 +989,7 @@
       ['卖货方（客户）', (record.client_name || '散客') + (record.client_tier === 'vip' ? '  [VIP]' : '') + (record.client_phone ? ('  ' + record.client_phone) : ''), false],
       [isInv ? '元器件 / 料号' : '货品名称', (record.item_name || '—') + (isInv && record.part_number ? ('  [' + record.part_number + ']') : ''), true],
       [isInv ? '入库数量' : '实收重量', qtyText, true, true],
-      ['货物单价', record.unit_price_per_kg > 0 ? ('¥ ' + fmtPrice(record.unit_price_per_kg, 2) + ' ' + unitPriceLabel(record.weight_unit)) : '一口价 / 议价', false],
+      ['货物单价', record.unit_price_per_kg > 0 ? ('¥ ' + fmtPrice(displayUnitPrice(record.unit_price_per_kg, record.weight_unit), record.weight_unit === 'g' ? 4 : 2) + ' ' + unitPriceLabel(record.weight_unit)) : '一口价 / 议价', false],
       ['货款总金额', record.amount > 0 ? ('¥ ' + fmtPrice(record.amount, 2) + ' 元') : '待核算', true, true],
       ['已付 / 未结欠款', '已付 ¥ ' + fmtPrice(record.paid_amount, 2) + ' 元    |    未结欠款 ¥ ' + fmtPrice(record.debt_amount, 2) + ' 元', false, record.debt_amount > 0],
       [isInv ? '规格 / 仓位备注' : '货品说明 / 备注', ((invSpecParts.length ? (invSpecParts.join(' · ') + (record.notes || (showFormula && record.strategy_snapshot) ? ' | ' : '')) : '') + (showFormula && record.strategy_snapshot ? ('[' + record.strategy_snapshot + '] ') : '') + (record.notes || '')) || '无', false]
@@ -1094,7 +1132,13 @@
       ctx.fillStyle = '#334155';
       ctx.fillText(o.receive_date, cols[0].x + 10, y + rowH / 2);
       ctx.fillStyle = '#0F172A';
-      var itemLabel = (o.item_name || '').slice(0, 11) + ' (' + (o.zone || '') + ')';
+      var itemFull = (o.item_name || '') + (o.zone ? (' (' + o.zone + ')') : '');
+      var itemMax = cols[1].w - 16;
+      var itemLabel = itemFull;
+      if (ctx.measureText(itemLabel).width > itemMax) {
+        while (itemLabel.length > 1 && ctx.measureText(itemLabel + '…').width > itemMax) itemLabel = itemLabel.slice(0, -1);
+        itemLabel += '…';
+      }
       ctx.fillText(itemLabel, cols[1].x + 10, y + rowH / 2);
       var dispUnit = o.weight_unit === 'jin' ? '斤' : (o.weight_unit || 'kg');
       var qtyStr = o.weight_unit === '批'
@@ -1264,6 +1308,11 @@
     calcQtyForAmount: calcQtyForAmount,
     unitPriceLabel: unitPriceLabel,
     unitShortLabel: unitShortLabel,
+    displayUnitPrice: displayUnitPrice,
+    storedUnitPrice: storedUnitPrice,
+    fmtPriceInput: fmtPriceInput,
+    orderPriceText: orderPriceText,
+    isUnpaidMethod: isUnpaidMethod,
     getZoneTheme: getZoneTheme,
     round2: round2,
     round3: round3,

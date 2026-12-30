@@ -510,6 +510,8 @@
         var swapIdx = b.classList.contains('act-z-up') ? idx - 1 : idx + 1;
         if (swapIdx < 0 || swapIdx >= zones.length) return;
         var a = zones[idx], c = zones[swapIdx];
+        var prevA = a.sort_order;
+        var prevC = c.sort_order;
         var tmp = a.sort_order;
         a.sort_order = c.sort_order;
         c.sort_order = tmp;
@@ -517,7 +519,13 @@
         Promise.all([Api.saveZone(a, false), Api.saveZone(c, false)]).then(function () {
           renderView();
         }).catch(function () {
+          var bucket = State.getTenantBucket();
+          var za = bucket && bucket.zones && bucket.zones.find(function (z) { return z.id === a.id; });
+          var zc = bucket && bucket.zones && bucket.zones.find(function (z) { return z.id === c.id; });
+          if (za) za.sort_order = prevA;
+          if (zc) zc.sort_order = prevC;
           State.saveDb();
+          U.toast('货区顺序没保存上，已恢复原来的顺序', 'error');
           renderView();
         });
       };
