@@ -3222,55 +3222,8 @@ mark.search-hl {
 .ob-step-cta:hover { text-decoration: underline; }
 .ob-step-item.is-done .ob-step-cta { color: #047857; }
 
-.guide-list {
-  display: grid;
-  gap: 10px;
-}
-.guide-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  background: #F8FAFC;
-  border: 1px solid #E5EAF2;
-  border-radius: 12px;
-  padding: 12px 14px;
-}
-.guide-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--navy-900);
-  color: var(--gold-300);
-  font-size: 12px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-.guide-body {
-  flex: 1;
-  min-width: 0;
-}
-.guide-body h4 {
-  margin: 0 0 3px;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--navy-900);
-  line-height: 1.35;
-}
-.guide-body p {
-  margin: 0;
-  font-size: 12.8px;
-  color: var(--text-secondary);
-  line-height: 1.65;
-}
 @media (max-width: 768px) {
   .ob-starter-card { padding: 12px 12px; }
   .ob-steps-grid { grid-template-columns: 1fr; gap: 8px; }
   .ob-step-item { padding: 10px 11px; }
-  .guide-item { padding: 10px 11px; gap: 9px; }
-  .guide-body h4 { font-size: 13.5px; }
-  .guide-body p { font-size: 12.5px; }
 }

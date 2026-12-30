@@ -1610,7 +1610,6 @@
           '<div class="ob-starter-head">' +
             '<div class="ob-starter-title">' + U.icon('zap', 15) + '<span>新账本 3 步快速上手（约 1 分钟）</span></div>' +
             '<div class="ob-starter-actions">' +
-              '<button type="button" class="btn btn-xs btn-soft-gold" id="btn-ob-guide">1 分钟速查</button>' +
               '<button type="button" class="btn btn-xs btn-outline" id="btn-ob-dismiss">不再提示</button>' +
             '</div>' +
           '</div>' +
@@ -1751,13 +1750,7 @@
         try { localStorage.setItem(obKey, '1'); } catch (e) {}
         var card = root.querySelector('#ob-starter-card');
         if (card) card.remove();
-        U.toast('已收起新手引导，随时可在菜单「1分钟上手指南」查看', 'info');
-      };
-    }
-    var btnObGuide = root.querySelector('#btn-ob-guide');
-    if (btnObGuide) {
-      btnObGuide.onclick = function () {
-        if (JinPan.App && JinPan.App.openGuideModal) JinPan.App.openGuideModal();
+        U.toast('已收起新手引导', 'info');
       };
     }
     var obStepBrand = root.querySelector('#ob-step-brand');
