@@ -539,7 +539,7 @@
         if (JinPan.App) JinPan.App.updateSyncBadge();
         return Promise.resolve({ record: rec, log: logEntry, queued: true });
       }
-      var cloudBody = Object.assign({}, payload, { log_id: logId, payment_id: payId });
+      var cloudBody = Object.assign({}, payload, { log_id: logId, payment_id: payId, sale_amount: saleAmt, pay_method: payMethod });
       return httpJson('POST', '/api/v1/records/' + encodeURIComponent(recordId) + '/outbound', cloudBody).then(function (res) {
         if (res && res.record) Object.assign(rec, res.record);
         if (res && res.payment && createdPayObj) Object.assign(createdPayObj, res.payment);
