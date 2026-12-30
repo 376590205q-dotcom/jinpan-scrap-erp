@@ -66,6 +66,12 @@
     return Math.round((num + Number.EPSILON) * 1000) / 1000;
   }
 
+  function round6(v) {
+    var num = Number(v);
+    if (!isFinite(num)) return 0;
+    return Math.round((num + Number.EPSILON) * 1000000) / 1000000;
+  }
+
   function num(v, fallback) {
     var n = parseFloat(v);
     return isFinite(n) ? n : (fallback || 0);
@@ -73,10 +79,10 @@
 
   function toKg(weightVal, unit) {
     var v = num(weightVal, 0);
-    if (unit === 'g') return round3(v / 1000.0);
-    if (unit === 't') return round3(v * 1000.0);
-    if (unit === 'jin' || unit === '斤') return round3(v * 0.5);
-    if (unit === 'kg') return round3(v);
+    if (unit === 'g') return round6(v / 1000.0);
+    if (unit === 't') return round6(v * 1000.0);
+    if (unit === 'jin' || unit === '斤') return round6(v * 0.5);
+    if (unit === 'kg') return round6(v);
     return 0;
   }
 

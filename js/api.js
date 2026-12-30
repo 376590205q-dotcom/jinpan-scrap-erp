@@ -108,6 +108,13 @@
     });
   }
 
+  function publicUser(user) {
+    if (!user) return user;
+    var copy = U.clone(user);
+    delete copy.password;
+    return copy;
+  }
+
   /* ---------- Auth: Login & Register ---------- */
   function login(companyCode, username, password) {
     var code = String(companyCode || 'DEMO2026').replace(/\s+/g, '').toUpperCase();
@@ -132,7 +139,7 @@
         State.setSession({
           companyCode: 'DEMO2026',
           token: 'sandbox_' + U.genId('TK'),
-          user: U.clone(user),
+          user: publicUser(user),
           mode: 'sandbox'
         });
         resolve({ user: user, tenant: bucket.tenant, stores: bucket.stores, sandbox: true });
@@ -151,7 +158,7 @@
         State.setSession({
           companyCode: invCode,
           token: res.token,
-          user: res.user,
+          user: publicUser(res.user),
           license: res.license || null,
           mode: 'cloud'
         });
@@ -198,7 +205,7 @@
         State.setSession({
           companyCode: code,
           token: res.token,
-          user: res.user,
+          user: publicUser(res.user),
           license: res.license || null,
           mode: 'cloud'
         });
@@ -228,7 +235,7 @@
         State.setSession({
           companyCode: res.code,
           token: 'local_' + U.genId('TK'),
-          user: U.clone(res.user),
+          user: publicUser(res.user),
           mode: 'local'
         });
         resolve(res);
@@ -467,6 +474,7 @@
     var payMethod = payload.pay_method || '微信转账';
     var outNotes = String(payload.notes || '').trim();
     var saleAmt = U.round2(payload.sale_amount || 0);
+    if (saleAmt < 0) return Promise.reject(new Error('出库金额不能为负数'));
     var logId = U.genId('OB');
     var payId = saleAmt > 0 ? U.genId('PAY') : '';
 
@@ -642,6 +650,25 @@
     rec.weight_kg = U.isWeightUnit(rec.weight_unit) ? U.toKg(wValNum, rec.weight_unit) : 0;
     rec.amount = U.round2(rec.amount);
     rec.unit_price_per_kg = U.round2(rec.unit_price_per_kg);
+    if (rec.amount < 0 || rec.unit_price_per_kg < 0) {
+      return Promise.reject(new Error('单价和总额不能为负数'));
+    }
+    if (rec.weight_unit !== '批') {
+      var qtyBase = U.calcQtyForAmount(wValNum, rec.weight_unit);
+      if (rec.unit_price_per_kg > 0 && rec.amount > 0) {
+        var expectAmt = U.round2(qtyBase * rec.unit_price_per_kg);
+        if (Math.abs(rec.amount - expectAmt) > 0.02) {
+          return Promise.reject(new Error('总额必须等于数量乘单价（应为 ' + expectAmt.toFixed(2) + ' 元）'));
+        }
+      } else if (rec.unit_price_per_kg > 0) {
+        rec.amount = U.round2(qtyBase * rec.unit_price_per_kg);
+      } else if (rec.amount > 0 && qtyBase > 0) {
+        rec.unit_price_per_kg = U.round2(rec.amount / qtyBase);
+      }
+    }
+    if (initPayAmt > rec.amount + 0.001) {
+      return Promise.reject(new Error('付款金额不能超过本单总额'));
+    }
     rec.outbound_logs = Array.isArray(rec.outbound_logs) ? rec.outbound_logs.slice() : [];
 
     if (isNew) {
@@ -671,6 +698,11 @@
       var prevSt = U.getStockStats(prevSnapshot);
       var hasPriorOutbound = prevSt.shippedQty > 0.0001 || prevSt.logs.length > 0;
       if (hasPriorOutbound) {
+        var prevUnit = prevSnapshot.weight_unit === '斤' ? 'jin' : (prevSnapshot.weight_unit || '');
+        var nextUnit = rec.weight_unit === '斤' ? 'jin' : (rec.weight_unit || '');
+        if (prevUnit !== nextUnit) {
+          return Promise.reject(new Error('该单据已有出库记录，不能再修改单位'));
+        }
         if (wValNum < prevSt.shippedQty - 0.0001) {
           return Promise.reject(new Error('新入库总量不能小于已出库数量（当前已出 ' + U.fmtQty(prevSt.shippedQty) + ' ' + prevSt.dispUnit + '）'));
         }
@@ -871,6 +903,18 @@
       deleted: 0
     }, pay);
     obj.amount = U.round2(obj.amount);
+    if (!(obj.amount > 0)) return Promise.reject(new Error('付款金额必须大于 0'));
+    if (obj.record_id && obj.direction === 'payable_out') {
+      var recPay = bucket.records.find(function (r) { return r.id === obj.record_id && !r.deleted; });
+      if (recPay) {
+        var paidAlready = bucket.payments.filter(function (p) {
+          return !p.deleted && p.record_id === obj.record_id && p.direction === 'payable_out';
+        }).reduce(function (s, p) { return s + U.num(p.amount, 0); }, 0);
+        if (paidAlready + obj.amount > U.num(recPay.amount, 0) + 0.001) {
+          return Promise.reject(new Error('付款金额不能超过本单未付余额'));
+        }
+      }
+    }
     bucket.payments.unshift(obj);
     if (obj.record_id && obj.direction === 'payable_out') {
       State.recalcRecordFinancials(obj.record_id);

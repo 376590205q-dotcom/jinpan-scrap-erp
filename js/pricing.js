@@ -399,7 +399,7 @@
                     return '<option value="' + s.id + '">[' + tag + '] ' + U.escHtml(s.name) + '</option>';
                   }).join('') +
                 '</select></div>' +
-                '<div class="field"><label id="sc-glbl">含金属量</label><input type="number" step="0.01" id="sc-grade" value="' + (firstSt ? firstSt.default_grade : 1) + '"></div>' +
+                '<div class="field"><label id="sc-glbl">含金属量</label><input type="number" step="0.01" id="sc-grade" placeholder="按验货填写，不显示默认品位" value=""></div>' +
                 '<div class="field"><label>预估重量 (kg)</label><input type="number" step="0.1" id="sc-wt" value="20"></div>' +
                 '<div class="field"><label>客户等级</label><select id="sc-tier"><option value="normal">普通客户</option><option value="vip">VIP 大客户</option></select></div>' +
                 '<div class="field"><label id="sc-base-lbl">临时手填牌价（选填）</label><input type="number" step="0.01" id="sc-override-base" placeholder="留空按实时行情"></div>' +
@@ -473,7 +473,6 @@
       if (sel) {
         sel.onchange = function () {
           var s = activeStrats.find(function (x) { return x.id === sel.value; });
-          if (s) inpG.value = s.default_grade;
           if (inpBase) inpBase.value = '';
           calcSales();
         };

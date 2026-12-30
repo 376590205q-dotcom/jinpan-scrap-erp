@@ -510,6 +510,7 @@
     var isPro = State.isProMode();
     var u = State.getCurrentUser();
     var boss = State.isBoss();
+    var canSeeCost = boss || State.getPerms().can_view_cost_strategy;
     var zones = State.getZones();
     var stores = State.getActiveStores();
     var strategies = State.getStrategies(false);
@@ -706,7 +707,7 @@
             '</label>' +
             '<div class="input-group">' +
               '<input type="number" step="0.001" id="dr-qty" placeholder="' + (state.lumpSum ? '1' : '输入重量或数量') + '" value="' + (editRec ? editRec.weight_value : (state.lumpSum ? '1' : '')) + '" required>' +
-              '<select id="dr-unit">' +
+              '<select id="dr-unit"' + (editStockLocked ? ' disabled' : '') + '>' +
                 '<option value="jin" ' + (defUnit === 'jin' || defUnit === '斤' ? 'selected' : '') + '>斤</option>' +
                 '<option value="kg" ' + (defUnit === 'kg' ? 'selected' : '') + '>公斤 (kg)</option>' +
                 '<option value="g" ' + (defUnit === 'g' ? 'selected' : '') + '>克 (g)</option>' +
@@ -721,7 +722,7 @@
           '</div>' +
 
           // Optional Formula Pricing (Pro + Scrap — Supports Futures OR Manual Base Price Override)
-          (isPro && !isInv ? (
+          (isPro && !isInv && canSeeCost ? (
             '<div class="field"><label>算价公式（24h现货 / 期货 / 自填价）</label><select id="dr-strategy">' + stratOpts + '</select></div>' +
             '<div class="field"><label id="dr-grade-lbl">含金属量 / 折算比例</label><input type="number" step="0.01" id="dr-grade" placeholder="套公式时填写" value="' + (editRec && editRec.metal_grade ? editRec.metal_grade : '') + '"></div>' +
             '<div class="field form-span-full hidden" id="dr-base-ov-wrap"><label id="dr-base-ov-lbl">手填基准牌价（留空默认取实时行情，可手改门店/水贝牌价）</label><input type="number" step="0.01" id="dr-base-ov" placeholder="留空按实时行情或公式设定价自动算"></div>'
@@ -770,7 +771,7 @@
           ) : '') +
         '</div>' +
 
-        (isPro && !isInv ? '<div id="dr-strat-snap" class="text-muted mt-8" style="font-size:12px;">' + (state.strategySnap ? ('公式基准：' + U.escHtml(state.strategySnap)) : '') + '</div>' : '') +
+        (isPro && !isInv && canSeeCost ? '<div id="dr-strat-snap" class="text-muted mt-8" style="font-size:12px;">' + (state.strategySnap ? ('公式基准：' + U.escHtml(state.strategySnap)) : '') + '</div>' : '') +
 
         payQuickHtml +
         photoSectionHtml +
@@ -1235,6 +1236,28 @@
             U.toast('请填写货品名称和大于 0 的数量/重量', 'warn');
             return;
           }
+          if (priceVal < 0 || amtVal < 0) {
+            U.toast('单价和总额不能为负数', 'warn');
+            return;
+          }
+          if (editStockLocked && unit !== (editRec.weight_unit === '斤' ? 'jin' : editRec.weight_unit) && !(unit === 'jin' && editRec.weight_unit === '斤')) {
+            U.toast('该单据已有出库记录，不能再修改单位', 'warn');
+            return;
+          }
+          if (unit !== '批') {
+            var qtyBase = U.calcQtyForAmount(qtyVal, unit);
+            if (priceVal > 0 && amtVal > 0) {
+              var expectAmt = U.round2(qtyBase * priceVal);
+              if (Math.abs(amtVal - expectAmt) > 0.02) {
+                U.toast('总额必须等于数量乘单价（应为 ' + U.fmtMoney(expectAmt) + '）', 'warn');
+                return;
+              }
+            } else if (priceVal > 0 && amtVal <= 0) {
+              amtVal = U.round2(qtyBase * priceVal);
+            } else if (amtVal > 0 && priceVal <= 0 && qtyBase > 0) {
+              priceVal = U.round2(amtVal / qtyBase);
+            }
+          }
           if (editStockLocked && qtyVal < editStockStats.shippedQty - 0.0001) {
             U.toast('新入库总量不能小于已出库数量（当前已出 ' + U.fmtQty(editStockStats.shippedQty) + ' ' + editStockStats.dispUnit + '）', 'warn');
             return;
@@ -1264,9 +1287,11 @@
           recData.item_name = item;
           recData.weight_value = qtyVal;
           recData.weight_unit = unit;
-          recData.strategy_id = (fStrat && !isInv) ? (fStrat.value || '') : '';
-          recData.strategy_snapshot = !isInv ? (state.strategySnap || '') : '';
-          recData.metal_grade = (fGrade && !isInv) ? U.num(fGrade.value, 0) : 0;
+          if (canSeeCost) {
+            recData.strategy_id = (fStrat && !isInv) ? (fStrat.value || '') : '';
+            recData.strategy_snapshot = !isInv ? (state.strategySnap || '') : '';
+            recData.metal_grade = (fGrade && !isInv) ? U.num(fGrade.value, 0) : 0;
+          }
           recData.unit_price_per_kg = U.round2(priceVal);
           recData.amount = U.round2(amtVal);
           recData.client_name = fClient.value.trim();
@@ -1281,6 +1306,10 @@
           if (!editRec && state.payMode !== 'unpaid') {
             var method = root.querySelector('#dr-pay-method') ? root.querySelector('#dr-pay-method').value : '微信转账';
             var payAmt = state.payMode === 'full' ? recData.amount : U.num(root.querySelector('#dr-dep-amt') && root.querySelector('#dr-dep-amt').value, 0);
+            if (payAmt > recData.amount + 0.001) {
+              U.toast('付款金额不能超过本单总额', 'warn');
+              return;
+            }
             if (payAmt > 0) initPayObj = { amount: payAmt, pay_method: method };
           }
 
@@ -1366,6 +1395,7 @@
 
       var qKw = (_filters.q || '').trim();
       var hl = function (txt) { return U.highlightMatch(txt, qKw); };
+      var snapShown = (boss || perms.can_view_cost_strategy) ? (r.strategy_snapshot || '') : '';
       var subMetaText = [r.receive_date, specLine, r.notes].filter(Boolean).join(' · ');
 
       // Visual stock progress block (crystal clear for "100盘卖50盘", "5000颗卖1000颗", or "已全出")
@@ -1417,7 +1447,7 @@
             '<td class="col-actions"><div class="action-btns">' + actionsHtml + '</div></td>' +
           '</tr>';
       } else {
-        var proSubText = [specLine, r.strategy_snapshot, r.notes].filter(Boolean).join(' · ');
+        var proSubText = [specLine, snapShown, r.notes].filter(Boolean).join(' · ');
         var proPriceSub = r.weight_unit === '批'
           ? '统货一口价'
           : (r.unit_price_per_kg > 0 ? (U.fmtMoney(r.unit_price_per_kg) + '/' + U.unitShortLabel(r.weight_unit)) : '议价');
@@ -1431,7 +1461,7 @@
                   '<span class="badge" style="font-size:10.5px;padding:1px 6px;background:' + th.bg + ';color:' + th.title + ';border:1px solid ' + th.border + ';">' + U.escHtml(r.zone) + '</span>' +
                   (isInv ? '<span class="badge badge-blue" style="font-size:10.5px;padding:1px 6px;">电子</span>' : '') +
                 '</div>' +
-                (proSubText ? ('<div class="cell-sub-clamp" title="' + U.escHtml(proSubText) + '">' + (specLine ? ('<span style="color:#0F766E;font-weight:600;">' + hl(specLine) + '</span>' + ((r.strategy_snapshot || r.notes) ? ' · ' : '')) : '') + hl([r.strategy_snapshot, r.notes].filter(Boolean).join(' · ')) + '</div>') : '') +
+                (proSubText ? ('<div class="cell-sub-clamp" title="' + U.escHtml(proSubText) + '">' + (specLine ? ('<span style="color:#0F766E;font-weight:600;">' + hl(specLine) + '</span>' + ((snapShown || r.notes) ? ' · ' : '')) : '') + hl([snapShown, r.notes].filter(Boolean).join(' · ')) + '</div>') : '') +
               '</div>' +
             '</div></td>' +
             '<td class="num text-right col-num"><b>' + U.fmtQty(st.totalQty) + ' ' + U.escHtml(dispUnit) + '</b><div style="font-size:11px;color:#64748B;">' + U.escHtml(proPriceSub) + '</div>' + desktopStockProgHtml + '</td>' +
@@ -1447,7 +1477,7 @@
 
       var mobQtySub = r.weight_unit === '批'
         ? '一口价'
-        : (U.isWeightUnit(r.weight_unit) && r.weight_unit !== 'kg' ? ('折合 ' + U.fmtPrice(r.weight_kg, 2) + ' kg') : '');
+        : (U.isWeightUnit(r.weight_unit) && r.weight_unit !== 'kg' ? ('折合 ' + U.fmtPrice(r.weight_kg, (r.weight_kg > 0 && r.weight_kg < 1) ? 5 : 2) + ' kg') : '');
 
       var mobileStockStripHtml = '';
       if (st.isPartial) {

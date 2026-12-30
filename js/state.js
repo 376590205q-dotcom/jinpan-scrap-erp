@@ -1007,6 +1007,7 @@
       var uname = (_session.user && _session.user.username) || 'boss';
       var freshUser = _db.tenants.DEMO2026.users.find(function (u) { return u.username === uname; }) || _db.tenants.DEMO2026.users[0];
       _session.user = U.clone(freshUser);
+      if (_session.user) delete _session.user.password;
       _session.mode = 'sandbox';
       saveSession();
     }
