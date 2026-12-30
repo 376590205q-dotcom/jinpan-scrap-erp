@@ -687,7 +687,7 @@
         spreadEditorHtml +
         '<div class="card-body" style="padding:12px 14px;">' +
           '<div class="spot-board-grid">' + spotCardsHtml + '</div>' +
-          '<div class="spot-board-note">说明：24小时国际折算价 = 伦敦现货 × 实时汇率 ÷ 31.1035，下午 15:00-21:00 沪盘休市仍实时跳动；上金所现货无期货升水更贴近水贝盘；点击卡片下方「参考回购」可一键带入估价。</div>' +
+          '<div class="spot-board-note">说明：国际24h为海外不含税折算价（下午 15:00-21:00 沪盘休市仍实时跳动）；白银/铂钯水贝不带票料价通常介于国际盘与国内含税盘之间，点右上角「调本店点差」可一键校准贴合水贝盘，点击「参考回购」直接带入估价。</div>' +
         '</div>' +
       '</div>';
 
