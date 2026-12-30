@@ -672,6 +672,64 @@
       }
       global.open(url, '_blank', 'noopener');
     },
+    copyText: function (text, triggerBtn) {
+      var str = String(text == null ? '' : text);
+      if (!str) return false;
+      function markCopied() {
+        toast('已复制：' + (str.length > 28 ? (str.slice(0, 28) + '...') : str), 'success');
+        if (triggerBtn && triggerBtn.textContent) {
+          var orig = triggerBtn.getAttribute('data-orig-txt') || triggerBtn.textContent;
+          triggerBtn.setAttribute('data-orig-txt', orig);
+          triggerBtn.textContent = '已复制 ✓';
+          clearTimeout(triggerBtn._copyTimer);
+          triggerBtn._copyTimer = setTimeout(function () {
+            triggerBtn.textContent = orig;
+          }, 2000);
+        }
+      }
+      function legacyCopy() {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = str;
+          ta.setAttribute('readonly', 'readonly');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, str.length); } catch (e) {}
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (e) {
+          return false;
+        }
+      }
+      if (this.isAndroid() && typeof global.AndroidBridge.copyText === 'function') {
+        try {
+          global.AndroidBridge.copyText(str);
+          markCopied();
+          return true;
+        } catch (e) {}
+      }
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(str).then(function () {
+          markCopied();
+        }).catch(function () {
+          if (legacyCopy()) markCopied();
+          else toast('请长按手动复制：' + str, 'info');
+        });
+        return true;
+      }
+      if (legacyCopy()) {
+        markCopied();
+        return true;
+      }
+      toast('请长按手动复制：' + str, 'info');
+      return false;
+    },
     setStatusBarStyle: function (darkIcons) {
       if (this.isAndroid() && typeof global.AndroidBridge.setStatusBarStyle === 'function') {
         try { global.AndroidBridge.setStatusBarStyle(!!darkIcons); } catch (e) {}

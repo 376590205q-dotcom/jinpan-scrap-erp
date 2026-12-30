@@ -782,9 +782,10 @@
       </div>
       <div class="contact-bar" id="live-contact-banner">
         需要购买 <strong>月卡（¥29）/ 年卡（¥199 / ¥580）激活码</strong>，或咨询 <strong>旗舰私有部署版（¥1,980）</strong>：
-        <br />
-        官方客服微信：<strong id="live-wechat-id" class="num" style="color:#0F1E36;font-size:15px;">xww_199</strong>
-        <button type="button" class="wx-copy-btn" id="btn-copy-wx-intro">一键复制微信号</button>
+        <div style="margin-top:6px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;">
+          <span>官方客服微信：<strong id="live-wechat-id" class="num" style="color:#0F1E36;font-size:15px;">xww_199</strong> <button type="button" class="wx-copy-btn" id="btn-copy-wx-intro">复制微信号</button></span>
+          <span>QQ 客服：<strong id="live-qq-id" class="num" style="color:#0F1E36;font-size:15px;">3047736605</strong> <button type="button" class="wx-copy-btn" id="btn-copy-qq-intro">复制QQ号</button></span>
+        </div>
       </div>
     </div>
   </section>
@@ -869,7 +870,7 @@
 
   <footer>
     <div class="wrap foot-in">
-      <div><strong style="color:var(--gold-300)">金算盘 Pro v5.8.0</strong> · 商业收货、电子库存与日常记账云台账 · 客服微信 <strong class="num" id="foot-wechat-id" style="color:var(--gold-300)">xww_199</strong></div>
+      <div><strong style="color:var(--gold-300)">金算盘 Pro v5.8.0</strong> · 商业收货、电子库存与日常记账云台账 · 客服微信 <strong class="num" id="foot-wechat-id" style="color:var(--gold-300)">xww_199</strong> · QQ客服 <strong class="num" id="foot-qq-id" style="color:var(--gold-300)">3047736605</strong></div>
       <div class="foot-links">
         <a href="./index.html?action=register" style="color:var(--gold-300)">免费注册试3天</a>
         <a href="./index.html?action=demo">演示沙盒</a>
@@ -1074,6 +1075,7 @@
       });
 
       var activeWechat = "xww_199";
+      var activeQq = "3047736605";
       function applyWechatText(wx) {
         if (!wx || wx.indexOf("请在制作者后台") !== -1) return;
         activeWechat = wx;
@@ -1082,41 +1084,59 @@
         if (el1) el1.textContent = wx;
         if (el2) el2.textContent = wx;
       }
+      function copyWithFeedback(text, btn, defaultLabel, copiedPrefix) {
+        function done() {
+          btn.textContent = copiedPrefix + text;
+          clearTimeout(btn._t);
+          btn._t = setTimeout(function () { btn.textContent = defaultLabel; }, 2200);
+        }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "readonly");
+          ta.style.position = "fixed";
+          ta.style.top = "-9999px";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, text.length); } catch (e) {}
+          try { document.execCommand("copy"); } catch (e) {}
+          ta.remove();
+          done();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(fallback);
+        } else {
+          fallback();
+        }
+      }
       var copyBtn = document.getElementById("btn-copy-wx-intro");
       if (copyBtn) {
         copyBtn.onclick = function () {
-          function done() {
-            copyBtn.textContent = "已复制微信号：" + activeWechat;
-            setTimeout(function () { copyBtn.textContent = "一键复制微信号"; }, 2200);
-          }
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(activeWechat).then(done).catch(function () {
-              var ta = document.createElement("textarea");
-              ta.value = activeWechat;
-              document.body.appendChild(ta);
-              ta.select();
-              try { document.execCommand("copy"); } catch (e) {}
-              ta.remove();
-              done();
-            });
-          } else {
-            var ta = document.createElement("textarea");
-            ta.value = activeWechat;
-            document.body.appendChild(ta);
-            ta.select();
-            try { document.execCommand("copy"); } catch (e) {}
-            ta.remove();
-            done();
-          }
+          copyWithFeedback(activeWechat, copyBtn, "复制微信号", "已复制：");
+        };
+      }
+      var copyQqBtn = document.getElementById("btn-copy-qq-intro");
+      if (copyQqBtn) {
+        copyQqBtn.onclick = function () {
+          copyWithFeedback(activeQq, copyQqBtn, "复制QQ号", "已复制：");
         };
       }
 
-      // Load live official WeChat contact
+      // Load live official WeChat & QQ contact
       fetch(API_BASE + "/api/v1/platform/public")
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (pub) {
           if (!pub) return;
           applyWechatText(String(pub.contact_wechat || "").trim());
+          var qq = String(pub.contact_qq || "").trim();
+          if (qq) {
+            activeQq = qq;
+            var q1 = document.getElementById("live-qq-id");
+            var q2 = document.getElementById("foot-qq-id");
+            if (q1) q1.textContent = qq;
+            if (q2) q2.textContent = qq;
+          }
         }).catch(function () {});
     })();
   </script>

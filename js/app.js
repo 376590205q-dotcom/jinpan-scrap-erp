@@ -90,9 +90,9 @@
             '<div class="legal-highlight-box">' +
               '<b>隐私与数据安全核心摘要：</b>本软件坚持最小必要原则，<b>绝不接入任何广告 SDK 或行为追踪统计</b>，<b>绝不索取通讯录、定位、通话记录、短信、麦克风等无关权限</b>；您对账本数据拥有完整所有权，可随时一键导出全部数据，亦可申请注销账号并在 <b>15 个工作日内</b>彻底清除云端数据。' +
             '</div>' +
-            '<h4>一、数据归属、隔离存储与敏感信息禁录</h4>' +
-            '<p>1. 您在金算盘 Pro 中录入的收货明细、客户档案、往来欠款、价格公式及日常收支记录，其完整所有权归属于您本人及所属企业。本软件采用<strong>本地优先缓存 + 第三方合规云数据库加密同步（全链路 HTTPS/TLS 加密传输、企业号级逻辑隔离）</strong>架构，不同企业账套数据互不可见。</p>' +
-            '<p>2. 现场「拍照留底」所拍摄或上传的货品图片经本地压缩后仅保存于您当前设备本地存储，不向任何无关第三方公开展示。</p>' +
+            '<h4>一、数据归属、同步说明与敏感信息禁录</h4>' +
+            '<p>1. 您在金算盘 Pro 中录入的收货明细、客户档案、往来欠款、价格公式及日常收支记录，其完整所有权归属于您本人及所属企业。<strong>账本存在你的手机里。换机或电脑一起用时，会加密传到云数据库，只为同步。照片不上传。可以随时导出，也可以让客服微信 xww_199 在 15 个工作日内删掉。</strong></p>' +
+            '<p>2. 不同企业账套之间按企业号逻辑隔离，数据互不可见。</p>' +
             '<p>3. <strong>敏感信息禁录提醒：</strong>本软件仅用于日常经营收货与记账，<strong>请勿在客户名称、备注或任何输入框内录入身份证号、银行卡密码、支付密码、生物特征或国家秘密/涉密文件</strong>；如用户自行违规录入导致的相关风险，由用户自行承担。</p>' +
             '<h4>二、最小必要信息收集与零广告声明</h4>' +
             '<p>1. 我们仅在提供账号注册登录、多端云同步、套餐授权校验及技术支持所必需的范围内，收集您主动填写的企业/档口名称、联系人称呼、联系电话及您自行录入的业务台账数据。</p>' +
@@ -106,7 +106,7 @@
             '<h4>五、账号安全与员工离职权限管控</h4>' +
             '<p>1. 请妥善保管您的企业号、老板密码及业务员账号。如员工离职或岗位变动，老板应及时在「系统设置 → 员工与权限」中一键禁用其账号，防止内部泄密。</p>' +
             '<h4>六、隐私咨询、注销与投诉渠道</h4>' +
-            '<p>如您对本指引有任何疑问、意见，或需行使数据查询、更正、注销删除权利，请通过<strong>本软件购买渠道或软件内「套餐授权」页面公示的官方客服微信</strong>与运营方联系，我们将及时核实处理。</p>' +
+            '<p>如您对本指引有任何疑问、意见，或需行使数据查询、更正、注销删除权利，请联系官方客服：<strong>微信 xww_199 / QQ客服 3047736605</strong>，我们将及时核实处理。</p>' +
           '</div>'
         );
       }
@@ -205,7 +205,8 @@
     var allowReg = pub.allow_public_register !== false;
     var rawWx = String(pub.contact_wechat || '').trim();
     var resolvedWx = (!rawWx || rawWx.indexOf('请在制作者后台') !== -1) ? 'xww_199' : rawWx;
-    var wxText = '客服微信：' + resolvedWx;
+    var resolvedQq = String(pub.contact_qq || '3047736605').trim() || '3047736605';
+    var wxText = '客服微信：' + resolvedWx + ' · QQ：' + resolvedQq;
 
     authEl.innerHTML =
       '<div class="auth-container">' +
@@ -323,14 +324,16 @@
         var curPub = State.getPlatformPublic();
         var fWx = String(curPub.contact_wechat || '').trim();
         if (!fWx || fWx.indexOf('请在制作者后台') !== -1) fWx = 'xww_199';
+        var fQq = String(curPub.contact_qq || '3047736605').trim() || '3047736605';
         U.openModal({
           title: '找回企业号 / 重置登录密码',
           bodyHtml:
             '<div style="font-size:13.5px;color:#334155;line-height:1.75;">' +
               '<p style="margin-top:0;">为保护老板账本数据安全，密码重置与企业号找回由官方客服人工核实后 <b>1 分钟内</b>为您处理：</p>' +
-              '<div style="background:#FFFBEB;border:1px solid #F3D27A;border-radius:10px;padding:12px 14px;margin:10px 0;">' +
-                '<div>官方客服微信：<b class="num" style="color:#92400E;font-size:16px;">' + U.escHtml(fWx) + '</b><button type="button" class="wx-copy-pill" id="fg-copy-wx">一键复制</button></div>' +
-                '<div style="font-size:12px;color:#78350F;margin-top:6px;">添加时请发送您的<b>档口/企业名称</b>和<b>注册手机号</b>即可快速找回或重置密码。</div>' +
+              '<div style="background:#FFFBEB;border:1px solid #F3D27A;border-radius:10px;padding:12px 14px;margin:10px 0;display:grid;gap:6px;">' +
+                '<div>官方客服微信：<b class="num" style="color:#92400E;font-size:15.5px;">' + U.escHtml(fWx) + '</b><button type="button" class="wx-copy-pill" id="fg-copy-wx">复制微信号</button></div>' +
+                '<div>官方 QQ 客服：<b class="num" style="color:#92400E;font-size:15.5px;">' + U.escHtml(fQq) + '</b><button type="button" class="wx-copy-pill" id="fg-copy-qq">复制QQ号</button></div>' +
+                '<div style="font-size:12px;color:#78350F;margin-top:2px;">添加时请发送您的<b>档口/企业名称</b>和<b>注册手机号</b>即可快速找回或重置密码。</div>' +
               '</div>' +
               '<p style="font-size:12px;color:#64748B;margin-bottom:0;">提示：如果您是业务员忘记密码，直接找自家老板在「系统设置 → 员工与权限」里重置即可。</p>' +
             '</div>',
@@ -338,7 +341,9 @@
           onMount: function (mr) {
             mr.querySelector('#fg-ok').onclick = function () { U.closeModal(); };
             var cp = mr.querySelector('#fg-copy-wx');
-            if (cp) cp.onclick = function () { JinPan.Bridge.copyText(fWx); };
+            if (cp) cp.onclick = function () { JinPan.Bridge.copyText(fWx, cp); };
+            var cpQq = mr.querySelector('#fg-copy-qq');
+            if (cpQq) cpQq.onclick = function () { JinPan.Bridge.copyText(fQq, cpQq); };
           }
         });
       };
@@ -420,8 +425,9 @@
                   '<button type="button" class="btn btn-outline" id="reg-ok-copy">一键复制信息</button>' +
                   '<button type="button" class="btn btn-gold" id="reg-ok-go">立即开始记账 →</button>',
                 onMount: function (mr) {
-                  mr.querySelector('#reg-ok-copy').onclick = function () {
-                    JinPan.Bridge.copyText('金算盘Pro 登录信息\n企业号：' + newCode + '\n账号：' + userVal + '\n网址：https://jinpan-pro.github.io/');
+                  var copyInfoBtn = mr.querySelector('#reg-ok-copy');
+                  copyInfoBtn.onclick = function () {
+                    JinPan.Bridge.copyText('金算盘Pro 登录信息\n企业号：' + newCode + '\n账号：' + userVal + '\n网址：https://jinpan-pro.github.io/', copyInfoBtn);
                   };
                   mr.querySelector('#reg-ok-go').onclick = function () { U.closeModal(); };
                 }
@@ -729,8 +735,10 @@
     var lic = State.getLicense();
     var code = State.getActiveTenantCode();
     var expStr = (lic.expires_at || '').slice(0, 10) || '—';
-    var rawWx = String(lic.contact_wechat || (State.getPlatformPublic() && State.getPlatformPublic().contact_wechat) || '').trim();
+    var pubNow = State.getPlatformPublic() || {};
+    var rawWx = String(lic.contact_wechat || pubNow.contact_wechat || '').trim();
     var wxDisplay = (!rawWx || rawWx.indexOf('请在制作者后台') !== -1) ? 'xww_199' : rawWx;
+    var qqDisplay = String(lic.contact_qq || pubNow.contact_qq || '3047736605').trim() || '3047736605';
     var rawPh = String(lic.contact_phone || '').trim();
     var phDisplay = (!rawPh || rawPh.indexOf('请在制作者后台') !== -1) ? '' : rawPh;
     U.openModal({
@@ -750,7 +758,8 @@
         '<div style="background:#F8FAFC;border:1px solid #E6EBF2;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.8;color:#334155;">' +
           '<div><b>当前企业邀请码：</b><code style="background:#0F1E36;color:#FDE6A4;padding:2px 8px;border-radius:5px;font-weight:700;">' + U.escHtml(code) + '</code></div>' +
           '<div><b>套餐资费：</b>' + U.escHtml(lic.pricing_notice || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号）') + '</div>' +
-          '<div><b>开通 / 续费联系：</b><b style="color:#B45309;">微信 ' + U.escHtml(wxDisplay) + '</b><button type="button" class="wx-copy-pill" id="lic-copy-wx">复制微信号</button>' + (phDisplay ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(phDisplay) + '</b>') : '') + '</div>' +
+          '<div><b>开通 / 续费联系：</b><b style="color:#B45309;">微信 ' + U.escHtml(wxDisplay) + '</b><button type="button" class="wx-copy-pill" id="lic-copy-wx">复制微信号</button></div>' +
+          '<div><b>QQ 客服：</b><b class="num" style="color:#B45309;">' + U.escHtml(qqDisplay) + '</b><button type="button" class="wx-copy-pill" id="lic-copy-qq">复制QQ号</button>' + (phDisplay ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(phDisplay) + '</b>') : '') + '</div>' +
         '</div>' +
         (lic.is_demo ? '' : (
           '<div class="field">' +
@@ -767,7 +776,9 @@
       onMount: function (root) {
         root.querySelector('#lic-close').onclick = function () { U.closeModal(); };
         var licCopyWx = root.querySelector('#lic-copy-wx');
-        if (licCopyWx) licCopyWx.onclick = function () { JinPan.Bridge.copyText(wxDisplay); };
+        if (licCopyWx) licCopyWx.onclick = function () { JinPan.Bridge.copyText(wxDisplay, licCopyWx); };
+        var licCopyQq = root.querySelector('#lic-copy-qq');
+        if (licCopyQq) licCopyQq.onclick = function () { JinPan.Bridge.copyText(qqDisplay, licCopyQq); };
         var licLegal = root.querySelector('#lic-open-legal');
         if (licLegal) licLegal.onclick = function () { openLegalModal('terms'); };
         var goReg = root.querySelector('#lic-go-reg');

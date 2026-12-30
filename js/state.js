@@ -17,6 +17,7 @@
   var _platformPublic = {
     default_trial_days: 3,
     contact_wechat: 'xww_199',
+    contact_qq: '3047736605',
     contact_phone: '',
     pricing_notice: '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号） · 旗舰私有部署 ¥1980',
     allow_public_register: true,
