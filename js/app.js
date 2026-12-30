@@ -757,7 +757,7 @@
         '</div>' +
         '<div style="background:#F8FAFC;border:1px solid #E6EBF2;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.8;color:#334155;">' +
           '<div><b>当前企业邀请码：</b><code style="background:#0F1E36;color:#FDE6A4;padding:2px 8px;border-radius:5px;font-weight:700;">' + U.escHtml(code) + '</code></div>' +
-          '<div><b>套餐资费：</b>' + U.escHtml(lic.pricing_notice || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号）') + '</div>' +
+          '<div><b>套餐资费：</b>' + U.escHtml(lic.pricing_notice || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（首发早鸟价，1店2号） · 团队多店版 ¥580/年（3店6号，超额可按账号加购） · 旗舰私有部署 ¥1,980起') + '</div>' +
           '<div><b>开通 / 续费联系：</b><b style="color:#B45309;">微信 ' + U.escHtml(wxDisplay) + '</b><button type="button" class="wx-copy-pill" id="lic-copy-wx">复制微信号</button></div>' +
           '<div><b>QQ 客服：</b><b class="num" style="color:#B45309;">' + U.escHtml(qqDisplay) + '</b><button type="button" class="wx-copy-pill" id="lic-copy-qq">复制QQ号</button>' + (phDisplay ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(phDisplay) + '</b>') : '') + '</div>' +
         '</div>' +

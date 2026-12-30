@@ -324,8 +324,9 @@
       padding: 2px 10px; border-radius: 999px;
     }
     .plan h3 { font-size: 16px; font-weight: 800; color: var(--navy-900); }
-    .plan-price { font-size: 27px; font-weight: 900; color: var(--navy-900); margin: 8px 0 4px; line-height: 1.15; }
+    .plan-price { font-size: 27px; font-weight: 900; color: var(--navy-900); margin: 8px 0 4px; line-height: 1.15; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; }
     .plan-price small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .plan-orig { font-size: 13px; font-weight: 600; color: #94A3B8; text-decoration: line-through; }
     .plan-sub { font-size: 11.5px; color: var(--muted); margin-bottom: 12px; }
     .plan ul { list-style: none; font-size: 13px; color: var(--sub); margin-bottom: 16px; flex: 1; display: grid; gap: 7px; }
     .plan ul li { padding-left: 16px; position: relative; line-height: 1.45; }
@@ -790,10 +791,10 @@
         </div>
 
         <div class="plan hot">
-          <span class="plan-tag">夫妻档 / 个体热选</span>
+          <span class="plan-tag">首发早鸟特惠</span>
           <h3>个体档口年卡</h3>
-          <div class="plan-price num">¥199 <small>/ 年</small></div>
-          <div class="plan-sub">合每天仅 ¥0.55，一单货就回本</div>
+          <div class="plan-price num">¥199 <small>/ 年</small> <del class="plan-orig">原价 ¥368</del></div>
+          <div class="plan-sub">老客续费永久保价，每天仅 ¥0.55</div>
           <ul>
             <li><strong>1 家门店 · 2 个账号</strong>（老板 + 老板娘/伙计）</li>
             <li>安卓 v5.8 APP + 电脑端自动云同步</li>
@@ -808,7 +809,7 @@
           <div class="plan-price num">¥580 <small>/ 年</small></div>
           <div class="plan-sub">适合带业务员与多档口老板</div>
           <ul>
-            <li>高达 <strong>10 家门店 · 30 个账号</strong></li>
+            <li><strong>3 家门店 · 6 个账号</strong>（超额可按账号加购）</li>
             <li>老板暗控底价，业务员防泄密</li>
             <li>多店业绩汇总 + 账期自动预警</li>
           </ul>
@@ -817,7 +818,7 @@
         </div>
       </div>
       <div class="contact-bar" id="live-contact-banner">
-        需要购买 <strong>月卡（¥29）/ 年卡（¥199 / ¥580）激活码</strong>，或咨询 <strong>旗舰私有部署版（¥1,980）</strong>：
+        需要购买 <strong>月卡（¥29）/ 年卡（¥199 / ¥580）激活码</strong>，或咨询 <strong>超额加购账号 / 旗舰私有部署版（¥1,980 起）</strong>：
         <div style="margin-top:6px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;">
           <span>官方客服微信：<strong id="live-wechat-id" class="num" style="color:#0F1E36;font-size:15px;">xww_199</strong> <button type="button" class="wx-copy-btn" id="btn-copy-wx-intro">复制微信号</button></span>
           <span>QQ 客服：<strong id="live-qq-id" class="num" style="color:#0F1E36;font-size:15px;">3047736605</strong> <button type="button" class="wx-copy-btn" id="btn-copy-qq-intro">复制QQ号</button></span>

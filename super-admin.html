@@ -401,7 +401,7 @@
                   <select id="cg-plan">
                     <option value="monthly">30天体验月卡（1店 / 2人 · ¥29）</option>
                     <option value="personal">个体档口版（1店 / 2人 · ¥199/年）</option>
-                    <option value="team" selected>团队多店版（10店 / 30人 · ¥580/年）</option>
+                    <option value="team" selected>团队多店版（3店 / 6人 · ¥580/年）</option>
                     <option value="enterprise">旗舰定制版（99店 / 200人）</option>
                   </select>
                 </div>
@@ -555,7 +555,7 @@
                 </div>
               </div>
               <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:12px;font-size:13px;color:#92400E;margin-bottom:12px;" id="preview-pricing">
-                30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号） · 旗舰定制版 ¥1980
+                30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（首发早鸟价，1店2号） · 团队多店版 ¥580/年（3店6号，超额可按账号加购） · 旗舰私有部署 ¥1,980起
               </div>
               <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px;font-size:13.5px;margin-bottom:14px;">
                 <div>📱 购买激活码请联系微信：<strong id="preview-wechat" style="color:#0B172A">待设置</strong></div>
@@ -942,7 +942,7 @@
               '<div class="field"><label>套餐档位</label><select id="ct-plan">' +
                 '<option value="monthly">30天体验月卡(1店2人·¥29)</option>' +
                 '<option value="personal">个体档口版(1店2人·¥199/年)</option>' +
-                '<option value="team" selected>团队多店版(10店30人)</option>' +
+                '<option value="team" selected>团队多店版(3店6人·¥580/年)</option>' +
                 '<option value="enterprise">旗舰定制版(99店200人)</option>' +
                 '<option value="trial">3天试用版</option>' +
               '</select></div>' +
@@ -1112,7 +1112,7 @@
 
       function updatePaywallPreview() {
         $('preview-wechat').textContent = $('set-wechat').value.trim() || '请联系客服获取激活码';
-        $('preview-pricing').textContent = $('set-pricing').value.trim() || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号）';
+        $('preview-pricing').textContent = $('set-pricing').value.trim() || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（首发早鸟价，1店2号） · 团队多店版 ¥580/年（3店6号，超额可按账号加购） · 旗舰私有部署 ¥1,980起';
         var qq = $('set-qq').value.trim();
         $('preview-qq-row').style.display = qq ? 'block' : 'none';
         $('preview-qq').textContent = qq;
@@ -1153,7 +1153,7 @@
         var wx = (s && s.contact_wechat) || '拍下后私信发激活码';
         var qq = (s && s.contact_qq) || '3047736605';
         var contactLine = '微信：' + wx + (qq ? ('，QQ：' + qq) : '');
-        var priceText = (s && s.pricing_notice) || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号）';
+        var priceText = (s && s.pricing_notice) || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（首发早鸟价，1店2号） · 团队多店版 ¥580/年（3店6号，超额可按账号加购） · 旗舰私有部署 ¥1,980起';
         var days = (s && s.default_trial_days) || 3;
 
         $('copy-xianyu').value =
