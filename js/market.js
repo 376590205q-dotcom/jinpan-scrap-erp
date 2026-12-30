@@ -477,9 +477,39 @@
   }
 
   function buildInteractiveSvgChart(quote) {
-    var history = (quote && Array.isArray(quote.history) && quote.history.length >= 2)
+    var baseHist = (quote && Array.isArray(quote.history) && quote.history.length >= 2)
       ? quote.history
       : buildFallbackHistory(quote ? quote.price : 780, (quote ? quote.price : 780) * 0.01);
+
+    // Clone & merge live intraday bar so the chart's rightmost point ALWAYS matches the live quote price
+    var history = baseHist.map(function (h) {
+      return { d: String(h.d || ''), o: U.num(h.o, h.c), h: U.num(h.h, h.c), l: U.num(h.l, h.c), c: U.num(h.c, 0), intraday: false };
+    });
+    var hasIntraday = false;
+    var livePrice = quote ? U.num(quote.price, 0) : 0;
+    var liveDate = (quote && quote.trade_date && /^\d{4}-\d{2}-\d{2}$/.test(String(quote.trade_date).trim()))
+      ? String(quote.trade_date).trim()
+      : '';
+    if (livePrice > 0 && liveDate && history.length > 0) {
+      var lastBar = history[history.length - 1];
+      var liveOpen = U.num(quote.open, livePrice) || livePrice;
+      var liveHigh = Math.max(U.num(quote.high, livePrice) || livePrice, livePrice);
+      var liveLow = Math.min((U.num(quote.low, livePrice) || livePrice), livePrice);
+      if (liveDate > lastBar.d) {
+        history.push({ d: liveDate, o: liveOpen, h: liveHigh, l: liveLow, c: livePrice, intraday: true });
+        hasIntraday = true;
+      } else if (liveDate === lastBar.d) {
+        history[history.length - 1] = {
+          d: liveDate,
+          o: liveOpen || lastBar.o,
+          h: Math.max(lastBar.h || liveHigh, liveHigh),
+          l: Math.min(lastBar.l || liveLow, liveLow),
+          c: livePrice,
+          intraday: true
+        };
+        hasIntraday = true;
+      }
+    }
 
     var W = 680, H = 260, padL = 62, padR = 18, padT = 20, padB = 34;
     var vals = history.map(function (h) { return U.num(h.c, 0); });
@@ -495,7 +525,7 @@
     var pts = history.map(function (h, idx) {
       var x = padL + (idx / (history.length - 1)) * plotW;
       var y = padT + (1 - (U.num(h.c, 0) - minV) / range) * plotH;
-      return { x: x, y: y, d: h.d, c: U.num(h.c, 0), h: U.num(h.h, h.c), l: U.num(h.l, h.c) };
+      return { x: x, y: y, d: h.d, c: U.num(h.c, 0), h: U.num(h.h, h.c), l: U.num(h.l, h.c), intraday: !!h.intraday };
     });
 
     var isUp = pts[pts.length - 1].c >= pts[0].c;
@@ -520,7 +550,7 @@
       xLabels += '<text x="' + pts[k].x.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" fill="#64748B" font-size="11">' + pts[k].d.slice(5) + '</text>';
     }
     var lastPt = pts[pts.length - 1];
-    xLabels += '<text x="' + lastPt.x.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="end" fill="#0F1E36" font-weight="700" font-size="11">' + lastPt.d.slice(5) + '</text>';
+    xLabels += '<text x="' + lastPt.x.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="end" fill="#0F1E36" font-weight="700" font-size="11">' + lastPt.d.slice(5) + (lastPt.intraday ? '(实时)' : '') + '</text>';
 
     var hitCircles = pts.map(function (p, idx) {
       return '<circle class="mk-pt" data-idx="' + idx + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="8" fill="transparent" style="cursor:crosshair"/>';
@@ -528,6 +558,8 @@
 
     return {
       pts: pts,
+      hasIntraday: hasIntraday,
+      lastDate: lastPt ? lastPt.d : '',
       svg:
         '<svg id="market-trend-svg" viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;">' +
           '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1">' +
@@ -755,7 +787,7 @@
         '<div class="card">' +
           '<div class="card-header">' +
             '<div class="card-title">' + U.icon('trend', 16) + ' ' + U.escHtml(selected.name) + ' (' + selected.symbol + ') 近30日走势</div>' +
-            '<span class="text-muted" style="font-size:12px;">点按折线看每日价</span>' +
+            '<span class="text-muted" style="font-size:12px;">' + (chartObj.hasIntraday ? ('含 ' + U.escHtml(chartObj.lastDate) + ' 盘中最新价') : ('截至 ' + U.escHtml(chartObj.lastDate || '上一交易日') + ' 收盘')) + ' · 点按看每日价</span>' +
           '</div>' +
           '<div class="card-body">' +
             selOhlcStrip +
@@ -936,7 +968,7 @@
             hoverDot.style.display = '';
           }
           tip.classList.remove('hidden');
-          tip.innerHTML = '<b>' + pt.d + '</b><br>收盘：' + U.fmtPrice(pt.c, 2) + ' ' + selected.unit +
+          tip.innerHTML = '<b>' + pt.d + (pt.intraday ? ' (盘中实时)' : '') + '</b><br>' + (pt.intraday ? '最新：' : '收盘：') + U.fmtPrice(pt.c, 2) + ' ' + selected.unit +
             '<br>高/低：' + U.fmtPrice(pt.h, 2) + ' / ' + U.fmtPrice(pt.l, 2);
           var rect = wrap.getBoundingClientRect();
           var xPct = pt.x / 680;

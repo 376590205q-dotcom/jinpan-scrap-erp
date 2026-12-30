@@ -663,7 +663,14 @@
       if (this.isAndroid() && typeof global.AndroidBridge.getAppInfo === 'function') {
         try { return JSON.parse(global.AndroidBridge.getAppInfo()); } catch (e) {}
       }
-      return { platform: 'web', version: '5.7.0' };
+      return { platform: 'web', version: '5.8.0' };
+    },
+    openExternalUrl: function (url) {
+      if (!url) return;
+      if (this.isAndroid() && typeof global.AndroidBridge.openUrl === 'function') {
+        try { global.AndroidBridge.openUrl(url); return; } catch (e) {}
+      }
+      global.open(url, '_blank', 'noopener');
     },
     setStatusBarStyle: function (darkIcons) {
       if (this.isAndroid() && typeof global.AndroidBridge.setStatusBarStyle === 'function') {
@@ -808,7 +815,8 @@
     });
   }
 
-  function renderReceiptPng(record, tenant, zoneTheme, storeName) {
+  function renderReceiptPng(record, tenant, zoneTheme, storeName, opts) {
+    var showFormula = !!(opts && opts.showFormula);
     var W = 1000, H = 1040;
     var canvas = document.createElement('canvas');
     canvas.width = W;
@@ -882,7 +890,7 @@
       ['货物单价', record.unit_price_per_kg > 0 ? ('¥ ' + fmtPrice(record.unit_price_per_kg, 2) + ' ' + unitPriceLabel(record.weight_unit)) : '一口价 / 议价', false],
       ['货款总金额', record.amount > 0 ? ('¥ ' + fmtPrice(record.amount, 2) + ' 元') : '待核算', true, true],
       ['已付 / 未结欠款', '已付 ¥ ' + fmtPrice(record.paid_amount, 2) + ' 元    |    未结欠款 ¥ ' + fmtPrice(record.debt_amount, 2) + ' 元', false, record.debt_amount > 0],
-      [isInv ? '规格 / 仓位备注' : '货品说明 / 备注', (invSpecParts.length ? (invSpecParts.join(' · ') + ' | ') : '') + (record.strategy_snapshot ? ('[' + record.strategy_snapshot + '] ') : '') + (record.notes || '无'), false]
+      [isInv ? '规格 / 仓位备注' : '货品说明 / 备注', ((invSpecParts.length ? (invSpecParts.join(' · ') + (record.notes || (showFormula && record.strategy_snapshot) ? ' | ' : '')) : '') + (showFormula && record.strategy_snapshot ? ('[' + record.strategy_snapshot + '] ') : '') + (record.notes || '')) || '无', false]
     ];
 
     var y = 286;
@@ -996,7 +1004,7 @@
     var cols = [
       { label: '日期', x: 44, w: 132 },
       { label: '货品名称 / 货区', x: 176, w: 250 },
-      { label: '重量(kg)', x: 426, w: 120 },
+      { label: '数量 / 重量', x: 426, w: 120 },
       { label: '货款金额', x: 546, w: 145 },
       { label: '已付金额', x: 691, w: 135 },
       { label: '待结欠款', x: 826, w: 130 }
@@ -1024,7 +1032,11 @@
       ctx.fillStyle = '#0F172A';
       var itemLabel = (o.item_name || '').slice(0, 11) + ' (' + (o.zone || '') + ')';
       ctx.fillText(itemLabel, cols[1].x + 10, y + rowH / 2);
-      ctx.fillText(fmtPrice(o.weight_kg, 2), cols[2].x + 10, y + rowH / 2);
+      var dispUnit = o.weight_unit === 'jin' ? '斤' : (o.weight_unit || 'kg');
+      var qtyStr = o.weight_unit === '批'
+        ? (fmtQty(o.weight_value || 1) + ' 批')
+        : (fmtQty(o.weight_value !== undefined ? o.weight_value : o.weight_kg) + ' ' + dispUnit);
+      ctx.fillText(qtyStr, cols[2].x + 10, y + rowH / 2);
       ctx.fillText(fmtPrice(o.amount, 2), cols[3].x + 10, y + rowH / 2);
       ctx.fillStyle = '#047857';
       ctx.fillText(fmtPrice(o.paid_amount, 2), cols[4].x + 10, y + rowH / 2);

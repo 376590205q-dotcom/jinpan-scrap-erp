@@ -12,15 +12,17 @@
   var SESSION_KEY = 'jinpan_pro_v3_session';
   var CONFIG_KEY = 'jinpan_pro_v3_config';
   var PLATFORM_KEY = 'jinpan_pro_v3_platform';
-  var SANDBOX_VERSION = 570;
+  var SANDBOX_VERSION = 580;
 
   var _platformPublic = {
     default_trial_days: 3,
-    contact_wechat: '请联系软件客服获取激活码',
+    contact_wechat: 'xww_199',
     contact_phone: '',
-    pricing_notice: '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号） · 旗舰定制版 ¥1980',
+    pricing_notice: '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号） · 旗舰私有部署 ¥1980',
     allow_public_register: true,
-    show_demo_entry: true
+    show_demo_entry: true,
+    latest_app_version: '5.8.0',
+    latest_apk_url: 'https://jinpan-pro.github.io/downloads/jinpan-pro-v5.8.apk'
   };
   try {
     var savedPub = Bridge.loadData(PLATFORM_KEY);

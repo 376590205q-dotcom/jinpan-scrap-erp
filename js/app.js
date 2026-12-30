@@ -11,6 +11,10 @@
 
   var _currentTab = 'receiving';
   var _deferredPwaPrompt = null;
+  var _cloudSyncTimer = null;
+  var _cloudSyncListenersBound = false;
+  var _lastBgSyncMs = 0;
+  var _dismissedApkVer = '';
 
   var TAB_TITLES = {
     receiving: '收货工作台',
@@ -200,7 +204,8 @@
     var showDemo = pub.show_demo_entry !== false;
     var allowReg = pub.allow_public_register !== false;
     var rawWx = String(pub.contact_wechat || '').trim();
-    var wxText = (!rawWx || rawWx.indexOf('请在制作者后台') !== -1) ? '咨询客服开通' : ('客服微信：' + rawWx);
+    var resolvedWx = (!rawWx || rawWx.indexOf('请在制作者后台') !== -1) ? 'xww_199' : rawWx;
+    var wxText = '客服微信：' + resolvedWx;
 
     authEl.innerHTML =
       '<div class="auth-container">' +
@@ -247,6 +252,7 @@
               '<div class="field mb-12"><label>企业号 / 账套码' + (showDemo ? '（演示码 DEMO2026）' : '') + '</label><input type="text" id="lg-code" value="' + (showDemo ? 'DEMO2026' : '') + '" placeholder="输入专属企业号" required></div>' +
               '<div class="field mb-12"><label>登录账号 / 手机号</label><input type="text" id="lg-user" value="' + (showDemo ? 'boss' : '') + '" placeholder="输入登录账号或手机号" required></div>' +
               '<div class="field mb-12"><label>登录密码</label><div class="pwd-input-wrap"><input type="password" id="lg-pwd" value="' + (showDemo ? '123456' : '') + '" placeholder="输入密码" required><button type="button" class="pwd-eye-btn" data-pwd-target="lg-pwd">显示</button></div></div>' +
+              '<div class="auth-forgot-row"><button type="button" class="auth-forgot-link" id="btn-forgot-pwd">忘记企业号或密码？</button></div>' +
               '<button type="submit" class="btn btn-primary btn-lg" id="lg-submit-btn" style="width:100%;">登录工作台</button>' +
               (showDemo ? (
                 '<div class="mobile-demo-cta">' +
@@ -310,6 +316,33 @@
         eye.textContent = show ? '隐藏' : '显示';
       };
     });
+
+    var btnForgot = authEl.querySelector('#btn-forgot-pwd');
+    if (btnForgot) {
+      btnForgot.onclick = function () {
+        var curPub = State.getPlatformPublic();
+        var fWx = String(curPub.contact_wechat || '').trim();
+        if (!fWx || fWx.indexOf('请在制作者后台') !== -1) fWx = 'xww_199';
+        U.openModal({
+          title: '找回企业号 / 重置登录密码',
+          bodyHtml:
+            '<div style="font-size:13.5px;color:#334155;line-height:1.75;">' +
+              '<p style="margin-top:0;">为保护老板账本数据安全，密码重置与企业号找回由官方客服人工核实后 <b>1 分钟内</b>为您处理：</p>' +
+              '<div style="background:#FFFBEB;border:1px solid #F3D27A;border-radius:10px;padding:12px 14px;margin:10px 0;">' +
+                '<div>官方客服微信：<b class="num" style="color:#92400E;font-size:16px;">' + U.escHtml(fWx) + '</b><button type="button" class="wx-copy-pill" id="fg-copy-wx">一键复制</button></div>' +
+                '<div style="font-size:12px;color:#78350F;margin-top:6px;">添加时请发送您的<b>档口/企业名称</b>和<b>注册手机号</b>即可快速找回或重置密码。</div>' +
+              '</div>' +
+              '<p style="font-size:12px;color:#64748B;margin-bottom:0;">提示：如果您是业务员忘记密码，直接找自家老板在「系统设置 → 员工与权限」里重置即可。</p>' +
+            '</div>',
+          footerHtml: '<button type="button" class="btn btn-primary" id="fg-ok">我知道了</button>',
+          onMount: function (mr) {
+            mr.querySelector('#fg-ok').onclick = function () { U.closeModal(); };
+            var cp = mr.querySelector('#fg-copy-wx');
+            if (cp) cp.onclick = function () { JinPan.Bridge.copyText(fWx); };
+          }
+        });
+      };
+    }
 
     var lgForm = authEl.querySelector('#login-form');
     if (lgForm) {
@@ -696,8 +729,8 @@
     var lic = State.getLicense();
     var code = State.getActiveTenantCode();
     var expStr = (lic.expires_at || '').slice(0, 10) || '—';
-    var rawWx = String(lic.contact_wechat || '').trim();
-    var wxDisplay = (!rawWx || rawWx.indexOf('请在制作者后台') !== -1) ? '请联系软件提供方获取专属激活码' : rawWx;
+    var rawWx = String(lic.contact_wechat || (State.getPlatformPublic() && State.getPlatformPublic().contact_wechat) || '').trim();
+    var wxDisplay = (!rawWx || rawWx.indexOf('请在制作者后台') !== -1) ? 'xww_199' : rawWx;
     var rawPh = String(lic.contact_phone || '').trim();
     var phDisplay = (!rawPh || rawPh.indexOf('请在制作者后台') !== -1) ? '' : rawPh;
     U.openModal({
@@ -717,7 +750,7 @@
         '<div style="background:#F8FAFC;border:1px solid #E6EBF2;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.8;color:#334155;">' +
           '<div><b>当前企业邀请码：</b><code style="background:#0F1E36;color:#FDE6A4;padding:2px 8px;border-radius:5px;font-weight:700;">' + U.escHtml(code) + '</code></div>' +
           '<div><b>套餐资费：</b>' + U.escHtml(lic.pricing_notice || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号）') + '</div>' +
-          '<div><b>开通 / 续费联系：</b><b style="color:#B45309;">' + U.escHtml(wxDisplay) + '</b>' + (phDisplay ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(phDisplay) + '</b>') : '') + '</div>' +
+          '<div><b>开通 / 续费联系：</b><b style="color:#B45309;">微信 ' + U.escHtml(wxDisplay) + '</b><button type="button" class="wx-copy-pill" id="lic-copy-wx">复制微信号</button>' + (phDisplay ? (' &nbsp;|&nbsp; 电话：<b>' + U.escHtml(phDisplay) + '</b>') : '') + '</div>' +
         '</div>' +
         (lic.is_demo ? '' : (
           '<div class="field">' +
@@ -733,6 +766,8 @@
         : '<button class="btn btn-outline" id="lic-close">稍后再说</button><button class="btn btn-gold" id="lic-submit">' + U.icon('key', 14) + ' 立即激活解锁</button>',
       onMount: function (root) {
         root.querySelector('#lic-close').onclick = function () { U.closeModal(); };
+        var licCopyWx = root.querySelector('#lic-copy-wx');
+        if (licCopyWx) licCopyWx.onclick = function () { JinPan.Bridge.copyText(wxDisplay); };
         var licLegal = root.querySelector('#lic-open-legal');
         if (licLegal) licLegal.onclick = function () { openLegalModal('terms'); };
         var goReg = root.querySelector('#lic-go-reg');
@@ -794,6 +829,103 @@
     }
   }
 
+  function compareSemver(a, b) {
+    var pa = String(a || '0').replace(/^v/i, '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+    var pb = String(b || '0').replace(/^v/i, '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+    for (var i = 0; i < 3; i++) {
+      if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+      if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    }
+    return 0;
+  }
+
+  function checkAndroidAppUpdate() {
+    if (!JinPan.Bridge || !JinPan.Bridge.isAndroid()) return;
+    var info = JinPan.Bridge.getAppInfo() || {};
+    var curVer = info.version || '5.8.0';
+    var pub = State.getPlatformPublic() || {};
+    var latestVer = String(pub.latest_app_version || '').trim();
+    var apkUrl = String(pub.latest_apk_url || 'https://jinpan-pro.github.io/downloads/jinpan-pro-v5.8.apk').trim();
+    var existing = document.getElementById('apk-update-banner');
+    if (!latestVer || compareSemver(latestVer, curVer) <= 0 || _dismissedApkVer === latestVer) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+    var mainEl = document.getElementById('main-content');
+    if (!mainEl) return;
+    var bar = document.createElement('div');
+    bar.id = 'apk-update-banner';
+    bar.className = 'apk-update-banner';
+    bar.innerHTML =
+      '<div>发现新版金算盘 Pro <b>v' + U.escHtml(latestVer) + '</b>（当前 v' + U.escHtml(curVer) + '）' +
+        (pub.release_notes ? (' · ' + U.escHtml(pub.release_notes)) : '') +
+      '</div>' +
+      '<div class="apk-update-actions">' +
+        '<button type="button" class="btn btn-gold btn-xs" id="btn-apk-dl-now">下载新版覆盖安装</button>' +
+        '<button type="button" class="btn btn-outline btn-xs" id="btn-apk-dl-dismiss" style="color:#CBD5E1;border-color:rgba(255,255,255,0.25);background:transparent;">稍后</button>' +
+      '</div>';
+    mainEl.insertBefore(bar, mainEl.firstChild);
+    bar.querySelector('#btn-apk-dl-now').onclick = function () {
+      JinPan.Bridge.openExternalUrl(apkUrl);
+    };
+    bar.querySelector('#btn-apk-dl-dismiss').onclick = function () {
+      _dismissedApkVer = latestVer;
+      bar.remove();
+    };
+  }
+
+  function isUserTyping() {
+    var ae = document.activeElement;
+    if (!ae) return false;
+    var tag = (ae.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  }
+
+  function runBgCloudSync(force) {
+    if (State.isDemoSandbox() || !Api.isCloudMode() || !State.getSession()) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (navigator.onLine === false) return;
+    var now = Date.now();
+    if (!force && now - _lastBgSyncMs < 5000) return;
+    _lastBgSyncMs = now;
+    Api.syncNow(true).then(function (res) {
+      updateLicenseBadge();
+      if (res && res.changed && !U.isModalOpen() && !isUserTyping()) {
+        renderHeaderUser();
+        renderCurrentTab();
+      }
+    }).catch(function () {});
+  }
+
+  function startCloudAutoSync() {
+    stopCloudAutoSync();
+    if (State.isDemoSandbox() || !Api.isCloudMode()) return;
+    _cloudSyncTimer = setInterval(function () {
+      runBgCloudSync(false);
+    }, 20000);
+    if (!_cloudSyncListenersBound && typeof document !== 'undefined') {
+      _cloudSyncListenersBound = true;
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && State.getSession() && !State.isDemoSandbox()) {
+          runBgCloudSync(false);
+        }
+      });
+      global.addEventListener('focus', function () {
+        if (State.getSession() && !State.isDemoSandbox()) {
+          runBgCloudSync(false);
+        }
+      });
+    }
+  }
+
+  function stopCloudAutoSync() {
+    if (_cloudSyncTimer) {
+      clearInterval(_cloudSyncTimer);
+      _cloudSyncTimer = null;
+    }
+  }
+
   function enterMainApp() {
     // Automatically migrate any old cloud-mode DEMO2026 session to isolated local sandbox
     var curSess = State.getSession();
@@ -807,6 +939,7 @@
     renderHeaderUser();
     updateSyncBadge();
     updateLicenseBadge();
+    checkAndroidAppUpdate();
     Market.fetchQuotes(false);
     Market.startPolling();
     switchTab('receiving');
@@ -816,12 +949,14 @@
     if (!State.isDemoSandbox() && Api.isCloudMode()) {
       var sess = State.getSession();
       if (sess && sess.mode === 'cloud') {
-        Api.syncNow(true).then(function () { updateLicenseBadge(); renderCurrentTab(); }).catch(function () {});
+        startCloudAutoSync();
+        runBgCloudSync(true);
       }
     }
   }
 
   function logout() {
+    stopCloudAutoSync();
     if (U.closeAllModals) U.closeAllModals();
     if (Market && Market.stopPolling) Market.stopPolling();
     State.clearSession();
@@ -871,6 +1006,17 @@
     if (btnLic) btnLic.onclick = function () { openLicenseModal(false); };
     var btnMobUser = document.getElementById('mobile-user-btn');
     if (btnMobUser) btnMobUser.onclick = openMobileMoreSheet;
+
+    // Inside Android APK, open product intro links in external browser so live download/share links work
+    if (JinPan.Bridge && JinPan.Bridge.isAndroid()) {
+      document.addEventListener('click', function (ev) {
+        var link = ev.target && ev.target.closest ? ev.target.closest('a[href="./intro.html"]') : null;
+        if (link) {
+          ev.preventDefault();
+          JinPan.Bridge.openExternalUrl('https://jinpan-pro.github.io/intro.html');
+        }
+      });
+    }
   }
 
   function registerServiceWorker() {

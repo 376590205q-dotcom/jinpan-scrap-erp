@@ -90,11 +90,14 @@
       role: 'sales', status: 'active',
       permissions: { view_scope: 'own', can_view_cost_strategy: false, can_record_payment: true, can_export: false, can_delete: false }
     };
+    var curUser = State.getCurrentUser();
+    var isSelf = !!(existing && curUser && existing.id === curUser.id);
     var p = u.permissions || {};
 
     U.openModal({
       title: existing ? ('编辑员工权限 — ' + u.display_name) : '新增业务员 / 员工账号',
       bodyHtml:
+        (isSelf ? '<div class="notice-banner notice-gold" style="margin-bottom:12px;"><span>当前正在编辑您自己的老板账号：可安全修改姓名、电话和登录密码，角色与启用状态已锁定保护，防止误操作锁死账套。</span></div>' : '') +
         '<div class="form-grid-2">' +
           '<div class="field"><label>登录账号 *</label><input type="text" id="mu-user" value="' + U.escHtml(u.username) + '" ' + (existing ? 'readonly' : '') + ' placeholder="英文/数字，如 sales3"></div>' +
           '<div class="field"><label>' + (existing ? '重置密码 (留空不改)' : '初始登录密码 *') + '</label><input type="text" id="mu-pwd" value="" placeholder="' + (existing ? '留空保持原密码' : '默认如 123456') + '"></div>' +
@@ -103,7 +106,7 @@
           '<div class="field"><label>归属门店</label><select id="mu-store">' +
             stores.map(function (s) { return '<option value="' + s.id + '" ' + (u.store_id === s.id ? 'selected' : '') + '>' + U.escHtml(s.name) + '</option>'; }).join('') +
           '</select></div>' +
-          '<div class="field"><label>角色</label><select id="mu-role">' +
+          '<div class="field"><label>角色' + (isSelf ? '（本人已锁定）' : '') + '</label><select id="mu-role" ' + (isSelf ? 'disabled' : '') + '>' +
             '<option value="sales" ' + (u.role === 'sales' ? 'selected' : '') + '>业务员 (受权限矩阵隔离)</option>' +
             '<option value="boss" ' + (u.role === 'boss' ? 'selected' : '') + '>老板 / 管理员 (全权)</option>' +
           '</select></div>' +
@@ -114,7 +117,7 @@
                 '<option value="own" ' + (p.view_scope !== 'store' ? 'selected' : '') + '>仅看本人经手单据 (own)</option>' +
                 '<option value="store" ' + (p.view_scope === 'store' ? 'selected' : '') + '>可看所属门店单据 (store)</option>' +
               '</select></div>' +
-              '<div class="field"><label>账号状态</label><select id="mu-status"><option value="active" ' + (u.status !== 'disabled' ? 'selected' : '') + '>正常启用</option><option value="disabled" ' + (u.status === 'disabled' ? 'selected' : '') + '>禁用登录</option></select></div>' +
+              '<div class="field"><label>账号状态</label><select id="mu-status" ' + (isSelf ? 'disabled' : '') + '><option value="active" ' + (u.status !== 'disabled' ? 'selected' : '') + '>正常启用</option><option value="disabled" ' + (u.status === 'disabled' ? 'selected' : '') + '>禁用登录</option></select></div>' +
             '</div>' +
             '<div style="display:grid;gap:7px;margin-top:10px;font-size:13px;">' +
               '<label style="display:flex;align-items:center;gap:8px;font-weight:500;"><input type="checkbox" style="width:auto;" id="mp-pay" ' + (p.can_record_payment !== false ? 'checked' : '') + '> 允许登记收货定金 / 客户结款</label>' +
@@ -140,13 +143,14 @@
           if (!uname || !dname) { U.toast('请填写账号和员工姓名', 'warn'); return; }
           if (!existing && !pwd) { U.toast('请为新员工设置初始密码', 'warn'); return; }
 
-          var role = selRole.value;
+          var role = isSelf ? 'boss' : selRole.value;
+          var nextStatus = isSelf ? 'active' : root.querySelector('#mu-status').value;
           u.username = uname;
           u.display_name = dname;
           u.phone = root.querySelector('#mu-phone').value.trim();
           u.store_id = root.querySelector('#mu-store').value;
           u.role = role;
-          u.status = root.querySelector('#mu-status').value;
+          u.status = nextStatus;
           if (pwd) u.password = pwd;
           u.permissions = role === 'boss'
             ? { view_scope: 'all', can_view_cost_strategy: true, can_record_payment: true, can_export: true, can_delete: true }
@@ -510,8 +514,12 @@
         a.sort_order = c.sort_order;
         c.sort_order = tmp;
         if (a.sort_order === c.sort_order) { a.sort_order = swapIdx; c.sort_order = idx; }
-        State.saveDb();
-        renderView();
+        Promise.all([Api.saveZone(a, false), Api.saveZone(c, false)]).then(function () {
+          renderView();
+        }).catch(function () {
+          State.saveDb();
+          renderView();
+        });
       };
     });
     root.querySelectorAll('.act-del-zone').forEach(function (b) {
@@ -629,11 +637,51 @@
             try {
               var parsed = JSON.parse(ev.target.result);
               if (!parsed || !Array.isArray(parsed.records)) throw new Error('无效的备份 JSON 文件');
-              var code = State.getActiveTenantCode();
-              State.getDb().tenants[code] = parsed;
-              State.saveDb();
-              U.toast('JSON 备份恢复成功！共恢复 ' + parsed.records.length + ' 条收货记录', 'success');
-              renderView();
+              var recCnt = parsed.records.filter(function (x) { return !x.deleted; }).length;
+              var payCnt = Array.isArray(parsed.payments) ? parsed.payments.filter(function (x) { return !x.deleted; }).length : 0;
+              var dlCnt = Array.isArray(parsed.daily_ledger) ? parsed.daily_ledger.filter(function (x) { return !x.deleted; }).length : 0;
+              U.confirmAction({
+                title: '确认从 JSON 恢复账本数据',
+                message: '将用该备份文件中的数据恢复到当前企业账套，云端模式下会自动同步推送到服务器：',
+                details: [
+                  { label: '备份文件名', value: f.name },
+                  { label: '收货单据数', value: recCnt + ' 笔', cls: 'num' },
+                  { label: '收付款流水', value: payCnt + ' 笔', cls: 'num' },
+                  { label: '日常记账', value: dlCnt + ' 笔', cls: 'num' }
+                ],
+                warnNote: '操作前建议先点「导出全量 JSON 备份」留存当前快照。',
+                confirmText: '确认恢复并同步',
+                danger: true,
+                onConfirm: function () {
+                  var code = State.getActiveTenantCode();
+                  var curBucket = State.getTenantBucket();
+                  var merged = U.clone(parsed);
+                  if (curBucket && curBucket.tenant) {
+                    merged.tenant = curBucket.tenant;
+                    merged.stores = curBucket.stores || merged.stores || [];
+                    merged.users = curBucket.users || merged.users || [];
+                    merged.license = curBucket.license || merged.license;
+                    merged.server_version = curBucket.server_version || 0;
+                  }
+                  merged.pending_ops = [];
+                  merged.conflicts = [];
+                  State.getDb().tenants[code] = merged;
+                  State.saveDb();
+                  if (!State.isDemoSandbox() && Api.isCloudMode() && Api.pushRestoredBucket) {
+                    U.toast('正在将恢复的数据同步上传到云端...', 'info');
+                    Api.pushRestoredBucket().then(function () {
+                      U.toast('JSON 备份已恢复并成功同步至云端！（' + recCnt + ' 笔单据）', 'success');
+                      renderView();
+                    }).catch(function (err) {
+                      U.toast('本地已恢复，但云端同步失败（已暂存待同步）：' + (err.message || ''), 'warn');
+                      renderView();
+                    });
+                  } else {
+                    U.toast('JSON 备份恢复成功！共恢复 ' + recCnt + ' 条收货记录', 'success');
+                    renderView();
+                  }
+                }
+              });
             } catch (err) {
               U.toast('恢复失败：' + err.message, 'error');
             }

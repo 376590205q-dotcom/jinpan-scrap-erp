@@ -178,7 +178,7 @@
         return u.username === uname && u.status !== 'disabled';
       });
       if (!user || user.password !== pwd) {
-        return reject(new Error('账号或密码不正确（演示密码均为 123456）'));
+        return reject(new Error('账号或密码不正确'));
       }
       State.setSession({
         companyCode: code,
@@ -260,8 +260,19 @@
       return Promise.resolve({ skipped: true });
     }
     var safeReset = !!fullReset && !(bucket.pending_ops && bucket.pending_ops.length > 0);
-    var since = safeReset ? 0 : (bucket.server_version || 0);
+    var prevVersion = bucket.server_version || 0;
+    var since = safeReset ? 0 : prevVersion;
     return httpJson('GET', '/api/v1/sync/pull?since_version=' + since).then(function (data) {
+      var changedCount =
+        (Array.isArray(data.stores) ? data.stores.length : 0) +
+        (Array.isArray(data.zones) ? data.zones.length : 0) +
+        (Array.isArray(data.strategies) ? data.strategies.length : 0) +
+        (Array.isArray(data.records) ? data.records.length : 0) +
+        (Array.isArray(data.payments) ? data.payments.length : 0) +
+        (Array.isArray(data.daily_ledger) ? data.daily_ledger.length : 0);
+      var versionAdvanced = typeof data.server_version === 'number' && data.server_version > prevVersion;
+      var hasChanges = safeReset || changedCount > 0 || versionAdvanced;
+
       if (data.tenant) bucket.tenant = data.tenant;
       if (data.license) {
         State.setLicense(data.license);
@@ -293,8 +304,8 @@
       }
       State.saveDb();
       State.updateConfig({ lastSyncAt: U.nowIso() });
-      // Also refresh users list if boss
-      if (State.isBoss()) {
+      // Also refresh users list if boss (when fullReset or remote changes detected)
+      if (State.isBoss() && hasChanges) {
         httpJson('GET', '/api/v1/users').then(function (ures) {
           if (Array.isArray(ures.users)) {
             bucket.users = ures.users;
@@ -302,7 +313,7 @@
           }
         }).catch(function () {});
       }
-      return data;
+      return Object.assign({}, data, { changed: hasChanges, changed_count: changedCount });
     });
   }
 
@@ -1284,6 +1295,28 @@
     return Promise.resolve({ addedZones: addedZones, addedRecords: addedRecords, totalParsed: parsed.records.length });
   }
 
+  function pushRestoredBucket() {
+    if (State.isDemoSandbox()) return Promise.resolve({ skipped: true, sandbox: true });
+    var bucket = State.getTenantBucket();
+    if (!isCloudMode() || !bucket) return Promise.resolve({ skipped: true });
+    var entities = ['zones', 'strategies', 'records', 'payments', 'daily_ledger'];
+    bucket.pending_ops = [];
+    entities.forEach(function (ent) {
+      var list = Array.isArray(bucket[ent]) ? bucket[ent] : [];
+      list.forEach(function (item) {
+        if (!item || !item.id) return;
+        var payload = U.clone(item);
+        payload.client_version = 0; // force restore upsert without version conflict
+        delete payload.photo_data;
+        bucket.pending_ops.push({ entity: ent, action: 'upsert', payload: payload, client_version: 0, at: U.nowIso() });
+      });
+    });
+    State.saveDb();
+    return syncPush().then(function (res) {
+      return syncPull(false).then(function () { return res; }).catch(function () { return res; });
+    });
+  }
+
   // Listen for network reconnection to flush offline queue automatically
   global.addEventListener('online', function () {
     if (isCloudMode()) {
@@ -1301,6 +1334,7 @@
     syncPull: syncPull,
     syncPush: syncPush,
     syncNow: syncNow,
+    pushRestoredBucket: pushRestoredBucket,
     saveRecord: saveRecord,
     outboundRecord: outboundRecord,
     undoOutboundLog: undoOutboundLog,

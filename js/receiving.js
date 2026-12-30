@@ -353,14 +353,19 @@
     var storeMap = State.getStoreMap();
     var storeName = (storeMap[rec.store_id] && storeMap[rec.store_id].name) || '';
     var theme = State.getZoneThemeByName(rec.zone);
-    var dataUrl = JinPan.Canvas.renderReceiptPng(rec, bucket.tenant, theme, storeName);
+    var canToggleFormula = !!(rec.strategy_snapshot && (State.isBoss() || State.getPerms().can_view_cost_strategy));
+    var showFormula = false;
+    var dataUrl = JinPan.Canvas.renderReceiptPng(rec, bucket.tenant, theme, storeName, { showFormula: false });
     var fileName = U.sanitizeFileName('收货凭证_' + rec.receive_date + '_' + (rec.client_name || '客户') + '_' + rec.id) + '.png';
 
     U.openModal({
       title: '高清收货入库凭证（可直接发微信）',
       bodyHtml:
         '<div class="text-center">' +
-          '<img src="' + dataUrl + '" alt="收货凭证" class="receipt-preview-img">' +
+          '<img id="rcpt-preview-img" src="' + dataUrl + '" alt="收货凭证" class="receipt-preview-img">' +
+          (canToggleFormula ? (
+            '<label class="rcpt-opt-bar"><input type="checkbox" id="rcpt-show-formula"><span>在凭证备注中附带计价公式说明（默认对卖货客户隐藏，防止暴露底价）</span></label>'
+          ) : '') +
           '<div class="text-muted mt-8" style="font-size:12px;">抬头与联系电话可在「系统设置」中自定义为您的档口名称</div>' +
         '</div>',
       footerHtml:
@@ -368,6 +373,15 @@
         '<button class="btn btn-info" id="btn-rcpt-save">' + U.icon('download', 14) + ' 保存图片</button>' +
         '<button class="btn btn-success" id="btn-rcpt-share">' + U.icon('share', 14) + ' 转发给微信客户</button>',
       onMount: function (root) {
+        var imgEl = root.querySelector('#rcpt-preview-img');
+        var chkFormula = root.querySelector('#rcpt-show-formula');
+        if (chkFormula && imgEl) {
+          chkFormula.onchange = function () {
+            showFormula = !!chkFormula.checked;
+            dataUrl = JinPan.Canvas.renderReceiptPng(rec, bucket.tenant, theme, storeName, { showFormula: showFormula });
+            imgEl.src = dataUrl;
+          };
+        }
         root.querySelector('#btn-rcpt-close').onclick = U.closeModal;
         root.querySelector('#btn-rcpt-save').onclick = function () { Bridge.saveImageToGallery(dataUrl, fileName); };
         root.querySelector('#btn-rcpt-share').onclick = function () { Bridge.shareImage(dataUrl, fileName); };
@@ -587,7 +601,7 @@
         '</div>' +
         '<div style="flex:1;min-width:0;">' +
           '<div style="font-size:12.5px;font-weight:700;color:#0F1E36;">货品 / 过磅拍照留底（选填）</div>' +
-          '<div style="font-size:11.5px;color:#64748B;">拍实货、磅称或芯片盘标签，自动压缩保存</div>' +
+          '<div style="font-size:11.5px;color:#64748B;">压缩存本机省流量（单据上云同步，照片仅留本机，换机前请自行留存）</div>' +
         '</div>' +
         '<label class="btn btn-xs btn-outline" style="cursor:pointer;">' +
           U.icon('camera', 14) + '<span>' + (state.photoData ? '重拍' : '拍照/选图') + '</span>' +
