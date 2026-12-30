@@ -546,7 +546,8 @@
 
     var xLabels = '';
     var stepIdx = Math.max(1, Math.floor(pts.length / 5));
-    for (var k = 0; k < pts.length; k += stepIdx) {
+    var lastSafeIdx = Math.max(0, pts.length - Math.max(4, Math.ceil(stepIdx * 0.75)));
+    for (var k = 0; k < lastSafeIdx; k += stepIdx) {
       xLabels += '<text x="' + pts[k].x.toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" fill="#64748B" font-size="11">' + pts[k].d.slice(5) + '</text>';
     }
     var lastPt = pts[pts.length - 1];
