@@ -654,7 +654,10 @@
     rec.weight_value = wValNum;
     rec.weight_kg = U.isWeightUnit(rec.weight_unit) ? U.toKg(wValNum, rec.weight_unit) : 0;
     rec.amount = U.round2(rec.amount);
-    rec.unit_price_per_kg = U.round2(rec.unit_price_per_kg);
+    rec.unit_price_per_kg = U.round6(rec.unit_price_per_kg);
+    if (rec.photo_data !== undefined) {
+      rec.photo_data = U.safePhotoUrl(rec.photo_data);
+    }
     if (rec.amount < 0 || rec.unit_price_per_kg < 0) {
       return Promise.reject(new Error('单价和总额不能为负数'));
     }
@@ -662,13 +665,14 @@
       var qtyBase = U.calcQtyForAmount(wValNum, rec.weight_unit);
       if (rec.unit_price_per_kg > 0 && rec.amount > 0) {
         var expectAmt = U.round2(qtyBase * rec.unit_price_per_kg);
-        if (Math.abs(rec.amount - expectAmt) > 0.02) {
-          return Promise.reject(new Error('总额必须等于数量乘单价（应为 ' + expectAmt.toFixed(2) + ' 元）'));
+        var tol = U.amountTolerance(wValNum, rec.weight_unit);
+        if (Math.abs(rec.amount - expectAmt) > tol) {
+          return Promise.reject(new Error('总额与数量×单价差距过大（按单价应为 ' + expectAmt.toFixed(2) + ' 元）'));
         }
       } else if (rec.unit_price_per_kg > 0) {
         rec.amount = U.round2(qtyBase * rec.unit_price_per_kg);
       } else if (rec.amount > 0 && qtyBase > 0) {
-        rec.unit_price_per_kg = U.round2(rec.amount / qtyBase);
+        rec.unit_price_per_kg = U.round6(rec.amount / qtyBase);
       }
     }
     if (initPayAmt > rec.amount + 0.001) {

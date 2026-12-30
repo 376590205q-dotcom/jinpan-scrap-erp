@@ -463,15 +463,30 @@
         }
         var wt = U.num(inpW.value, 0);
         var ovB = inpBase ? U.num(inpBase.value, 0) : 0;
+        var btnOrder = root.querySelector('#btn-sc-order');
+        if (!isDir && (!inpG || String(inpG.value || '').trim() === '' || U.num(inpG.value, -1) <= 0)) {
+          lastRes = null;
+          root.querySelector('#sc-unit').textContent = '请先填含量';
+          root.querySelector('#sc-total').textContent = '¥ 0.00';
+          if (btnOrder) {
+            btnOrder.disabled = true;
+            btnOrder.innerHTML = U.icon('plus', 15) + ' 填写含金属量后可带入开单';
+          }
+          return;
+        }
+        if (btnOrder) {
+          btnOrder.disabled = false;
+          btnOrder.innerHTML = U.icon('plus', 15) + ' 一键带入收货开单';
+        }
         var mySeq = ++calcSeq;
         if (calcTimer) clearTimeout(calcTimer);
         var run = function () {
-          Api.calculateStrategy(s, inpG.value, wt, selT.value, ovB).then(function (r) {
+          Api.calculateStrategy(s, isDir ? 0 : inpG.value, wt, selT.value, ovB).then(function (r) {
             if (mySeq !== calcSeq) return;
             var up = U.num(r.unit_price_per_kg, 0);
             root.querySelector('#sc-unit').textContent = U.fmtMoney(up) + ' / kg';
             root.querySelector('#sc-total').textContent = U.fmtMoney(up * wt);
-            lastRes = { strategy: s, grade: U.num(inpG.value, 0), weight: wt, tier: selT.value, overrideBasePrice: ovB, unitPrice: up, snapshot: r.snapshot || '' };
+            lastRes = { strategy: s, grade: isDir ? 0 : U.num(inpG.value, 0), weight: wt, tier: selT.value, overrideBasePrice: ovB, unitPrice: up, snapshot: '' };
           }).catch(function () {});
         };
         if (s.redacted || s.cost_hidden) calcTimer = setTimeout(run, 160);

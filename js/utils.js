@@ -112,14 +112,19 @@
     var p = num(storedPrice, 0);
     if (unit === 'g') return round6(p / 1000);
     if (unit === 't') return round2(p * 1000);
-    return round2(p);
+    return Math.abs(p - round2(p)) > 0.0001 ? round6(p) : round2(p);
   }
 
   function storedUnitPrice(typedPrice, unit) {
     var p = num(typedPrice, 0);
     if (unit === 'g') return round6(p * 1000);
     if (unit === 't') return round6(p / 1000);
-    return round2(p);
+    return round6(p);
+  }
+
+  function amountTolerance(qtyVal, unit) {
+    var q = Math.abs(num(qtyVal, 0));
+    return round2(Math.max(0.05, q * 0.0051));
   }
 
   function fmtPriceInput(v) {
@@ -131,12 +136,19 @@
   function orderPriceText(storedPrice, unit) {
     if (!(num(storedPrice, 0) > 0) || unit === '批') return '';
     var shown = displayUnitPrice(storedPrice, unit);
-    var digits = unit === 'g' ? 4 : 2;
+    var hasExtraDec = Math.abs(shown - round2(shown)) > 0.0001;
+    var digits = hasExtraDec ? (unit === 'g' ? 4 : 3) : 2;
     return '¥' + fmtPrice(shown, digits) + '/' + unitShortLabel(unit);
   }
 
   function isUnpaidMethod(method) {
     return String(method || '').indexOf('暂未收款') !== -1;
+  }
+
+  function safePhotoUrl(raw) {
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return '';
+    return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(s) ? s : '';
   }
 
   function fmtMoney(v, withSymbol) {
@@ -1310,12 +1322,15 @@
     unitShortLabel: unitShortLabel,
     displayUnitPrice: displayUnitPrice,
     storedUnitPrice: storedUnitPrice,
+    amountTolerance: amountTolerance,
     fmtPriceInput: fmtPriceInput,
     orderPriceText: orderPriceText,
     isUnpaidMethod: isUnpaidMethod,
+    safePhotoUrl: safePhotoUrl,
     getZoneTheme: getZoneTheme,
     round2: round2,
     round3: round3,
+    round6: round6,
     num: num,
     toKg: toKg,
     fmtMoney: fmtMoney,

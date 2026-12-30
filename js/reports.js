@@ -247,7 +247,7 @@
       var itemProfitRows = rep.itemProfits.length ? (
         '<div class="bp-sub-wrap">' +
           '<div class="bp-sub-title">分批出库单品参考毛利（已登记卖出回款的单据）</div>' +
-          '<div class="table-wrap"><table class="data-table bp-table">' +
+          '<div class="table-wrap desktop-table-only"><table class="data-table bp-table">' +
             '<thead><tr><th>货品名称</th><th class="text-right">已出数量</th><th class="text-right">已出进货成本</th><th class="text-right">已登回款</th><th class="text-right">单品参考毛利</th></tr></thead>' +
             '<tbody>' +
               rep.itemProfits.map(function (ip) {
@@ -262,6 +262,15 @@
               }).join('') +
             '</tbody>' +
           '</table></div>' +
+          '<div class="mobile-cards bp-mob-list">' +
+            rep.itemProfits.map(function (ip) {
+              var pos = ip.profit >= 0;
+              return '<div class="bp-mob-item">' +
+                '<div class="bp-mob-top"><b>' + U.escHtml(ip.item_name) + '</b><span class="num" style="font-weight:800;color:' + (pos ? '#059669' : '#DC2626') + ';">' + (pos ? '+' : '') + U.fmtMoney(ip.profit) + ' (' + ip.margin_pct.toFixed(1) + '%)</span></div>' +
+                '<div class="bp-mob-meta num"><span>已出 ' + U.escHtml(ip.shipped_label) + '（' + ip.batch_count + '批）</span><span>成本 ' + U.fmtMoney(ip.shipped_cost) + '</span><span>回款 <b style="color:#1D4ED8;">' + U.fmtMoney(ip.sale_amt) + '</b></span></div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
         '</div>'
       ) : '';
 

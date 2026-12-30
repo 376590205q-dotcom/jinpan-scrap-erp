@@ -355,8 +355,8 @@
               '<option value="现金" ' + (_ledgerFilter.method === '现金' ? 'selected' : '') + '>现金</option>' +
             '</select>' +
           '</div>' +
-          '<div class="table-wrap desktop-table-only"><table class="data-table">' +
-            '<thead><tr><th>日期 / 流水号</th><th>方向</th><th>往来方 / 关联单</th><th class="text-right">金额</th><th>方式</th><th>门店 / 操作人</th><th>备注</th><th>操作</th></tr></thead>' +
+          '<div class="table-wrap desktop-table-only"><table class="data-table pay-ledger-table">' +
+            '<thead><tr><th>日期 / 流水号</th><th>方向</th><th>往来方 / 关联单</th><th class="text-right">金额</th><th>方式</th><th>门店 / 经手</th><th>备注</th><th>操作</th></tr></thead>' +
             '<tbody>' + (payRows || '<tr><td colspan="8" class="text-center text-muted" style="padding:24px;">暂无资金流水</td></tr>') + '</tbody>' +
           '</table></div>' +
           '<div class="mobile-cards" style="padding:10px;">' + (payCards || '<div class="text-center text-muted" style="padding:20px;">暂无资金流水</div>') + '</div>' +

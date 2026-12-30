@@ -496,7 +496,11 @@
             <form id="settings-form">
               <div class="field">
                 <label for="set-wechat">你的收款/客服微信号（客户试用满3天弹窗里会直接显示）</label>
-                <input id="set-wechat" type="text" placeholder="例如：wx_jinpan888（备注：开通金算盘）" />
+                <input id="set-wechat" type="text" placeholder="例如：xww_199" />
+              </div>
+              <div class="field">
+                <label for="set-qq">你的 QQ 客服号（选填，将与微信号一起显示在续费与找回密码弹窗）</label>
+                <input id="set-qq" type="text" placeholder="例如：3047736605" />
               </div>
               <div class="field">
                 <label for="set-phone">你的联系电话（选填）</label>
@@ -555,6 +559,7 @@
               </div>
               <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px;font-size:13.5px;margin-bottom:14px;">
                 <div>📱 购买激活码请联系微信：<strong id="preview-wechat" style="color:#0B172A">待设置</strong></div>
+                <div id="preview-qq-row" style="margin-top:4px;display:none;">💬 官方 QQ 客服：<strong id="preview-qq" class="num"></strong></div>
                 <div id="preview-phone-row" style="margin-top:4px;display:none;">📞 咨询电话：<strong id="preview-phone"></strong></div>
               </div>
               <div style="display:flex;gap:8px;">
@@ -1095,6 +1100,7 @@
       // Settings
       function fillSettingsForm(s) {
         $('set-wechat').value = s.contact_wechat || '';
+        $('set-qq').value = s.contact_qq || '';
         $('set-phone').value = s.contact_phone || '';
         $('set-pricing').value = s.pricing_notice || '';
         $('set-trial-days').value = s.default_trial_days || 3;
@@ -1107,12 +1113,15 @@
       function updatePaywallPreview() {
         $('preview-wechat').textContent = $('set-wechat').value.trim() || '请联系客服获取激活码';
         $('preview-pricing').textContent = $('set-pricing').value.trim() || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号）';
+        var qq = $('set-qq').value.trim();
+        $('preview-qq-row').style.display = qq ? 'block' : 'none';
+        $('preview-qq').textContent = qq;
         var ph = $('set-phone').value.trim();
         $('preview-phone-row').style.display = ph ? 'block' : 'none';
         $('preview-phone').textContent = ph;
       }
 
-      ['set-wechat', 'set-phone', 'set-pricing'].forEach(function (id) {
+      ['set-wechat', 'set-qq', 'set-phone', 'set-pricing'].forEach(function (id) {
         $(id).addEventListener('input', updatePaywallPreview);
       });
 
@@ -1120,6 +1129,7 @@
         e.preventDefault();
         var payload = {
           contact_wechat: $('set-wechat').value.trim(),
+          contact_qq: $('set-qq').value.trim(),
           contact_phone: $('set-phone').value.trim(),
           pricing_notice: $('set-pricing').value.trim(),
           default_trial_days: Number($('set-trial-days').value) || 3,
@@ -1141,6 +1151,8 @@
       // Marketing Copy Generator
       function refreshMarketingCopy(s) {
         var wx = (s && s.contact_wechat) || '拍下后私信发激活码';
+        var qq = (s && s.contact_qq) || '3047736605';
+        var contactLine = '微信：' + wx + (qq ? ('，QQ：' + qq) : '');
         var priceText = (s && s.pricing_notice) || '30天体验月卡 ¥29（1店2号） · 个体档口版 ¥199/年（1店2号） · 团队多店版 ¥580/年（10店30号）';
         var days = (s && s.default_trial_days) || 3;
 
@@ -1169,7 +1181,7 @@
           '📄 手机随时出带自己档口名的高清PNG入库单，微信直发客户超体面！\n\n' +
           '👉 点链接直接免费试用 ' + days + ' 天：\n' + PUBLIC_INTRO + '\n' +
           '📱 安卓手机端直装：' + PUBLIC_APK + '\n' +
-          '需要正式激活码直接加微信：' + wx;
+          '需要正式激活码直接联系（' + contactLine + '）';
 
         $('copy-deliver').value =
           '老板您好！欢迎使用【金算盘 Pro】双端收货与库存云台账：\n\n' +
@@ -1178,7 +1190,7 @@
           '（微信里点不开下载链接的话，点右上角「⋯ → 在浏览器打开」即可）\n\n' +
           '🔑 激活步骤：\n' +
           '打开软件 → 注册并登录您自己的企业账号 → 点顶部金色【续费/激活】按钮 → 粘贴激活码【此处粘贴卡密】→ 秒升级正式版！\n\n' +
-          '使用中有任何问题随时联系我（微信：' + wx + '，QQ：3047736605），祝老板生意兴隆！';
+          '使用中有任何问题随时联系我（' + contactLine + '），祝老板生意兴隆！';
       }
 
       document.querySelectorAll('.copy-trigger').forEach(function (btn) {

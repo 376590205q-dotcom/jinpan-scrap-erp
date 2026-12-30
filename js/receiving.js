@@ -70,12 +70,13 @@
 
   /* ---------- Photo Lightbox Modal ---------- */
   function showPhotoLightbox(rec) {
-    if (!rec || !rec.photo_data) return;
+    var safeSrc = rec ? U.safePhotoUrl(rec.photo_data) : '';
+    if (!safeSrc) return;
     U.openModal({
       title: '货品拍照留底 — ' + rec.item_name,
       bodyHtml:
         '<div class="text-center">' +
-          '<img src="' + rec.photo_data + '" alt="货品照片" style="max-width:100%;max-height:70vh;border-radius:10px;border:1px solid #E2E8F0;">' +
+          '<img src="' + U.escHtml(safeSrc) + '" alt="货品照片" style="max-width:100%;max-height:70vh;border-radius:10px;border:1px solid #E2E8F0;">' +
           '<div class="text-muted mt-8" style="font-size:12.5px;">单号 ' + U.escHtml(rec.id) + ' · ' + U.escHtml(rec.receive_date) + ' · ' + U.escHtml(rec.client_name || '散客') + '</div>' +
         '</div>',
       footerHtml: '<button class="btn btn-primary" id="btn-photo-close">关闭</button>',
@@ -549,7 +550,7 @@
       lumpSum: editRec ? (editRec.weight_unit === '批') : false,
       payMode: 'full', // 'full' | 'deposit' | 'unpaid'
       moreOpen: !!(editRec && (editRec.part_number || editRec.warehouse_bin || editRec.notes || editRec.client_phone)),
-      photoData: editRec ? (editRec.photo_data || '') : '',
+      photoData: editRec ? U.safePhotoUrl(editRec.photo_data) : '',
       strategySnap: editRec ? (editRec.strategy_snapshot || '') : ''
     };
 
@@ -604,7 +605,7 @@
     var photoSectionHtml =
       '<div class="photo-attach-row">' +
         '<div id="dr-photo-preview-wrap" class="' + (state.photoData ? '' : 'hidden') + '">' +
-          '<img id="dr-photo-img" src="' + (state.photoData || '') + '" class="photo-thumb-preview" alt="货品照片">' +
+          '<img id="dr-photo-img" src="' + U.escHtml(state.photoData || '') + '" class="photo-thumb-preview" alt="货品照片">' +
         '</div>' +
         '<div style="flex:1;min-width:0;">' +
           '<div style="font-size:12.5px;font-weight:700;color:#0F1E36;">货品 / 过磅拍照留底（选填）</div>' +
@@ -1215,18 +1216,28 @@
           };
         }
 
-        // Apply prefill from market/pricing estimator
-        if (prefillOpts && prefillOpts.strategy && fStrat) {
-          fStrat.value = prefillOpts.strategy.id;
-          if (fBaseOvWrap) fBaseOvWrap.classList.remove('hidden');
-          if (fBaseOv && prefillOpts.overrideBasePrice > 0) fBaseOv.value = prefillOpts.overrideBasePrice;
-          if (fGrade && prefillOpts.grade !== undefined) fGrade.value = prefillOpts.grade;
+        // Apply prefill from market/pricing estimator (works for both Boss & Salesperson)
+        if (prefillOpts && (prefillOpts.unitPrice > 0 || prefillOpts.weight > 0 || prefillOpts.strategy)) {
+          if (fUnit) fUnit.value = 'kg';
+          if (prefillOpts.strategy && prefillOpts.strategy.zone_name && fZone) {
+            for (var zi = 0; zi < fZone.options.length; zi++) {
+              if (fZone.options[zi].value === prefillOpts.strategy.zone_name) { fZone.value = prefillOpts.strategy.zone_name; break; }
+            }
+          }
+          if (prefillOpts.strategy && fStrat) {
+            fStrat.value = prefillOpts.strategy.id;
+            if (fBaseOvWrap) fBaseOvWrap.classList.remove('hidden');
+            if (fBaseOv && prefillOpts.overrideBasePrice > 0) fBaseOv.value = prefillOpts.overrideBasePrice;
+            if (fGrade && prefillOpts.grade !== undefined) fGrade.value = prefillOpts.grade;
+            if (prefillOpts.snapshot) {
+              state.strategySnap = prefillOpts.snapshot;
+              if (fSnap) fSnap.textContent = '公式基准：' + prefillOpts.snapshot;
+            }
+          }
           if (fTier && prefillOpts.tier) fTier.value = prefillOpts.tier;
           if (fQty && prefillOpts.weight > 0) fQty.value = prefillOpts.weight;
-          if (fPrice && prefillOpts.unitPrice > 0) fPrice.value = prefillOpts.unitPrice.toFixed(2);
-          if (prefillOpts.snapshot) {
-            state.strategySnap = prefillOpts.snapshot;
-            if (fSnap) fSnap.textContent = '公式基准：' + prefillOpts.snapshot;
+          if (fPrice && prefillOpts.unitPrice > 0) {
+            fPrice.value = U.fmtPriceInput(U.displayUnitPrice(prefillOpts.unitPrice, fUnit ? fUnit.value : 'kg'));
           }
           recalcFromPrice();
         } else {
@@ -1263,28 +1274,23 @@
             var qtyBase = U.calcQtyForAmount(qtyVal, unit);
             if (priceVal > 0 && amtVal > 0) {
               var expectAmt = U.round2(qtyBase * priceVal);
-              if (Math.abs(amtVal - expectAmt) > 0.02) {
-                U.toast('总额必须等于数量乘单价（应为 ' + U.fmtMoney(expectAmt) + '）', 'warn');
+              var tol = U.amountTolerance(qtyVal, unit);
+              if (Math.abs(amtVal - expectAmt) > tol) {
+                U.toast('总额与数量×单价差距过大（按单价应为 ' + U.fmtMoney(expectAmt) + '，如需一口价请点「统货一口价」）', 'warn');
                 return;
               }
             } else if (priceVal > 0 && amtVal <= 0) {
               amtVal = U.round2(qtyBase * priceVal);
             } else if (amtVal > 0 && priceVal <= 0 && qtyBase > 0) {
-              priceVal = U.round2(amtVal / qtyBase);
+              priceVal = U.round6(amtVal / qtyBase);
             }
+          } else {
+            if (amtVal <= 0) { U.toast('统货一口价请填写总金额', 'warn'); return; }
+            priceVal = U.round6(amtVal / qtyVal);
           }
           if (editStockLocked && qtyVal < editStockStats.shippedQty - 0.0001) {
             U.toast('新入库总量不能小于已出库数量（当前已出 ' + U.fmtQty(editStockStats.shippedQty) + ' ' + editStockStats.dispUnit + '）', 'warn');
             return;
-          }
-          if (unit === '批') {
-            if (amtVal <= 0) { U.toast('统货一口价请填写总金额', 'warn'); return; }
-            priceVal = U.round2(amtVal / qtyVal);
-          } else if (amtVal <= 0 && priceVal > 0) {
-            amtVal = U.round2(U.calcQtyForAmount(qtyVal, unit) * priceVal);
-          } else if (priceVal <= 0 && amtVal > 0) {
-            var qForP = U.calcQtyForAmount(qtyVal, unit);
-            if (qForP > 0) priceVal = U.round2(amtVal / qForP);
           }
 
           var isInvRec = isInv || !!(partVal || (!U.isWeightUnit(unit) && unit !== '批'));
@@ -1307,7 +1313,7 @@
             recData.strategy_snapshot = !isInv ? (state.strategySnap || '') : '';
             recData.metal_grade = (fGrade && !isInv) ? U.num(fGrade.value, 0) : 0;
           }
-          recData.unit_price_per_kg = U.round2(priceVal);
+          recData.unit_price_per_kg = U.round6(priceVal);
           recData.amount = U.round2(amtVal);
           recData.client_name = fClient.value.trim();
           recData.client_phone = fPhone ? fPhone.value.trim() : (recData.client_phone || '');
@@ -1315,7 +1321,7 @@
           recData.stock_status = (root.querySelector('#dr-stock') && root.querySelector('#dr-stock').value) || recData.stock_status || '在库';
           recData.due_date = (root.querySelector('#dr-due') && root.querySelector('#dr-due').value) || recData.due_date || '';
           recData.notes = (root.querySelector('#dr-notes') && root.querySelector('#dr-notes').value.trim()) || '';
-          recData.photo_data = state.photoData || '';
+          recData.photo_data = U.safePhotoUrl(state.photoData);
 
           var initPayObj = null;
           if (!editRec && state.payMode !== 'unpaid') {
@@ -1396,8 +1402,9 @@
       var dispUnit = st.dispUnit;
       var curRem = st.remainingQty;
       var specLine = [r.part_number, r.brand, r.package_type, r.date_code ? ('DC:' + r.date_code) : '', r.condition_grade, r.warehouse_bin ? ('仓:' + r.warehouse_bin) : ''].filter(Boolean).join(' · ');
-      var thumbHtml = r.photo_data
-        ? '<img src="' + r.photo_data + '" class="row-thumb act-photo" data-id="' + r.id + '" title="点击查看货品照片" alt="图">'
+      var safePhoto = U.safePhotoUrl(r.photo_data);
+      var thumbHtml = safePhoto
+        ? '<img src="' + U.escHtml(safePhoto) + '" class="row-thumb act-photo" data-id="' + r.id + '" title="点击查看货品照片" alt="图">'
         : '';
 
       var actionsHtml =
