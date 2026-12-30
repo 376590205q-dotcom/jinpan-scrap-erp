@@ -387,25 +387,38 @@
     .qs-item b { display: block; font-size: 13.5px; color: var(--navy-900); margin-bottom: 2px; line-height: 1.35; }
     .qs-item p { font-size: 12px; color: var(--sub); line-height: 1.5; margin: 0; }
 
-    /* Install & FAQ Split */
-    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+    /* Install & FAQ Full-Width Symmetric Stack */
+    .install-stack { display: grid; gap: 18px; }
     .panel-box { background: #FFF; border: 1px solid var(--border); border-radius: 15px; padding: 20px; min-width: 0; }
     .panel-title { font-size: 16px; font-weight: 800; color: var(--navy-900); margin-bottom: 12px; }
+    .inst-head-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .inst-head-row .panel-title { margin-bottom: 0; }
     .seg { display: inline-flex; background: #EDF1F7; padding: 3px; border-radius: 9px; gap: 2px; margin-bottom: 14px; }
+    .inst-head-row .seg { margin-bottom: 0; }
     .seg button {
       padding: 7px 14px; border-radius: 7px; border: none; background: transparent;
       font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; font-family: inherit;
     }
     .seg button.active { background: #FFF; color: var(--navy-900); box-shadow: 0 1px 3px rgba(15,23,42,0.1); }
+    .inst-body-grid { display: grid; grid-template-columns: 1.45fr 0.85fr; gap: 20px; align-items: center; }
     .steps { list-style: none; counter-reset: s; display: grid; gap: 10px; font-size: 13.5px; color: var(--sub); margin-bottom: 16px; }
+    .inst-body-grid .steps { margin-bottom: 0; }
     .steps li { counter-increment: s; padding-left: 28px; position: relative; line-height: 1.55; }
     .steps li::before {
       content: counter(s); position: absolute; left: 0; top: 2px; width: 20px; height: 20px;
       border-radius: 50%; background: var(--navy-900); color: var(--gold-300);
       font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     }
+    .inst-cta-col {
+      background: #FAFBFD; border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .inst-cta-note { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
     .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .faq-list { display: grid; gap: 9px; }
+    .faq-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; align-items: start; }
     .faq-item { border: 1px solid var(--border); border-radius: 11px; overflow: hidden; background: #FAFBFD; }
     .faq-q {
       width: 100%; background: none; border: none; padding: 12px 14px; text-align: left;
@@ -462,7 +475,7 @@
       .sec-head { margin-bottom: 18px; }
       .sec-head h2 { font-size: 20px; }
       .sec-head p { font-size: 13px; }
-      .feat-grid, .custom-grid, .shot-gallery, .plans-grid, .mode-grid, .val-grid, .qs-grid, .split-2, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
+      .feat-grid, .custom-grid, .shot-gallery, .plans-grid, .mode-grid, .val-grid, .qs-grid, .inst-body-grid, .faq-list, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
       .shot-stage { height: 240px; }
       .custom-strip { padding: 15px; }
       .feat-card, .mode-card, .panel-box { padding: 15px; }
@@ -842,30 +855,39 @@
         </div>
       </div>
     </div>
-    <div class="wrap split-2">
+    <div class="wrap install-stack">
       <div class="panel-box">
-        <div class="panel-title">2 分钟装好双端（安卓 APP + 电脑/苹果）</div>
-        <div class="seg" id="inst-tabs">
-          <button type="button" class="active" data-p="apk">安卓手机 APK (v5.8)</button>
-          <button type="button" data-p="web">电脑 / 苹果手机</button>
+        <div class="inst-head-row">
+          <div class="panel-title">2 分钟装好双端（安卓 APP + 电脑/苹果）</div>
+          <div class="seg" id="inst-tabs">
+            <button type="button" class="active" data-p="apk">安卓手机 APK (v5.8)</button>
+            <button type="button" data-p="web">电脑 / 苹果手机</button>
+          </div>
         </div>
         <div id="inst-apk">
-          <ol class="steps">
-            <li>点下方下载 <strong>金算盘 Pro v5.8</strong> 安装包（约 0.8 MB，不到 1 MB；微信内打开会自动弹出浏览器下载指引，后续发新版 APP 内自动提醒更新）。</li>
-            <li>安装完成后打开，点「免费注册试用 3 天」10 秒建好自己的专属账套。</li>
-            <li>同一企业号和账号在电脑端登录，手机现场开单、电脑大屏自动同步并一键导表。</li>
-          </ol>
-          <a class="btn btn-gold" data-apk-dl="1" style="width:100%;" href="./downloads/jinpan-pro-v5.8.apk" download="金算盘Pro_v5.8.apk">下载安卓安装包 APK（v5.8.7 · 官方签名版）</a>
+          <div class="inst-body-grid">
+            <ol class="steps">
+              <li>点右侧下载 <strong>金算盘 Pro v5.8</strong> 安装包（约 0.8 MB，不到 1 MB；微信内打开会自动弹出浏览器下载指引，后续发新版 APP 内自动提醒更新）。</li>
+              <li>安装完成后打开，点「免费注册试用 3 天」10 秒建好自己的专属账套。</li>
+              <li>同一企业号和账号在电脑端登录，手机现场开单、电脑大屏自动同步并一键导表。</li>
+            </ol>
+            <div class="inst-cta-col">
+              <a class="btn btn-gold" data-apk-dl="1" style="width:100%;" href="./downloads/jinpan-pro-v5.8.apk" download="金算盘Pro_v5.8.apk">下载安卓安装包 APK（v5.8.7 · 官方签名版）</a>
+              <div class="inst-cta-note">官方签名包 · 约 0.8 MB · 断网照常开单</div>
+            </div>
+          </div>
         </div>
         <div id="inst-web" style="display:none;">
-          <ol class="steps">
-            <li>电脑用 Chrome / Edge，或苹果手机用 Safari 打开在线入口。</li>
-            <li>电脑点地址栏右侧「安装应用」，苹果手机点底部分享 →「添加到主屏幕」即可像原生 App 一样打开。</li>
-            <li>无需下载安装包，随时自动获取最新版本。</li>
-          </ol>
-          <div class="btn-pair">
-            <a class="btn btn-gold" href="./index.html?action=register">免费注册试用 3 天</a>
-            <a class="btn btn-outline" href="./index.html?action=demo">免注册体验演示</a>
+          <div class="inst-body-grid">
+            <ol class="steps">
+              <li>电脑用 Chrome / Edge，或苹果手机用 Safari 打开在线入口。</li>
+              <li>电脑点地址栏右侧「安装应用」，苹果手机点底部分享 →「添加到主屏幕」即可像原生 App 一样打开。</li>
+              <li>无需下载安装包，随时自动获取最新版本。</li>
+            </ol>
+            <div class="inst-cta-col">
+              <a class="btn btn-gold" style="width:100%;" href="./index.html?action=register">免费注册试用 3 天</a>
+              <a class="btn btn-outline" style="width:100%;" href="./index.html?action=demo">免注册体验演示沙盒</a>
+            </div>
           </div>
         </div>
       </div>
@@ -877,7 +899,7 @@
             <button class="faq-q" type="button"><span>只收普通废铜废铝、杂货或二手电子料，不懂复杂公式能用吗？</span><span>+</span></button>
             <div class="faq-a">完全能用！打开默认就是「极简模式」，选个货品、填斤数/个数和单价（或直接填一口价）5 秒完成，像记事本一样顺手；没有的货品填一次自动记住，根本不需要懂复杂公式。</div>
           </div>
-          <div class="faq-item">
+          <div class="faq-item open">
             <button class="faq-q" type="button"><span>换新手机或电脑和手机一起用，账本数据会自动同步吗？</span><span>+</span></button>
             <div class="faq-a">收货单据、分批出库、客户欠款、日常记账与公式均实时自动云同步！手机现场开单后，电脑端自动增量刷新（切回窗口立即同步），换手机只要登录原账号，历史文字账本一笔不丢。注：开单附带的货品照片为帮老板省流量仅保存在当前设备本机，换机或清理缓存前请自行保存或导出凭证留底。</div>
           </div>
