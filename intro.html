@@ -673,7 +673,7 @@
     <div class="wrap">
       <div class="sec-head">
         <h2>眼见为实：真实工作台实拍 &amp; 高清微信收货凭证</h2>
-        <p>以下均为软件真实运行界面与原图导出的微信凭证（点击任意截图可放大看清细节），老板每天花 5 毛钱，少算错一单就赚回十年软件费</p>
+        <p>以下均为软件真实运行界面与原图导出的微信凭证（点击任意截图可放大看清细节），每天仅 ¥0.55，少算错一单就赚回十年软件费</p>
       </div>
 
       <div class="shot-gallery">
@@ -868,12 +868,12 @@
         <div id="inst-apk">
           <div class="inst-body-grid">
             <ol class="steps">
-              <li>点右侧下载 <strong>金算盘 Pro v5.8</strong> 安装包（约 0.8 MB，不到 1 MB；微信内打开会自动弹出浏览器下载指引，后续发新版 APP 内自动提醒更新）。</li>
+              <li>点击下载 <strong>金算盘 Pro v5.8</strong> 安装包（约 0.8 MB，不到 1 MB；微信内打开会自动弹出浏览器下载指引，后续发新版 APP 内自动提醒更新）。</li>
               <li>安装完成后打开，点「免费注册试用 3 天」10 秒建好自己的专属账套。</li>
               <li>同一企业号和账号在电脑端登录，手机现场开单、电脑大屏自动同步并一键导表。</li>
             </ol>
             <div class="inst-cta-col">
-              <a class="btn btn-gold" data-apk-dl="1" style="width:100%;" href="./downloads/jinpan-pro-v5.8.apk" download="金算盘Pro_v5.8.apk">下载安卓安装包 APK（v5.8.7 · 官方签名版）</a>
+              <a class="btn btn-gold" data-apk-dl="1" style="width:100%;" href="./downloads/jinpan-pro-v5.8.apk" download="金算盘Pro_v5.8.apk">下载安卓安装包 APK（v5.8 · 官方签名版）</a>
               <div class="inst-cta-note">官方签名包 · 约 0.8 MB · 断网照常开单</div>
             </div>
           </div>
@@ -944,7 +944,7 @@
 
   <footer>
     <div class="wrap foot-in">
-      <div><strong style="color:var(--gold-300)">金算盘 Pro v5.8.7</strong> · 商业收货、电子库存与日常记账云台账 · 客服微信 <strong class="num" id="foot-wechat-id" style="color:var(--gold-300)">xww_199</strong> · QQ客服 <strong class="num" id="foot-qq-id" style="color:var(--gold-300)">3047736605</strong></div>
+      <div><strong style="color:var(--gold-300)">金算盘 Pro v5.8</strong> · 商业收货、电子库存与日常记账云台账 · 客服微信 <strong class="num" id="foot-wechat-id" style="color:var(--gold-300)">xww_199</strong> · QQ客服 <strong class="num" id="foot-qq-id" style="color:var(--gold-300)">3047736605</strong></div>
       <div class="foot-links">
         <a href="./index.html?action=register" style="color:var(--gold-300)">免费注册试3天</a>
         <a href="./index.html?action=demo">演示沙盒</a>
@@ -1031,8 +1031,33 @@
       if (lb) lb.onclick = function (e) { if (e.target === lb) closeLb(); };
       document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeLb(); });
 
-      // Instant cache-first + local snapshot + live API upgrade (zero empty "--" flash)
+      // Instant cache-first + local snapshot + live 15s polling API upgrade
       var liveRendered = false;
+      var liveFailed = false;
+      var lastFallbackDate = "";
+      function fmtNowTime() {
+        var d = new Date();
+        return String(d.getHours()).padStart(2, "0") + ":" +
+          String(d.getMinutes()).padStart(2, "0") + ":" +
+          String(d.getSeconds()).padStart(2, "0");
+      }
+      function extractDataDate(data) {
+        if (!data) return "";
+        var s = String(data.updated_at || "");
+        return s ? s.slice(0, 10) : "";
+      }
+      function markOfflineState(dateStr) {
+        var stateEl = document.getElementById("intro-quote-state");
+        if (stateEl) {
+          stateEl.textContent = "离线参考价";
+          stateEl.className = "qb-state-pill";
+        }
+        var foot = document.getElementById("intro-quote-foot");
+        if (foot) {
+          var dTxt = dateStr || lastFallbackDate;
+          foot.textContent = "实时接口暂不可达 · 当前显示" + (dTxt ? (" " + dTxt + " ") : "本地") + "参考盘面（非实时）";
+        }
+      }
       function renderQuotes(data, mode) {
         if (!data) return;
         var all = [].concat(data.spot_quotes || [], data.quotes || []);
@@ -1071,23 +1096,29 @@
         var grid = document.getElementById("intro-quote-grid");
         if (grid && cardsHtml) grid.innerHTML = cardsHtml;
 
+        var dStr = extractDataDate(data);
+        if (mode !== "live" && dStr) lastFallbackDate = dStr;
+
         var stateEl = document.getElementById("intro-quote-state");
-        if (stateEl) {
-          if (mode === "live") {
-            stateEl.textContent = "已实时同步";
+        var foot = document.getElementById("intro-quote-foot");
+        if (mode === "live") {
+          if (stateEl) {
+            stateEl.textContent = "已实时同步 · " + fmtNowTime();
             stateEl.className = "qb-state-pill is-live";
-          } else if (mode === "cache") {
-            stateEl.textContent = "缓存参考 · 同步中";
-            stateEl.className = "qb-state-pill is-sync";
-          } else {
-            stateEl.textContent = "参考盘面 · 同步中";
+          }
+          if (foot && data.fx && data.fx.usdcny) {
+            foot.textContent = "实时汇率 USD/CNY " + Number(data.fx.usdcny).toFixed(4) + " · 每 15 秒自动刷新 · 含 24h 现货 + 上金所 + 10 大期货";
+          }
+        } else if (mode === "offline") {
+          markOfflineState(dStr);
+        } else {
+          if (stateEl) {
+            stateEl.textContent = mode === "cache" ? "缓存参考 · 同步中" : "参考盘面 · 同步中";
             stateEl.className = "qb-state-pill is-sync";
           }
-        }
-
-        var foot = document.getElementById("intro-quote-foot");
-        if (foot && data.fx && data.fx.usdcny) {
-          foot.textContent = "实时汇率 USD/CNY " + Number(data.fx.usdcny).toFixed(4) + " · 含 24h 国际现货 + 上金所现货 + 10 大国内期货";
+          if (foot && data.fx && data.fx.usdcny) {
+            foot.textContent = "实时汇率 USD/CNY " + Number(data.fx.usdcny).toFixed(4) + " · 含 24h 国际现货 + 上金所现货 + 10 大国内期货";
+          }
         }
       }
 
@@ -1109,26 +1140,35 @@
         fetch("./data/market_quotes.json")
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (snap) {
-            if (!liveRendered && snap) renderQuotes(snap, "snapshot");
+            if (!liveRendered && snap) renderQuotes(snap, liveFailed ? "offline" : "snapshot");
           }).catch(function () {});
       }
 
-      // 3) Live 24h Spot + Domestic Futures API update + save to cache
-      fetch(API_BASE + "/api/v1/market/quotes?refresh=0&_t=" + Date.now())
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (data) {
-          if (!data) return;
-          liveRendered = true;
-          renderQuotes(data, "live");
-          try {
-            localStorage.setItem(QUOTE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: data }));
-          } catch (e) {}
-        }).catch(function () {
-          if (!liveRendered) {
-            var stateEl = document.getElementById("intro-quote-state");
-            if (stateEl) { stateEl.textContent = "参考盘面"; stateEl.className = "qb-state-pill"; }
-          }
-        });
+      // 3) Live 24h Spot + Domestic Futures API update + 15s auto-polling
+      function fetchLiveQuotes(forceRefresh) {
+        var qUrl = API_BASE + "/api/v1/market/quotes?refresh=" + (forceRefresh ? "1" : "0") + "&_t=" + Date.now();
+        fetch(qUrl)
+          .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            if (!data || (!data.quotes && !data.spot_quotes)) throw new Error("Empty quotes");
+            liveRendered = true;
+            liveFailed = false;
+            renderQuotes(data, "live");
+            try {
+              localStorage.setItem(QUOTE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: data }));
+            } catch (e) {}
+          }).catch(function () {
+            liveFailed = true;
+            if (!liveRendered) markOfflineState(lastFallbackDate);
+          });
+      }
+      fetchLiveQuotes(false);
+      setInterval(function () {
+        if (!document.hidden) fetchLiveQuotes(false);
+      }, 15000);
 
       // WeChat In-App Browser APK download guide & official WeChat copy
       var isWeChat = /MicroMessenger/i.test(navigator.userAgent || "");
