@@ -339,6 +339,7 @@
     ops.forEach(function (op) {
       if (body[op.entity] && op.payload) {
         var item = U.clone(op.payload);
+        if (op.entity === 'records') delete item.photo_data;
         item.client_version = op.client_version || item.version || 0;
         body[op.entity].push(item);
       }
@@ -387,12 +388,21 @@
   }
 
   /* ---------- Domain Mutations (Local-First + Cloud Push/Queue) ---------- */
+  function stripLocalPhoto(item) {
+    if (!item || typeof item !== 'object') return item;
+    if (!Object.prototype.hasOwnProperty.call(item, 'photo_data')) return item;
+    var copy = Object.assign({}, item);
+    delete copy.photo_data;
+    return copy;
+  }
+
   function commitMutation(entity, action, item, directApiCall) {
     State.saveDb();
     var sess = State.getSession();
+    var queueItem = entity === 'records' ? stripLocalPhoto(item) : item;
     if (isCloudMode() && sess && sess.mode === 'cloud') {
       if (navigator.onLine === false) {
-        State.queueOp(entity, action, item);
+        State.queueOp(entity, action, queueItem);
         State.saveDb();
         if (JinPan.App) JinPan.App.updateSyncBadge();
         return Promise.resolve({ queued: true });
@@ -406,13 +416,13 @@
           if (err && (err.status === 400 || err.status === 401 || err.status === 402 || err.status === 403 || err.status === 404 || err.status === 409)) {
             throw err;
           }
-          State.queueOp(entity, action, item);
+          State.queueOp(entity, action, queueItem);
           State.saveDb();
           if (JinPan.App) JinPan.App.updateSyncBadge();
           return { queued: true };
         });
       }
-      State.queueOp(entity, action, item);
+      State.queueOp(entity, action, queueItem);
       State.saveDb();
       return syncPush().catch(function () { return { queued: true }; });
     }
@@ -533,7 +543,7 @@
     var sess = State.getSession();
     if (isCloudMode() && sess && sess.mode === 'cloud') {
       if (navigator.onLine === false) {
-        State.queueOp('records', 'update', rec);
+        State.queueOp('records', 'update', stripLocalPhoto(rec));
         if (createdPayObj) State.queueOp('payments', 'create', createdPayObj);
         State.saveDb();
         if (JinPan.App) JinPan.App.updateSyncBadge();
@@ -557,7 +567,7 @@
           State.saveDb();
           throw err;
         }
-        State.queueOp('records', 'update', rec);
+        State.queueOp('records', 'update', stripLocalPhoto(rec));
         if (createdPayObj) State.queueOp('payments', 'create', createdPayObj);
         State.saveDb();
         if (JinPan.App) JinPan.App.updateSyncBadge();
@@ -601,7 +611,7 @@
     var sess = State.getSession();
     if (isCloudMode() && sess && sess.mode === 'cloud') {
       if (navigator.onLine === false) {
-        State.queueOp('records', 'update', rec);
+        State.queueOp('records', 'update', stripLocalPhoto(rec));
         if (linkedPay) State.queueOp('payments', 'delete', linkedPay);
         State.saveDb();
         if (JinPan.App) JinPan.App.updateSyncBadge();
@@ -619,7 +629,7 @@
           State.saveDb();
           throw err;
         }
-        State.queueOp('records', 'update', rec);
+        State.queueOp('records', 'update', stripLocalPhoto(rec));
         if (linkedPay) State.queueOp('payments', 'delete', linkedPay);
         State.saveDb();
         if (JinPan.App) JinPan.App.updateSyncBadge();
@@ -801,13 +811,13 @@
         var sess = State.getSession();
         if (isCloudMode() && sess && sess.mode === 'cloud') {
           if (navigator.onLine === false) {
-            State.queueOp('records', 'create', rec);
+            State.queueOp('records', 'create', stripLocalPhoto(rec));
             State.queueOp('payments', 'create', payObj);
             State.saveDb();
             if (JinPan.App) JinPan.App.updateSyncBadge();
             return Promise.resolve(rec);
           }
-          var atomicPayload = Object.assign({}, rec, { initial_payment: payObj });
+          var atomicPayload = Object.assign({}, stripLocalPhoto(rec), { initial_payment: payObj });
           return httpJson('POST', '/api/v1/records', atomicPayload).then(function (res) {
             if (res && res.record) Object.assign(rec, res.record);
             if (res && res.payment) Object.assign(payObj, res.payment);
@@ -819,7 +829,7 @@
               rollbackNew(payObj.id);
               throw err;
             }
-            State.queueOp('records', 'create', rec);
+            State.queueOp('records', 'create', stripLocalPhoto(rec));
             State.queueOp('payments', 'create', payObj);
             State.saveDb();
             if (JinPan.App) JinPan.App.updateSyncBadge();
@@ -831,7 +841,7 @@
 
       State.recalcRecordFinancials(rec.id);
       return commitMutation('records', 'create', rec, function () {
-        return httpJson('POST', '/api/v1/records', rec);
+        return httpJson('POST', '/api/v1/records', stripLocalPhoto(rec));
       }).then(function (res) {
         if (res && res.record) { Object.assign(rec, res.record); State.saveDb(); }
         return rec;
@@ -843,7 +853,7 @@
       if (prevIdx !== -1) bucket.records[prevIdx] = rec;
       State.recalcRecordFinancials(rec.id);
       return commitMutation('records', 'update', rec, function () {
-        return httpJson('PUT', '/api/v1/records/' + encodeURIComponent(rec.id), rec);
+        return httpJson('PUT', '/api/v1/records/' + encodeURIComponent(rec.id), stripLocalPhoto(rec));
       }).then(function (res) {
         if (res && res.record) { Object.assign(rec, res.record); State.saveDb(); }
         return rec;
