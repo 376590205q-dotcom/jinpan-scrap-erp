@@ -24,6 +24,16 @@
   var _pollingActive = false;
   var _inFlight = null;
   var _visBound = false;
+  var _estDraft = null;
+  var _recalcEstFn = null;
+
+  function isUserEditingMarket() {
+    var root = document.getElementById('view-market');
+    var active = document.activeElement;
+    if (!root || !active || !root.contains(active)) return false;
+    var tag = (active.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+  }
 
   function getLiveClockStrings() {
     var d = new Date();
@@ -351,7 +361,13 @@
       renderTicker();
       if (JinPan.App) {
         var tab = JinPan.App.getCurrentTab();
-        if (tab === 'market') renderView();
+        if (tab === 'market') {
+          if (!forceRefresh && isUserEditingMarket()) {
+            if (typeof _recalcEstFn === 'function') _recalcEstFn();
+          } else {
+            renderView();
+          }
+        }
         else if (tab === 'receiving') renderMobileMiniTicker();
         else if (tab === 'pricing' && JinPan.Pricing) JinPan.Pricing.renderView();
       }
@@ -593,7 +609,13 @@
     });
     var selected = visibleQuotes.find(function (q) { return q.symbol === _selectedSymbol; }) || data.quotes.find(function (q) { return q.symbol === _selectedSymbol; }) || visibleQuotes[0] || data.quotes[0];
     var strategies = State.getStrategies(false);
-    var defaultStrat = strategies.find(function (s) { return s.metal_symbol === selected.symbol; }) || strategies[0];
+    var defaultStrat = (_estDraft && strategies.find(function (s) { return s.id === _estDraft.strategyId; }))
+      || strategies.find(function (s) { return s.metal_symbol === selected.symbol; })
+      || strategies[0];
+    var estBaseVal = _estDraft ? _estDraft.baseOverride : '';
+    var estGradeVal = (_estDraft && _estDraft.grade !== undefined) ? _estDraft.grade : (defaultStrat ? defaultStrat.default_grade : 1);
+    var estWeightVal = (_estDraft && _estDraft.weight !== undefined) ? _estDraft.weight : '10';
+    var estTierVal = (_estDraft && _estDraft.tier) ? _estDraft.tier : 'normal';
 
     // Build 24h Live Spot & Shop Reference Buyback Board (Gold / Silver / Platinum / Palladium)
     function findSpot(sym) { return spots.find(function (s) { return s.symbol === sym; }) || null; }
@@ -813,21 +835,21 @@
                 '</div>' +
                 '<div class="field form-span-full">' +
                   '<label id="est-base-label">基准牌价（留空取实时行情/公式默认，可手填门店/水贝牌价）</label>' +
-                  '<input type="number" step="0.01" id="est-base-override" placeholder="留空自动按实时期货计算">' +
+                  '<input type="number" step="0.01" id="est-base-override" placeholder="留空自动按实时期货计算" value="' + U.escHtml(estBaseVal) + '">' +
                 '</div>' +
                 '<div class="field">' +
                   '<label id="est-grade-label">含金属量 / 折算比例</label>' +
-                  '<input type="number" step="0.01" id="est-grade" value="' + (defaultStrat ? defaultStrat.default_grade : 1) + '">' +
+                  '<input type="number" step="0.01" id="est-grade" value="' + U.escHtml(estGradeVal) + '">' +
                 '</div>' +
                 '<div class="field">' +
                   '<label>预估重量 (kg)</label>' +
-                  '<input type="number" step="0.1" id="est-weight" value="10">' +
+                  '<input type="number" step="0.1" id="est-weight" value="' + U.escHtml(estWeightVal) + '">' +
                 '</div>' +
                 '<div class="field form-span-full">' +
                   '<label>客户等级</label>' +
                   '<select id="est-tier">' +
-                    '<option value="normal">普通客户</option>' +
-                    '<option value="vip">VIP 大客户（享策略加成）</option>' +
+                    '<option value="normal"' + (estTierVal === 'normal' ? ' selected' : '') + '>普通客户</option>' +
+                    '<option value="vip"' + (estTierVal === 'vip' ? ' selected' : '') + '>VIP 大客户（享策略加成）</option>' +
                   '</select>' +
                 '</div>' +
               '</div>' +
@@ -940,6 +962,7 @@
       card.onclick = function () {
         Bridge.haptic('tap');
         _selectedSymbol = card.getAttribute('data-sym');
+        _estDraft = null;
         renderView();
       };
     });
@@ -1044,17 +1067,35 @@
       else run();
     }
 
+    function saveEstDraft() {
+      if (!selSt) return;
+      _estDraft = {
+        strategyId: selSt.value,
+        baseOverride: inpBaseOv ? inpBaseOv.value : '',
+        grade: inpGrade ? inpGrade.value : '',
+        weight: inpWt ? inpWt.value : '',
+        tier: selTier ? selTier.value : 'normal'
+      };
+    }
+
+    _recalcEstFn = selSt ? recalcEst : null;
+
     if (selSt) {
       selSt.onchange = function () {
         var st = strategies.find(function (s) { return s.id === selSt.value; });
         if (st) inpGrade.value = st.default_grade;
         if (inpBaseOv) inpBaseOv.value = '';
+        saveEstDraft();
         recalcEst();
       };
-      if (inpBaseOv) inpBaseOv.oninput = recalcEst;
-      inpGrade.oninput = recalcEst;
-      inpWt.oninput = recalcEst;
-      selTier.onchange = recalcEst;
+      var onEstInput = function () {
+        saveEstDraft();
+        recalcEst();
+      };
+      if (inpBaseOv) inpBaseOv.oninput = onEstInput;
+      inpGrade.oninput = onEstInput;
+      inpWt.oninput = onEstInput;
+      selTier.onchange = onEstInput;
       recalcEst();
     }
 
