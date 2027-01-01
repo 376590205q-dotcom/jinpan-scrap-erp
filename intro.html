@@ -81,7 +81,7 @@
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       padding: 11px 18px; border-radius: 10px; font-size: 14px; font-weight: 700;
-      border: none; cursor: pointer; transition: transform .14s, filter .14s; white-space: nowrap;
+      border: 1px solid transparent; cursor: pointer; transition: transform .14s, filter .14s; white-space: nowrap;
       line-height: 1.2;
     }
     .btn:active { transform: scale(0.97); }
@@ -229,7 +229,7 @@
     .shot-stage {
       position: relative; background: #0E1B30;
       height: 280px; display: flex; align-items: center; justify-content: center;
-      padding: 12px; overflow: hidden;
+      padding: 12px 12px 36px; overflow: hidden;
     }
     .shot-stage.stage-light { background: linear-gradient(180deg, #EEF2F8 0%, #E2E8F0 100%); }
     .shot-stage img {
@@ -239,7 +239,7 @@
       display: block;
     }
     .shot-zoom-badge {
-      position: absolute; right: 10px; bottom: 10px;
+      position: absolute; right: 10px; bottom: 7px;
       background: rgba(10, 21, 38, 0.82); color: var(--gold-300);
       border: 1px solid rgba(253, 230, 164, 0.35);
       padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
@@ -332,6 +332,12 @@
     .plan ul li { padding-left: 16px; position: relative; line-height: 1.45; }
     .plan ul li::before { content: "✓"; position: absolute; left: 0; top: 0; color: #059669; font-weight: 800; }
     .plan .btn { width: 100%; }
+    .plan-sublink {
+      display: block; text-align: center; margin-top: 8px; min-height: 18px;
+      font-size: 12px; line-height: 1.5; color: #92400E; font-weight: 600;
+    }
+    .plan-sublink:hover { text-decoration: underline; }
+    .plan-sublink.muted { color: var(--muted); }
     .contact-bar {
       margin-top: 16px; background: #FFFDF5; border: 1px dashed var(--gold-500); border-radius: 12px;
       padding: 14px 16px; text-align: center; font-size: 13.5px; color: #78350F; line-height: 1.75;
@@ -477,7 +483,8 @@
       .sec-head h2 { font-size: 20px; }
       .sec-head p { font-size: 13px; }
       .feat-grid, .custom-grid, .shot-gallery, .plans-grid, .mode-grid, .val-grid, .qs-grid, .inst-body-grid, .faq-list, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
-      .shot-stage { height: 240px; }
+      .shot-stage { height: 248px; padding: 10px 10px 34px; }
+      .inst-cta-col .btn { white-space: normal; text-align: center; line-height: 1.35; padding: 11px 12px; }
       .custom-strip { padding: 15px; }
       .feat-card, .mode-card, .panel-box { padding: 15px; }
       .plan { padding: 17px 15px; }
@@ -775,6 +782,7 @@
             <li>24h 行情、凭证、导出全体验</li>
           </ul>
           <a class="btn btn-outline" href="./index.html?action=register">免费注册试用 3 天</a>
+          <a class="plan-sublink muted" href="./index.html?action=demo">先不注册？点此免登体验演示沙盒 →</a>
         </div>
 
         <div class="plan">
@@ -786,8 +794,8 @@
             <li>全功能畅用 30 天无限制</li>
             <li>满意随时续年卡，账本无缝接</li>
           </ul>
-          <a class="btn btn-outline" href="./index.html?action=register">先注册免费试 3 天</a>
-          <a href="#live-contact-banner" style="display:block;text-align:center;margin-top:8px;font-size:12px;color:#92400E;font-weight:600;">已试用满意？直接找客服购码 →</a>
+          <a class="btn btn-outline" href="./index.html?action=register">免费注册试用 3 天</a>
+          <a class="plan-sublink" href="#live-contact-banner">已试用满意？直接找客服购码 →</a>
         </div>
 
         <div class="plan hot">
@@ -801,7 +809,7 @@
             <li>自定义抬头凭证 + 24h 算价公式</li>
           </ul>
           <a class="btn btn-gold" href="./index.html?action=register">免费注册试用 3 天</a>
-          <a href="#live-contact-banner" style="display:block;text-align:center;margin-top:8px;font-size:12px;color:#92400E;font-weight:600;">已试用满意？直接找客服购码 →</a>
+          <a class="plan-sublink" href="#live-contact-banner">已试用满意？直接找客服购码 →</a>
         </div>
 
         <div class="plan">
@@ -814,7 +822,7 @@
             <li>多店业绩汇总 + 账期自动预警</li>
           </ul>
           <a class="btn btn-navy" href="./index.html?action=register">免费注册试用 3 天</a>
-          <a href="#live-contact-banner" style="display:block;text-align:center;margin-top:8px;font-size:12px;color:#92400E;font-weight:600;">已试用满意？直接找客服购码 →</a>
+          <a class="plan-sublink" href="#live-contact-banner">已试用满意？直接找客服购码 →</a>
         </div>
       </div>
       <div class="contact-bar" id="live-contact-banner">
@@ -930,7 +938,7 @@
       <div class="legal-box">
         <div class="legal-head">
           <h3>使用须知、商业免责与隐私保障声明</h3>
-          <span>商事经营辅助工具（B2B）· 版本 v2026.12 商用加固版 · 生效日期：2026 年 12 月 31 日</span>
+          <span>金算盘 Pro v5.8（B2B 商事经营辅助工具）· 条款版本 v2026.12 · 生效日期：2026 年 12 月 31 日</span>
         </div>
         <div class="legal-grid">
           <div><b>1. 行情与点差免责：</b>国内期货、上金所现货及 24h 国际折算行情均源自公开市场数据，受汇率、国内税差及自定义点差影响，仅供内部参考，不构成交易承诺；实际收购价与盈亏由买卖双方当面商定并自负。</div>
