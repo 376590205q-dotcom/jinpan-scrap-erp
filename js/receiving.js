@@ -1349,6 +1349,13 @@
               : (remembered && remembered.added
                   ? ('收货入账成功 · 已自动记住常用货品「' + recData.item_name + '」')
                   : '收货入账成功');
+            if (!editRec && savedRec) {
+              if (_filters.zone !== 'ALL' && savedRec.zone !== _filters.zone) _filters.zone = 'ALL';
+              if (_filters.business_type !== 'ALL' && (savedRec.business_type || 'scrap') !== _filters.business_type) _filters.business_type = 'ALL';
+              if (_filters.stock_status !== 'ALL') _filters.stock_status = 'ALL';
+              if (_filters.settle_status !== 'ALL') _filters.settle_status = 'ALL';
+              if (_filters.q) _filters.q = '';
+            }
             U.toast(okMsg, 'success');
             renderView();
             if (openReceiptAfter && savedRec) {
@@ -1856,9 +1863,15 @@
       chip.onclick = function () {
         var c = chip.getAttribute('data-qchip');
         if (c === 'all') {
+          _filters.zone = 'ALL';
           _filters.stock_status = 'ALL';
           _filters.settle_status = 'ALL';
           _filters.business_type = 'ALL';
+          _filters.store_id = 'ALL';
+          _filters.salesperson_id = 'ALL';
+          _filters.date_from = '';
+          _filters.date_to = '';
+          _filters.q = '';
         } else if (c === 'instock') {
           _filters.stock_status = (_filters.stock_status === 'IN_STOCK_ANY') ? 'ALL' : 'IN_STOCK_ANY';
         } else if (c === 'outbound') {

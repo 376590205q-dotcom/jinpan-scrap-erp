@@ -538,6 +538,9 @@
       return r.salesperson_id === u.id;
     }).sort(function (a, b) {
       if (a.receive_date !== b.receive_date) return a.receive_date < b.receive_date ? 1 : -1;
+      var ca = a.created_at || '';
+      var cb = b.created_at || '';
+      if (ca !== cb) return ca < cb ? 1 : -1;
       return (a.id < b.id) ? 1 : -1;
     });
   }

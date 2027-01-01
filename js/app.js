@@ -600,7 +600,10 @@
         if (mmLic) mmLic.onclick = function () { U.closeModal(); openLicenseModal(false); };
         root.querySelector('#mm-new-order').onclick = function () {
           U.closeModal();
-          openGlobalNewOrder();
+          if (_currentTab !== 'receiving') switchTab('receiving');
+          if (JinPan.Receiving && JinPan.Receiving.openOrderDrawer) {
+            JinPan.Receiving.openOrderDrawer(null);
+          }
         };
         var mmDaily = root.querySelector('#mm-new-daily');
         if (mmDaily) mmDaily.onclick = function () {
