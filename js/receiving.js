@@ -556,6 +556,7 @@
 
     var isInv = isPro && state.bizType === 'inventory';
     var quickBizKey = isInv ? 'inventory' : 'scrap';
+    var useNativeDatalist = !(Bridge && Bridge.isAndroid && Bridge.isAndroid()) && (typeof global === 'undefined' || global.innerWidth > 900);
     state.manageQuick = false;
     var defUnit = editRec ? editRec.weight_unit : (isInv ? 'pcs' : (isPro ? 'kg' : 'jin'));
 
@@ -691,8 +692,8 @@
         '<div class="form-grid-2">' +
           '<div class="field form-span-full">' +
             '<label>' + (isInv ? '元器件品名 *' : '货品名称 *') + '</label>' +
-            '<input type="text" id="dr-item" list="dl-dr-items" placeholder="' + (isInv ? '如：ST单片机、国巨0603电阻、村田MLCC电容' : '如：紫铜线、废铝、旧主板、IC芯片、统货打包') + '" value="' + U.escHtml(editRec ? editRec.item_name : '') + '" required>' +
-            '<datalist id="dl-dr-items">' + itemNames.map(function (n) { return '<option value="' + U.escHtml(n) + '">'; }).join('') + '</datalist>' +
+            '<input type="text" id="dr-item" autocomplete="off"' + (useNativeDatalist ? ' list="dl-dr-items"' : '') + ' placeholder="' + (isInv ? '如：ST单片机、国巨0603电阻、村田MLCC电容' : '如：紫铜线、废铝、旧主板、IC芯片、统货打包') + '" value="' + U.escHtml(editRec ? editRec.item_name : '') + '" required>' +
+            (useNativeDatalist ? ('<datalist id="dl-dr-items">' + itemNames.map(function (n) { return '<option value="' + U.escHtml(n) + '">'; }).join('') + '</datalist>') : '') +
           '</div>' +
 
           // Electronic Inventory Specs (Pro + Inventory)
@@ -746,11 +747,11 @@
 
           '<div class="field">' +
             '<label>卖货客户（选填 · 输入老客户自动带电话）</label>' +
-            '<input type="text" id="dr-client" list="dl-dr-clients" autocomplete="off" placeholder="散客可留空，输入或点下方老客户" value="' + U.escHtml(editRec ? editRec.client_name : '') + '">' +
-            '<datalist id="dl-dr-clients">' + clientNames.map(function (n) {
+            '<input type="text" id="dr-client" autocomplete="off"' + (useNativeDatalist ? ' list="dl-dr-clients"' : '') + ' placeholder="散客可留空，输入或点下方老客户" value="' + U.escHtml(editRec ? editRec.client_name : '') + '">' +
+            (useNativeDatalist ? ('<datalist id="dl-dr-clients">' + clientNames.map(function (n) {
               var info = clientMap[n];
               return '<option value="' + U.escHtml(n) + '">' + U.escHtml((info && info.phone ? (info.phone + ' · ') : '') + '历史' + (info ? info.count : 1) + '笔') + '</option>';
-            }).join('') + '</datalist>' +
+            }).join('') + '</datalist>') : '') +
             '<div id="dr-client-hint" class="client-autofill-hint"></div>' +
           '</div>' +
           '<div class="field">' +
