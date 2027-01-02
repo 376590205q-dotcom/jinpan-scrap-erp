@@ -936,7 +936,7 @@ table.data-table tbody tr:hover { background: #F8FAFC; }
 /* ---------- Toast ---------- */
 .toast-container {
   position: fixed;
-  top: calc(16px + var(--inset-top));
+  top: calc(64px + var(--inset-top));
   right: 16px;
   z-index: 200;
   display: flex;
@@ -954,7 +954,7 @@ table.data-table tbody tr:hover { background: #F8FAFC; }
   box-shadow: var(--shadow-lg);
   border-left: 4px solid var(--gold-500);
   max-width: 340px;
-  pointer-events: auto;
+  pointer-events: none;
   animation: slideIn 0.2s ease;
 }
 .toast.success { border-left-color: #10B981; }
@@ -2172,7 +2172,7 @@ button, .btn, .topbar, .sidebar, .badge, .exec-kpi-card, .mk-mob-row, .qi-chip, 
   .kpi-value { font-size: 17px; }
   .zone-cards-strip { grid-template-columns: 1fr 1fr; gap: 8px; }
 
-  .toast-container { left: 12px; right: 12px; top: calc(10px + var(--inset-top)); }
+  .toast-container { left: 14px; right: 14px; top: calc(60px + var(--inset-top)); }
   .toast { max-width: none; }
 }
 
