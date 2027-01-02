@@ -3363,3 +3363,278 @@ mark.search-hl {
     font-size: 11px;
   }
 }
+
+/* ---------- v5.9 Qianji-Style Native Mobile Feel, Spring Sheets & FAB ---------- */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  overscroll-behavior-y: contain;
+}
+.topbar, .sidebar, .mobile-tabbar, .exec-kpi-card, .record-card, .btn, .chip-filter, .seg-btn, .zf-pill, .mob-sheet-tile {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, select, code, pre {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@keyframes jpViewFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes jpBackdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes jpModalPop {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes jpSheetSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.view-section.active {
+  animation: jpViewFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.modal-backdrop {
+  animation: jpBackdropFade 0.16s ease-out;
+}
+.modal-dialog {
+  animation: jpModalPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Desktop keeps FAB hidden */
+.mobile-fab-add {
+  display: none;
+}
+
+/* Qianji-Style Mobile Bottom Sheet Profile & Icon Tile Grid */
+.mob-sheet-profile {
+  background: linear-gradient(135deg, #0F1E36 0%, #1B335B 100%);
+  border-radius: 16px;
+  padding: 14px 15px;
+  color: #FFFFFF;
+  margin-bottom: 14px;
+  border: 1px solid rgba(212, 166, 72, 0.32);
+}
+.msp-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 11px;
+}
+.msp-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #E8C068, #C99636);
+  color: #0F1E36;
+  font-size: 17px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.msp-info { min-width: 0; flex: 1; }
+.msp-company {
+  font-size: 15px;
+  font-weight: 800;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.msp-sub {
+  font-size: 11.5px;
+  color: #94A3B8;
+  margin-top: 2px;
+}
+.msp-lic-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(253, 230, 164, 0.14);
+  border: 1px solid rgba(253, 230, 164, 0.28);
+  color: #FDE6A4;
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.msp-lic-bar > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mob-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.mob-sheet-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #F8FAFC;
+  border: 1px solid #E8EDF4;
+  border-radius: 14px;
+  padding: 13px 6px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.mob-sheet-tile:active { transform: scale(0.95); background: #EFF4FA; }
+.mob-sheet-tile.is-gold {
+  background: linear-gradient(180deg, #FFFDF4 0%, #FEF6DC 100%);
+  border-color: rgba(212, 166, 72, 0.55);
+}
+.mst-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #E8C068, #C99636);
+  color: #0F1E36;
+}
+.mst-ico.is-blue { background: #EFF6FF; color: #2563EB; }
+.mst-ico.is-green { background: #ECFDF5; color: #059669; }
+.mst-ico.is-navy { background: #EEF2F7; color: #0F1E36; }
+.mst-ico.is-amber { background: #FFFBEB; color: #D97706; }
+.mst-ico.is-purple { background: #F5F3FF; color: #7C3AED; }
+.mst-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1E293B;
+  text-align: center;
+  line-height: 1.25;
+}
+.mob-sheet-list {
+  background: #F8FAFC;
+  border: 1px solid #E8EDF4;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.mob-sheet-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #E8EDF4;
+  color: #1E293B;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mob-sheet-row:last-child { border-bottom: none; }
+.mob-sheet-row:active { background: #EEF2F7; }
+.msr-left { display: inline-flex; align-items: center; gap: 9px; color: #334155; }
+.msr-arr { color: #94A3B8; font-size: 16px; font-weight: 700; }
+.mob-sheet-demo {
+  margin-top: 12px;
+  background: #FFFDF7;
+  border: 1px solid #F3E5BD;
+  border-radius: 12px;
+  padding: 11px 12px;
+}
+
+@media (max-width: 900px) {
+  /* Hide cramped top CTA on mobile — replaced by Qianji floating gold '+' FAB */
+  #btn-new-order-top {
+    display: none !important;
+  }
+
+  .mobile-fab-add {
+    position: fixed;
+    right: 16px;
+    bottom: calc(74px + var(--inset-bottom));
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.72);
+    background: linear-gradient(135deg, #ECC56E 0%, #C6922E 100%);
+    color: #0F1E36;
+    box-shadow: 0 8px 22px rgba(15, 30, 54, 0.28), 0 2px 6px rgba(212, 166, 72, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 65;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, box-shadow 0.14s ease;
+  }
+  .mobile-fab-add:active {
+    transform: scale(0.91);
+    box-shadow: 0 4px 12px rgba(15, 30, 54, 0.24);
+  }
+  .mobile-fab-add.is-hidden,
+  body.modal-open .mobile-fab-add,
+  body.kb-open .mobile-fab-add {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.75);
+  }
+
+  /* Native spring slide-up drawer sheet with top drag handle pill */
+  .modal-backdrop.is-drawer {
+    padding: 0;
+  }
+  .modal-dialog.drawer-sheet {
+    animation: jpSheetSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    border-radius: 22px 22px 0 0;
+    border: none;
+    position: relative;
+  }
+  .modal-dialog.drawer-sheet .modal-header {
+    padding-top: 18px;
+    position: relative;
+  }
+  .modal-dialog.drawer-sheet .modal-header::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.35);
+  }
+
+  /* Tactile native feel on cards, tabs, and bottom clearance for FAB */
+  .main-content {
+    padding-bottom: 92px;
+  }
+  .record-card {
+    transition: transform 0.12s ease;
+  }
+  .record-card:active {
+    transform: scale(0.99);
+  }
+  .tabbar-item {
+    transition: transform 0.12s ease, color 0.15s ease;
+  }
+  .tabbar-item:active {
+    transform: scale(0.92);
+  }
+  .mobile-tabbar {
+    box-shadow: 0 -4px 18px rgba(15, 30, 54, 0.07);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+}
