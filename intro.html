@@ -4,23 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>金算盘 Pro v6.0 — 5秒开单 · 24h金属行情 · 手机电脑同步云台账</title>
-  <script>if(location.hostname.indexOf('376590205q')!==-1){location.replace('https://jinpan-pro.github.io'+location.pathname+location.search+location.hash);}</script>
+  <script>if(location.hostname.indexOf('376590205q')!==-1){location.replace('https://jinpanpro.cn'+location.pathname+location.search+location.hash);}</script>
+  <link rel="canonical" href="https://jinpanpro.cn/intro.html" />
   <meta name="description" content="金算盘 Pro v6.0 正式商用版：面向废品金属回收与二手电子库存老板的商业云台账。5秒极速开单、24小时现货+10大期货行情、二手IC/阻容分批出库、老板利润总览、高清微信凭证、多店分权防泄密，安卓APP+电脑端自动同步。" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="金算盘 Pro" />
   <meta property="og:title" content="金算盘 Pro v6.0 — 5秒开单 · 24h金属行情 · 手机电脑同步云台账" />
   <meta property="og:description" content="废品金属回收、二手电子 IC 库存与日常收支云台账：5 秒极速开单、24 小时现货+10大期货行情、老板利润总览、高清微信收货凭证、多店分权防泄密，先免费试用 3 天。" />
-  <meta property="og:url" content="https://jinpan-pro.github.io/intro.html" />
-  <meta property="og:image" content="https://jinpan-pro.github.io/assets/og-cover.png" />
+  <meta property="og:url" content="https://jinpanpro.cn/intro.html" />
+  <meta property="og:image" content="https://jinpanpro.cn/assets/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="金算盘 Pro v6.0 — 5秒开单 · 24h金属行情 · 手机电脑同步云台账" />
   <meta name="twitter:description" content="5 秒极速开单 · 24 小时实时金属行情 · 老板利润总览 · 高清微信收货凭证 · 安卓 APP + 电脑端同步，免费试用 3 天。" />
-  <meta name="twitter:image" content="https://jinpan-pro.github.io/assets/og-cover.png" />
+  <meta name="twitter:image" content="https://jinpanpro.cn/assets/og-cover.png" />
   <meta itemprop="name" content="金算盘 Pro v6.0 — 5秒开单 · 24h金属行情 · 手机电脑同步云台账" />
   <meta itemprop="description" content="废品金属回收与二手电子 IC 库存老板专属云台账：5 秒开单、24h 行情算价、高清微信凭证，先免费试 3 天。" />
-  <meta itemprop="image" content="https://jinpan-pro.github.io/assets/og-cover.png" />
+  <meta itemprop="image" content="https://jinpanpro.cn/assets/og-cover.png" />
   <link rel="icon" type="image/png" href="./icons/favicon.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <style>
@@ -229,7 +230,7 @@
     .shot-stage {
       position: relative; background: #0E1B30;
       height: 280px; display: flex; align-items: center; justify-content: center;
-      padding: 12px 12px 36px; overflow: hidden;
+      padding: 12px; overflow: hidden;
     }
     .shot-stage.stage-light { background: linear-gradient(180deg, #EEF2F8 0%, #E2E8F0 100%); }
     .shot-stage img {
@@ -238,12 +239,17 @@
       box-shadow: 0 10px 26px rgba(10, 21, 38, 0.28);
       display: block;
     }
+    .shot-cap-hd {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
     .shot-zoom-badge {
-      position: absolute; right: 10px; bottom: 7px;
-      background: rgba(10, 21, 38, 0.82); color: var(--gold-300);
-      border: 1px solid rgba(253, 230, 164, 0.35);
-      padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 700;
-      backdrop-filter: blur(6px);
+      display: inline-flex; align-items: center; flex-shrink: 0;
+      background: rgba(15, 30, 54, 0.08); color: var(--navy-900);
+      border: 1px solid rgba(15, 30, 54, 0.14);
+      padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    }
+    .shot-card:hover .shot-zoom-badge {
+      background: var(--navy-900); color: var(--gold-300); border-color: var(--navy-900);
     }
     .shot-cap { padding: 13px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
     .shot-cap strong { font-size: 14px; font-weight: 800; color: var(--navy-900); }
@@ -335,6 +341,7 @@
     .plan-sublink {
       display: block; text-align: center; margin-top: 8px; min-height: 18px;
       font-size: 12px; line-height: 1.5; color: #92400E; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .plan-sublink:hover { text-decoration: underline; }
     .plan-sublink.muted { color: var(--muted); }
@@ -483,8 +490,8 @@
       .sec-head h2 { font-size: 20px; }
       .sec-head p { font-size: 13px; }
       .feat-grid, .custom-grid, .shot-gallery, .plans-grid, .mode-grid, .val-grid, .qs-grid, .inst-body-grid, .faq-list, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
-      .shot-stage { height: 248px; padding: 10px 10px 34px; }
-      .inst-cta-col .btn { white-space: normal; text-align: center; line-height: 1.35; padding: 11px 12px; }
+      .shot-stage { height: 248px; padding: 10px; }
+      .inst-cta-col .btn { white-space: normal; text-align: center; width: 100%; line-height: 1.4; padding: 11px 12px; }
       .custom-strip { padding: 15px; }
       .feat-card, .mode-card, .panel-box { padding: 15px; }
       .plan { padding: 17px 15px; }
@@ -516,18 +523,18 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <span class="eyebrow">v6.0 正式商用版 · 安卓 APP + 电脑端自动云同步</span>
-        <h1>收货 5 秒开单<br /><em>24 小时实时行情算价</em></h1>
-        <p class="hero-sub">专为废品金属回收、贵金属提炼与二手电子/IC库存老板打造的轻量云台账：打开即记账，分批出库自动算利润，高清微信收货凭证一键发送，老板与业务员分权防泄密。</p>
+        <span class="eyebrow">v6.0 正式商用版 · 官方域名 jinpanpro.cn · 安卓 APP + 电脑端同步</span>
+        <h1>收货 5 秒开单<br /><em>参考行情联动精准算价</em></h1>
+        <p class="hero-sub">专为废品金属回收、贵金属提炼与二手电子/IC库存老板打造的轻量云台账：手机电脑打开即记账，内置大盘参考行情联动与自定义调价，分批出库自动算利润，高清微信收货凭证一键发送，多店分权防泄密。</p>
         <div class="hero-ctas">
           <a class="btn btn-gold btn-primary-mob" href="./index.html?action=register">免费注册试用 3 天 →</a>
-          <a class="btn btn-ghost" href="./index.html?action=demo">立即体验演示沙盒</a>
+          <a class="btn btn-ghost" href="./index.html?action=demo">免安装体验演示</a>
           <a class="btn btn-ghost" data-apk-dl="1" href="./downloads/jinpan-pro-v6.0.apk" download="金算盘Pro_v6.0.apk">下载安卓 APK (v6.0)</a>
         </div>
         <div class="hero-meta-row">
           <span>已有账号？<a href="./index.html?action=login">直接登录工作台 →</a></span>
+          <span>官方直达 <strong>jinpanpro.cn</strong> · 网页版免装包也能直接用</span>
           <span>试用无需绑卡、不自动扣费</span>
-          <span>演示沙盒免注册，数据仅存本机不串台</span>
         </div>
       </div>
 
@@ -691,26 +698,30 @@
           </div>
           <div class="shot-stage">
             <img src="./assets/shot-workbench.png" alt="金算盘 Pro 手机端收货工作台真实截图" loading="lazy" />
-            <span class="shot-zoom-badge">点击放大</span>
           </div>
           <figcaption class="shot-cap">
-            <strong>5 秒开单 · 搜索高亮 · 欠款一目了然</strong>
-            <p>支持极简/专业一键切换，今日收货额、在库余值、已出库筛选与欠款一目了然，斤/公斤/吨/克/颗/盘/箱随时切换实时同步算价。</p>
+            <div class="shot-cap-hd">
+              <strong>v6.0 原生按天账单流 · 欠款一目了然</strong>
+              <span class="shot-zoom-badge">点击放大</span>
+            </div>
+            <p>支持极简/专业一键切换，按日期分组汇总流水、单行快捷筛选与日常记账大图标宫格，斤/公斤/吨/克/颗/盘/箱随时切换实时算价。</p>
           </figcaption>
         </figure>
 
-        <figure class="shot-card" data-zoom-src="./assets/shot-market.png" data-zoom-title="24 小时现货 + 10 大国内期货 & 本店点差看板（实机运行截图）">
+        <figure class="shot-card" data-zoom-src="./assets/shot-market.png" data-zoom-title="24 小时参考行情 + 10 大国内期货 & 本店点差看板（实机运行截图）">
           <div class="shot-head">
-            <span>📈 24h 实时行情 &amp; 点差</span>
+            <span>📈 参考行情联动 &amp; 点差</span>
             <small>真实运行界面</small>
           </div>
           <div class="shot-stage stage-light">
             <img src="./assets/shot-market.png" alt="金算盘 Pro 24小时金属行情与本店点差看板真实截图" loading="lazy" />
-            <span class="shot-zoom-badge">点击放大</span>
           </div>
           <figcaption class="shot-cap">
-            <strong>国际 24h 现货 + 沪金/沪银/沪铜/沪锡/沪铝</strong>
-            <p>秒级北京时间跳动，支持老板自设本店每克回购点差，下午国内盘休市时照样紧跟国际金银盘面精准报价。</p>
+            <div class="shot-cap-hd">
+              <strong>国际 24h 现货 + 沪金/沪银/沪铜/沪锡/沪铝</strong>
+              <span class="shot-zoom-badge">点击放大</span>
+            </div>
+            <p>内置大盘参考行情联动，支持老板自设本店每克回购点差或手动调价，下午国内盘休市时照样紧跟国际金银盘面精准报价。</p>
           </figcaption>
         </figure>
 
@@ -721,10 +732,12 @@
           </div>
           <div class="shot-stage stage-light">
             <img src="./assets/shot-receipt.png" alt="金算盘 Pro 一键生成的高清微信收货凭证原图样例" loading="lazy" />
-            <span class="shot-zoom-badge">点击放大</span>
           </div>
           <figcaption class="shot-cap">
-            <strong>印您自己档口名和电话 · 微信秒发对账</strong>
+            <div class="shot-cap-hd">
+              <strong>印您自己档口名和电话 · 微信秒发对账</strong>
+              <span class="shot-zoom-badge">点击放大</span>
+            </div>
             <p>开完单点一下「凭证」即刻生成高清 PNG 收货单，货品明细、已付定金与未结尾款一目了然，客户看着更信任专业。</p>
           </figcaption>
         </figure>
@@ -782,7 +795,7 @@
             <li>24h 行情、凭证、导出全体验</li>
           </ul>
           <a class="btn btn-outline" href="./index.html?action=register">免费注册试用 3 天</a>
-          <a class="plan-sublink muted" href="./index.html?action=demo">先不注册？点此免登体验演示沙盒 →</a>
+          <a class="plan-sublink muted" href="./index.html?action=demo">先不注册？免登体验演示 →</a>
         </div>
 
         <div class="plan">
@@ -1186,7 +1199,7 @@
       if (wxMask) wxMask.onclick = function (e) { if (e.target === wxMask) wxMask.classList.remove("open"); };
       document.querySelectorAll('a[data-apk-dl="1"]').forEach(function (a) {
         if (location.hostname === "appassets.androidplatform.net") {
-          a.href = "https://jinpan-pro.github.io/downloads/jinpan-pro-v6.0.apk";
+          a.href = "https://jinpanpro.cn/downloads/jinpan-pro-v6.0.apk";
         }
         a.addEventListener("click", function (ev) {
           if (isWeChat && wxMask) {
