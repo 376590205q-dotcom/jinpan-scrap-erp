@@ -3648,6 +3648,10 @@ input, textarea, select, code, pre {
 }
 /* Always show desktop Pro filter bar open seamlessly */
 @media (min-width: 901px) {
+  .pro-adv-filter-wrap::details-content {
+    display: block !important;
+    content-visibility: visible !important;
+  }
   .pro-adv-filter-wrap > .filter-bar {
     display: flex !important;
   }
@@ -3841,7 +3845,7 @@ input, textarea, select, code, pre {
   /* Native bottom-center dark pill toast — ZERO overlap with topbar or mode switch! */
   .toast-container {
     top: auto !important;
-    bottom: calc(82px + var(--inset-bottom)) !important;
+    bottom: calc(138px + var(--inset-bottom)) !important;
     left: 16px !important;
     right: 16px !important;
     align-items: center;
