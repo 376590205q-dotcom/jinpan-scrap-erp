@@ -213,24 +213,61 @@
     .custom-pill b { display: block; font-size: 13.5px; color: #FFF; margin-bottom: 3px; }
     .custom-pill p { font-size: 12px; color: #CBD5E1; line-height: 1.5; }
 
-    /* Real Screenshot Gallery & Lightbox + Value Comparison */
-    .shot-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
+    /* 3-Scenario Boss Fit Strip right under Hero */
+    .scenes-strip {
+      background: #FFF;
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+    }
+    .scenes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .scene-card {
+      background: #FAFBFD;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--navy-900);
+      border-radius: 12px;
+      padding: 14px 15px;
+      min-width: 0;
+    }
+    .scene-card.scene-gold { border-top-color: var(--gold-500); background: #FFFDF7; }
+    .scene-card.scene-teal { border-top-color: var(--teal-600); }
+    .scene-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--navy-900);
+      background: rgba(15, 30, 54, 0.07);
+      padding: 2px 8px;
+      border-radius: 99px;
+      margin-bottom: 6px;
+    }
+    .scene-card.scene-gold .scene-tag { background: #FEF3C7; color: #92400E; }
+    .scene-card.scene-teal .scene-tag { background: #CCFBF1; color: #0F766E; }
+    .scene-card h3 { font-size: 15px; font-weight: 800; color: var(--navy-900); margin-bottom: 4px; }
+    .scene-card p { font-size: 12.5px; color: var(--sub); line-height: 1.55; }
+
+    /* Real Screenshot Gallery (2x2 Flagship Grid) & Lightbox + Value Comparison */
+    .shot-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 28px; }
     .shot-card {
       background: #FFF; border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
       box-shadow: 0 8px 24px rgba(15, 30, 54, 0.07);
       display: flex; flex-direction: column; min-width: 0;
       cursor: zoom-in; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
     }
+    .shot-card.shot-hot { border: 1.5px solid rgba(212, 166, 72, 0.72); box-shadow: 0 10px 28px rgba(212, 166, 72, 0.14); }
     .shot-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(15, 30, 54, 0.12); border-color: rgba(212, 166, 72, 0.65); }
     .shot-head {
-      background: var(--navy-900); color: #FFF; padding: 11px 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800;
+      background: var(--navy-900); color: #FFF; padding: 11px 15px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 800;
     }
-    .shot-head small { color: var(--gold-300); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .shot-head small { color: var(--gold-300); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
     .shot-stage {
       position: relative; background: #0E1B30;
-      height: 280px; display: flex; align-items: center; justify-content: center;
-      padding: 12px; overflow: hidden;
+      height: 340px; display: flex; align-items: center; justify-content: center;
+      padding: 14px; overflow: hidden;
     }
     .shot-stage.stage-light { background: linear-gradient(180deg, #EEF2F8 0%, #E2E8F0 100%); }
     .shot-stage img {
@@ -489,8 +526,8 @@
       .sec-head { margin-bottom: 18px; }
       .sec-head h2 { font-size: 20px; }
       .sec-head p { font-size: 13px; }
-      .feat-grid, .custom-grid, .shot-gallery, .plans-grid, .mode-grid, .val-grid, .qs-grid, .inst-body-grid, .faq-list, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
-      .shot-stage { height: 248px; padding: 10px; }
+      .scenes-grid, .feat-grid, .custom-grid, .shot-gallery, .plans-grid, .mode-grid, .val-grid, .qs-grid, .inst-body-grid, .faq-list, .legal-grid { grid-template-columns: 1fr; gap: 12px; }
+      .shot-stage { height: 280px; padding: 10px; }
       .inst-cta-col .btn { white-space: normal; text-align: center; width: 100%; line-height: 1.4; padding: 11px 12px; }
       .custom-strip { padding: 15px; }
       .feat-card, .mode-card, .panel-box { padding: 15px; }
@@ -550,6 +587,28 @@
           <div class="qb-card"><div class="qb-name"><span>沪铜主连 CU0</span><span class="qb-skel qb-skel-pct"></span></div><div class="qb-price"><span class="qb-skel qb-skel-price"></span></div><div class="qb-unit">元/吨 · 正在拉取</div></div>
         </div>
         <div class="qb-foot" id="intro-quote-foot">24h 国际金/银/铂/钯折算人民币（下午休市不停跳）+ 10大国内期货主连</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scenes-strip" aria-label="三大适用行业场景">
+    <div class="wrap">
+      <div class="scenes-grid">
+        <div class="scene-card">
+          <span class="scene-tag">废品 / 有色金属回收</span>
+          <h3>废铜废铝废锡 · 5 秒称重出单</h3>
+          <p>斤 / 公斤 / 吨自由切换，一键挂钩沪铜沪铝参考价算单，现场发微信收货凭证，再也不怕欠款扯皮。</p>
+        </div>
+        <div class="scene-card scene-gold">
+          <span class="scene-tag">贵金属回收 / 精炼档口</span>
+          <h3>24h 金银铂钯 · 暗控底价点差</h3>
+          <p>下午国内休市仍紧跟国际盘面，老板自设每克回购点差与品位公式，业务员看不到利润与公司底价。</p>
+        </div>
+        <div class="scene-card scene-teal">
+          <span class="scene-tag">二手电子 / IC 阻容库存</span>
+          <h3>料号仓位台账 · 分批出库算毛利</h3>
+          <p>完整记录型号、品牌、封装、DC 批次与仓位，1000 盘分批出货自动扣余量，单品回款与净利一目了然。</p>
+        </div>
       </div>
     </div>
   </section>
@@ -691,30 +750,47 @@
       </div>
 
       <div class="shot-gallery">
-        <figure class="shot-card" data-zoom-src="./assets/shot-workbench.png" data-zoom-title="手机收货工作台（实机运行截图）">
+        <figure class="shot-card" data-zoom-src="./assets/shot-workbench.png?v=604" data-zoom-title="手机收货工作台 v6.0（实机运行截图）">
           <div class="shot-head">
-            <span>📱 手机收货工作台</span>
+            <span>📱 手机端 v6.0 原生工作台</span>
             <small>真实运行界面</small>
           </div>
           <div class="shot-stage">
-            <img src="./assets/shot-workbench.png" alt="金算盘 Pro 手机端收货工作台真实截图" loading="lazy" />
+            <img src="./assets/shot-workbench.png?v=604" alt="金算盘 Pro 手机端收货工作台真实截图" loading="lazy" />
           </div>
           <figcaption class="shot-cap">
             <div class="shot-cap-hd">
-              <strong>v6.0 原生按天账单流 · 欠款一目了然</strong>
+              <strong>按天分组账单流 · 5 项筛选一目了然</strong>
               <span class="shot-zoom-badge">点击放大</span>
             </div>
-            <p>支持极简/专业一键切换，按日期分组汇总流水、单行快捷筛选与日常记账大图标宫格，斤/公斤/吨/克/颗/盘/箱随时切换实时算价。</p>
+            <p>极简/专业顶部一键切换，全部/在库/已出库/欠款/电子库存一眼看清，按日期汇总流水与欠款提醒，5 秒开单像记事本一样顺手。</p>
           </figcaption>
         </figure>
 
-        <figure class="shot-card" data-zoom-src="./assets/shot-market.png" data-zoom-title="24 小时参考行情 + 10 大国内期货 & 本店点差看板（实机运行截图）">
+        <figure class="shot-card shot-hot" data-zoom-src="./assets/shot-reports.png?v=604" data-zoom-title="老板专属经营利润总览与经营报表（仅老板可见 · 业务员隐藏）">
           <div class="shot-head">
-            <span>📈 参考行情联动 &amp; 点差</span>
-            <small>真实运行界面</small>
+            <span>📊 老板专属 · 经营利润报表</span>
+            <small>仅老板可见 · 业务员隐藏</small>
+          </div>
+          <div class="shot-stage">
+            <img src="./assets/shot-reports.png?v=604" alt="金算盘 Pro 老板专属经营利润总览与毛利报表真实截图" loading="lazy" />
+          </div>
+          <figcaption class="shot-cap">
+            <div class="shot-cap-hd">
+              <strong>出货回款、进货成本、日常开销自动算净利</strong>
+              <span class="shot-zoom-badge">点击放大</span>
+            </div>
+            <p>在库压仓货值与已出货成本清晰分开，自动核算区间参考毛利、毛利率、单品分批出库利润，并支持一键导出 Excel / CSV 对账。</p>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card" data-zoom-src="./assets/shot-market.png?v=604" data-zoom-title="24 小时参考行情 + 10 大国内期货 & 本店点差看板（实机运行截图）">
+          <div class="shot-head">
+            <span>📈 参考行情联动 &amp; 本店点差</span>
+            <small>电脑大屏实拍</small>
           </div>
           <div class="shot-stage stage-light">
-            <img src="./assets/shot-market.png" alt="金算盘 Pro 24小时金属行情与本店点差看板真实截图" loading="lazy" />
+            <img src="./assets/shot-market.png?v=604" alt="金算盘 Pro 24小时金属行情与本店点差看板真实截图" loading="lazy" />
           </div>
           <figcaption class="shot-cap">
             <div class="shot-cap-hd">
@@ -725,13 +801,13 @@
           </figcaption>
         </figure>
 
-        <figure class="shot-card" data-zoom-src="./assets/shot-receipt.png" data-zoom-title="软件原图生成的微信高清收货凭证（支持印您自己的档口招牌）">
+        <figure class="shot-card" data-zoom-src="./assets/shot-receipt.png?v=604" data-zoom-title="软件原图生成的微信高清收货凭证（支持印您自己的档口招牌）">
           <div class="shot-head">
             <span>🧾 高清微信收货凭证</span>
             <small>软件真实导出原图</small>
           </div>
           <div class="shot-stage stage-light">
-            <img src="./assets/shot-receipt.png" alt="金算盘 Pro 一键生成的高清微信收货凭证原图样例" loading="lazy" />
+            <img src="./assets/shot-receipt.png?v=604" alt="金算盘 Pro 一键生成的高清微信收货凭证原图样例" loading="lazy" />
           </div>
           <figcaption class="shot-cap">
             <div class="shot-cap-hd">

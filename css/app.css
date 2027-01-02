@@ -3866,28 +3866,30 @@ input, textarea, select, code, pre {
   .toast.warn { border: 1px solid rgba(245, 158, 11, 0.45); }
   .toast.error { border: 1px solid rgba(239, 68, 68, 0.55); }
 
-  /* Single-row swipeable filter strips — kills the multi-row "web filter wall" */
+  /* Clean compact wrap filter chips — all 5 labels visible at a glance, zero cut-off */
   .wb-filter-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 2px;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px;
     width: 100%;
   }
-  .wb-filter-chips::-webkit-scrollbar { display: none; }
-  .wb-filter-chips .chip-filter { flex-shrink: 0; }
+  .wb-filter-chips .chip-filter {
+    padding: 5px 10px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
 
   .zone-filter-pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 2px;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px;
     margin-bottom: 10px;
   }
-  .zone-filter-pills::-webkit-scrollbar { display: none; }
-  .zone-filter-pills .zf-pill { flex-shrink: 0; padding: 6px 10px; font-size: 12px; }
+  .zone-filter-pills .zf-pill {
+    padding: 5px 9px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
 
   /* Collapsible Pro advanced filter bar on mobile so Screen 1 shows bill stream immediately */
   .pro-adv-summary {
