@@ -1,5 +1,5 @@
-/* 金算盘 Pro Service Worker v5.8.11 - Network-First with Seamless Offline Fallback */
-const CACHE_NAME = 'jinpan-pro-v5.8.11';
+/* 金算盘 Pro Service Worker v5.8.12 - Network-First with Seamless Offline Fallback */
+const CACHE_NAME = 'jinpan-pro-v5.8.12';
 const APP_SHELL = [
   './',
   './index.html',
