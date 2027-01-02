@@ -1198,13 +1198,17 @@
 
         var stateEl = document.getElementById("intro-quote-state");
         var foot = document.getElementById("intro-quote-foot");
+        var bjNow = new Date(Date.now() + 8 * 3600000);
+        var isWeekendClosed = (bjNow.getUTCDay() === 0 || bjNow.getUTCDay() === 6);
         if (mode === "live") {
           if (stateEl) {
-            stateEl.textContent = "已实时同步 · " + fmtNowTime();
+            stateEl.textContent = isWeekendClosed ? "已同步 · 周末休市参考" : ("已实时同步 · " + fmtNowTime());
             stateEl.className = "qb-state-pill is-live";
           }
           if (foot && data.fx && data.fx.usdcny) {
-            foot.textContent = "实时汇率 USD/CNY " + Number(data.fx.usdcny).toFixed(4) + " · 每 15 秒自动刷新 · 含 24h 现货 + 上金所 + 10 大期货";
+            foot.textContent = isWeekendClosed
+              ? ("汇率 USD/CNY " + Number(data.fx.usdcny).toFixed(4) + " · 当前周末休市，显示最新收盘参考盘面（交易日每 15 秒刷新）")
+              : ("实时汇率 USD/CNY " + Number(data.fx.usdcny).toFixed(4) + " · 每 15 秒自动刷新 · 含 24h 现货 + 上金所 + 10 大期货");
           }
         } else if (mode === "offline") {
           markOfflineState(dStr);
